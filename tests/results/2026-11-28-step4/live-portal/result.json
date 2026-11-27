@@ -1,0 +1,14 @@
+{
+  "check": "S-FUND-01 live again after the decision 30 and 31 changes, through `hr-steward run --once --model live`",
+  "date": "2026-11-28",
+  "time": "04:11 +06:00",
+  "run_id": "run-20261128-0001",
+  "trace": "live-portal/run-20261128-0001.jsonl, also traces/examples/fund-request.jsonl",
+  "outcome": "completed",
+  "request_start": {"route": "fund_request", "route_decided_by": "channel", "confidence": "not set: the channel decided"},
+  "ledger": "FL006, E011, msg-1001, 5000 cents, request_id req-20261128-0001, balance_after_cents 5000",
+  "status_events": ["1 In progress", "2 Approved, FUND-06"],
+  "human_touchpoints": 0,
+  "cost_usd": 0.00025,
+  "mask_check": "no name, course text or key in the trace"
+}
