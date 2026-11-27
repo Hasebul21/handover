@@ -21,6 +21,8 @@ TABLES = {
     "message_claims",
     "id_counters",
     "request_cases",
+    # Decision 30: the status timeline of each request.
+    "request_status_events",
 }
 
 

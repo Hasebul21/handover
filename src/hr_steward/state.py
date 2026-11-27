@@ -116,6 +116,21 @@ CREATE TABLE IF NOT EXISTS request_cases (
     PRIMARY KEY (request_id, purpose)
 );
 
+-- Decision 30: the status timeline of each request, for the portal. One row per event.
+CREATE TABLE IF NOT EXISTS request_status_events (
+    request_id TEXT NOT NULL,
+    seq INTEGER NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('in_progress', 'approved', 'updated',
+        'partly_updated', 'ready', 'waiting_for_hr', 'booked', 'rejected', 'in_discussion',
+        'waiting_for_sender', 'failed', 'cancelled')),
+    label TEXT NOT NULL,
+    rule_id TEXT,
+    case_id TEXT,
+    assigned_to TEXT,
+    ts TEXT NOT NULL,
+    PRIMARY KEY (request_id, seq)
+);
+
 CREATE TABLE IF NOT EXISTS inbox_files (
     file_name TEXT PRIMARY KEY,
     message_id TEXT,

@@ -251,6 +251,9 @@ def _keep(root: Path, target: Path) -> None:
     import shutil
 
     target.mkdir(parents=True, exist_ok=True)
+    state = root / "data" / "agent_state.db"
+    if state.is_file():
+        shutil.copy2(state, target / "agent_state.db")
     for name in ("traces", "mailbox/outbox", "outputs/cases"):
         src = root / name
         if src.is_dir():

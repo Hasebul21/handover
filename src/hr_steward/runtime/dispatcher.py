@@ -120,6 +120,7 @@ class Dispatcher:
         self._hooks = hooks or HookSet()
         self._max_attempts = max_attempts
         self._stopped: dict[str, int] = {}  # request ID to calls a stop denied or cancelled
+        self._observers: list[Callable[[dict[str, Any]], None]] = []
         self._clock = clock
         self._states: dict[str, State] = {}
         self._request_ids: dict[str, str] = {}
@@ -169,10 +170,18 @@ class Dispatcher:
         with self._writer.lock:
             return self._last_error.get(request_id)
 
+    def add_observer(self, observer: Callable[[dict[str, Any]], None]) -> None:
+        """Call `observer` with every control record after it is written, such as the
+        request status helper at request_start, request_end and case_saved."""
+        self._observers.append(observer)
+
     def record_control(self, control: str, **fields: Any) -> dict[str, Any]:
         """Write a control record. Its fields are written by code, never by the model."""
         with self._writer.lock:
-            return self._writer.append({"type": "control", "control": control, **fields})
+            record = self._writer.append({"type": "control", "control": control, **fields})
+        for observer in self._observers:
+            observer(record)
+        return record
 
     def states(self) -> dict[str, State]:
         with self._writer.lock:
