@@ -392,7 +392,8 @@ class Dispatcher:
                     stop=True,
                     policy_rule=STOP_RULE,
                     result_summary=(
-                        "cancel requested" if entry.cancellable
+                        "cancel requested"
+                        if entry.cancellable
                         else "cannot be cancelled, waiting for it to finish"
                     ),
                 )
