@@ -24,6 +24,8 @@ class Fail:
     http_status: int | None = None
     tokens_in: int = 0
     cost_usd: float = 0.0
+    retry_after_s: float | None = None
+    raw_text: str | None = None
 
     def __post_init__(self) -> None:
         if self.error_class not in ERROR_CLASSES:
@@ -67,6 +69,8 @@ class ScriptedModel:
                 http_status=step.http_status,
                 tokens_in=step.tokens_in,
                 cost_usd=step.cost_usd,
+                retry_after_s=step.retry_after_s,
+                raw_text=step.raw_text,
             )
         return ModelReply(
             content=dict(step.content),

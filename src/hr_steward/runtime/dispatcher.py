@@ -118,6 +118,8 @@ class Dispatcher:
         self._calls = 0
         self._began = clock()
         self._cost_usd = 0.0
+        self._request_cost: dict[str, float] = {}
+        self._last_error: dict[str, str] = {}
         self._injection_tags: dict[str, int] = {}
         self._slot: asyncio.Lock | None = None
         self._slot_loop: asyncio.AbstractEventLoop | None = None
@@ -126,6 +128,29 @@ class Dispatcher:
     @property
     def writer(self) -> TraceWriter:
         return self._writer
+
+    @property
+    def model(self) -> ModelClient:
+        return self._model
+
+    @property
+    def max_attempts(self) -> int:
+        return self._max_attempts
+
+    def request_stats(self, request_id: str) -> tuple[int, float]:
+        """The number of calls a request made and what its model calls cost."""
+        with self._writer.lock:
+            calls = sum(1 for r in self._request_ids.values() if r == request_id)
+            return calls, self._request_cost.get(request_id, 0.0)
+
+    def last_model_error(self, request_id: str) -> str | None:
+        with self._writer.lock:
+            return self._last_error.get(request_id)
+
+    def record_control(self, control: str, **fields: Any) -> dict[str, Any]:
+        """Write a control record. Its fields are written by code, never by the model."""
+        with self._writer.lock:
+            return self._writer.append({"type": "control", "control": control, **fields})
 
     def states(self) -> dict[str, State]:
         with self._writer.lock:
@@ -390,9 +415,15 @@ class Dispatcher:
                 cost_usd=round(exc.cost_usd, 6),
                 cost_estimated=True,
                 duration_ms=self._elapsed_ms(started),
+                retry_after_ms=(
+                    round(exc.retry_after_s * 1000) if exc.retry_after_s is not None else None
+                ),
             )
-            self._cost_usd += exc.cost_usd
-            return CallResult(call_id, State.FAILED, error_class=exc.error_class)
+            self._add_cost(proposal.request_id, exc.cost_usd)
+            with self._writer.lock:
+                self._last_error[proposal.request_id] = exc.error_class
+            # The error goes back to the caller, which owns the retry. Its text is never traced.
+            return CallResult(call_id, State.FAILED, value=exc, error_class=exc.error_class)
         # Any other exception is a bug. It propagates, and the call ends `unknown`.
         self._record(
             call_id,
@@ -403,8 +434,13 @@ class Dispatcher:
             cost_estimated=False,
             duration_ms=self._elapsed_ms(started),
         )
-        self._cost_usd += reply.cost_usd
+        self._add_cost(proposal.request_id, reply.cost_usd)
         return CallResult(call_id, State.COMPLETED, value=reply)
+
+    def _add_cost(self, request_id: str, cost_usd: float) -> None:
+        with self._writer.lock:
+            self._cost_usd += cost_usd
+            self._request_cost[request_id] = self._request_cost.get(request_id, 0.0) + cost_usd
 
     def _proposed_fields(self, proposal: Proposal, spec: ToolSpec | None) -> dict[str, Any]:
         fields: dict[str, Any] = {

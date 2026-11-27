@@ -10,6 +10,7 @@ from typing import Any
 
 from hr_steward.policy.hooks import build_hooks
 from hr_steward.policy.rules import Rules
+from hr_steward.runtime.breaker import CircuitBreaker
 from hr_steward.runtime.dispatcher import STOP_RULE, CallResult, Dispatcher, Proposal
 from hr_steward.runtime.hooks import HookSet
 from hr_steward.runtime.model import ModelClient
@@ -82,7 +83,15 @@ class Runtime:
         dispatcher = Dispatcher(
             writer, model=model, tools=tools, hooks=hooks, max_attempts=attempts, clock=self.clock
         )
-        return Run(run_id=run_id, trace_path=writer.path, dispatcher=dispatcher, lock=lock)
+        threshold = rules.data.budgets.circuit_breaker_failed_requests if rules is not None else 3
+        return Run(
+            run_id=run_id,
+            trace_path=writer.path,
+            dispatcher=dispatcher,
+            lock=lock,
+            breaker=CircuitBreaker(threshold),
+            clock=self.clock,
+        )
 
     def _new_trace(self) -> tuple[str, TraceWriter, RunLock]:
         """Take the run lock first, then create the trace, so recovery never sees a live
@@ -107,16 +116,118 @@ class Runtime:
             number += 1
 
 
+REQUEST_OUTCOMES = ("completed", "declined", "escalated", "needs_info", "failed", "cancelled")
+BREAKER_RULE = "BUDGET-06"
+
+
 class Run:
     def __init__(
-        self, *, run_id: str, trace_path: Path, dispatcher: Dispatcher, lock: RunLock
+        self,
+        *,
+        run_id: str,
+        trace_path: Path,
+        dispatcher: Dispatcher,
+        lock: RunLock,
+        breaker: CircuitBreaker | None = None,
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self.run_id = run_id
         self.trace_path = trace_path
         self.dispatcher = dispatcher
         self.writer = dispatcher.writer
+        self.breaker = breaker or CircuitBreaker(3)
         self._lock = lock
         self._finished = False
+        self._clock = clock
+        self._open_requests: dict[str, float] = {}
+        self._model_unusable: str | None = None
+
+    @property
+    def accepting_requests(self) -> bool:
+        """False once the breaker is open or the model is unusable for this run."""
+        return not self.breaker.is_open and self._model_unusable is None
+
+    def start_request(self, request_id: str, **fields: Any) -> bool:
+        """Write `request_start` and return True, or refuse the request and return False.
+
+        A refused request gets only a `request_end` with outcome `failed` and no call:
+        cause `budget` with BUDGET-06 when the breaker is open, or `model_unavailable` when
+        the model failed for good earlier in the run. Its message stays for the next run.
+        """
+        if not self.accepting_requests:
+            if self.breaker.is_open:
+                cause, rule_ids = "budget", [BREAKER_RULE]
+            else:
+                cause, rule_ids = "model_unavailable", []
+            self.dispatcher.record_control(
+                "request_end",
+                request_id=request_id,
+                outcome="failed",
+                cause=cause,
+                rule_ids=rule_ids,
+                calls=0,
+                cost_usd=0.0,
+                duration_ms=0,
+                reply_sent=False,
+            )
+            return False
+        if request_id in self._open_requests:
+            raise ValueError(f"{request_id} has already started")
+        self._open_requests[request_id] = self._clock()
+        self.dispatcher.record_control("request_start", request_id=request_id, **fields)
+        return True
+
+    def end_request(
+        self,
+        request_id: str,
+        outcome: str,
+        *,
+        cause: str | None = None,
+        rule_ids: list[str] | None = None,
+        reply_sent: bool = False,
+        fatal: bool = False,
+        unprocessed: int | None = None,
+        **fields: Any,
+    ) -> dict[str, Any]:
+        """Write `request_end`, count it for the breaker, and write the breaker record if it
+        opens. `fatal` marks the model unusable for the rest of the run (a bad key, no credit
+        or a spending limit), so the run takes no more requests."""
+        if outcome not in REQUEST_OUTCOMES:
+            raise ValueError(f"unknown request outcome: {outcome}")
+        began = self._open_requests.pop(request_id, None)
+        if began is None:
+            raise ValueError(f"{request_id} was not started")
+        calls, cost = self.dispatcher.request_stats(request_id)
+        written = self.dispatcher.record_control(
+            "request_end",
+            request_id=request_id,
+            outcome=outcome,
+            cause=cause,
+            rule_ids=rule_ids or [],
+            calls=calls,
+            cost_usd=round(cost, 6),
+            duration_ms=max(0, round((self._clock() - began) * 1000)),
+            reply_sent=reply_sent,
+            **fields,
+        )
+        if fatal and self._model_unusable is None:
+            self._model_unusable = cause or "model_unavailable"
+            last_error = self.dispatcher.last_model_error(request_id)
+            self.dispatcher.record_control(
+                "model_unavailable", request_id=request_id, error_class=last_error
+            )
+        if self.breaker.record(outcome, cause):
+            self.dispatcher.record_control(
+                "circuit_breaker",
+                state="open",
+                consecutive_failures=self.breaker.streak,
+                threshold=self.breaker.threshold,
+                request_id=request_id,
+                cause=cause,
+                unprocessed=unprocessed,
+                rule_ids=[BREAKER_RULE],
+            )
+        return written
 
     async def dispatch(self, proposal: Proposal) -> CallResult:
         return await self.dispatcher.dispatch(proposal)
