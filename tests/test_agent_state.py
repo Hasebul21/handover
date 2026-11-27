@@ -17,6 +17,10 @@ TABLES = {
     "pending_approvals",
     "runs",
     "inbox_files",
+    # Step 4: message claims with a payload fingerprint, ID counters, case IDs per request.
+    "message_claims",
+    "id_counters",
+    "request_cases",
 }
 
 

@@ -1,0 +1,74 @@
+"""Case files for HR, keyed by employee and case ID.
+
+A case file lives at `outputs/cases/<employee_id>/<case_id>.json`, or under `unknown/` when
+no employee is verified. A lookup needs both keys, so one employee can never read or act
+on another employee's case by naming its ID. A case is written once: a resumed request
+that saves the same case again finds the file and keeps it.
+"""
+
+import hashlib
+import json
+import os
+import re
+import uuid
+from pathlib import Path
+from typing import Any
+
+CASE_ID = re.compile(r"CASE-\d{8}-\d{4}")
+EMPLOYEE_ID = re.compile(r"E\d{3}")
+UNKNOWN = "unknown"
+
+
+class CaseError(ValueError):
+    """A case ID or employee ID is not valid, or a file under that key differs."""
+
+
+def owner_folder(employee_id: str | None) -> str:
+    if employee_id is None:
+        return UNKNOWN
+    if not EMPLOYEE_ID.fullmatch(employee_id):
+        raise CaseError("the employee ID is not valid")
+    return employee_id
+
+
+class CaseStore:
+    def __init__(self, root: Path) -> None:
+        self.root = Path(root)
+
+    def path_for(self, employee_id: str | None, case_id: str) -> Path:
+        if not isinstance(case_id, str) or not CASE_ID.fullmatch(case_id):
+            raise CaseError("the case ID is not valid")
+        return self.root / owner_folder(employee_id) / f"{case_id}.json"
+
+    def save(self, case: dict[str, Any]) -> tuple[Path, str]:
+        """Write the case and return its path and the sha256 of its bytes."""
+        employee_id = (case.get("requester") or {}).get("employee_id")
+        verified = bool((case.get("requester") or {}).get("verified"))
+        path = self.path_for(employee_id if verified else None, case["case_id"])
+        text = json.dumps(case, indent=2, ensure_ascii=False, sort_keys=True) + "\n"
+        data = text.encode("utf-8")
+        digest = hashlib.sha256(data).hexdigest()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        hidden = path.parent / f".{case['case_id']}-{uuid.uuid4().hex[:12]}.tmp"
+        with hidden.open("xb") as handle:
+            handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
+        try:
+            os.link(hidden, path)
+        except FileExistsError:
+            # A resumed request saves the same case again. The first file stands.
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        finally:
+            hidden.unlink(missing_ok=True)
+        return path, digest
+
+    def get(self, employee_id: str | None, case_id: str) -> dict[str, Any] | None:
+        """The case, only when it is filed under this employee. Never another's."""
+        try:
+            path = self.path_for(employee_id, case_id)
+        except CaseError:
+            return None
+        if path.is_symlink() or not path.is_file():
+            return None
+        return json.loads(path.read_text(encoding="utf-8"))

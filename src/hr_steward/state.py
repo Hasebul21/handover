@@ -87,6 +87,34 @@ CREATE TABLE IF NOT EXISTS pending_approvals (
     decided_at TEXT
 );
 
+-- A message claim with the fingerprint of its payload. The same message ID with other
+-- content is a conflict (FUND-04). A claim left `in_progress` by a crash is resumed.
+CREATE TABLE IF NOT EXISTS message_claims (
+    message_id TEXT PRIMARY KEY,
+    fingerprint TEXT NOT NULL,
+    file_name TEXT NOT NULL,
+    request_id TEXT NOT NULL,
+    run_id TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('in_progress', 'done')),
+    outcome TEXT,
+    claimed_at TEXT NOT NULL,
+    finished_at TEXT
+);
+
+-- Counters for request and case IDs, per prefix and day.
+CREATE TABLE IF NOT EXISTS id_counters (
+    key TEXT PRIMARY KEY,
+    value INTEGER NOT NULL
+);
+
+-- The case ID that a request uses for each purpose, so a resumed request reuses it.
+CREATE TABLE IF NOT EXISTS request_cases (
+    request_id TEXT NOT NULL,
+    purpose TEXT NOT NULL,
+    case_id TEXT NOT NULL UNIQUE,
+    PRIMARY KEY (request_id, purpose)
+);
+
 CREATE TABLE IF NOT EXISTS inbox_files (
     file_name TEXT PRIMARY KEY,
     message_id TEXT,

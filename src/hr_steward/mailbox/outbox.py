@@ -23,6 +23,7 @@ NUMBERED = re.compile(r"^\d{8}T\d{6}Z-(\d{4})(?:-.*)?\.json$")
 TEMPLATE_ID = re.compile(r"TPL-\d{2}")
 EFFECT_RULE = "EFFECT-02"
 MAX_TRIES = 1000
+KEY = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,119}")
 
 
 class RecipientDenied(ValueError):
@@ -87,6 +88,62 @@ class Outbox:
         stamp = moment.astimezone(UTC).strftime("%Y%m%dT%H%M%SZ")
         self.folder.mkdir(parents=True, exist_ok=True)
         return self._place(stamp, text)
+
+    def write_once(
+        self,
+        *,
+        key: str,
+        kind: str,
+        template_id: str,
+        to: str,
+        subject: str,
+        body: str,
+        run_id: str,
+        request_id: str,
+        in_reply_to: str | None = None,
+    ) -> tuple[Path, bool]:
+        """Write one notice under a fixed name made from `key`, at most once.
+
+        Returns the path and True when this call wrote it. When a file with the key exists,
+        nothing is written and the existing path comes back with False. A request that a
+        crash cut short and that runs again therefore never sends a second notice.
+        """
+        if not isinstance(key, str) or not KEY.fullmatch(key):
+            raise ValueError("the key must be a short name of letters, digits and dashes")
+        self._check(kind, template_id, subject, body, run_id, request_id, in_reply_to)
+        domain = domain_of(to)
+        if domain is None or domain not in self._allowed:
+            raise RecipientDenied
+        final = self.folder / f"{key}.json"
+        if final.exists():
+            return final, False
+        moment = self._clock()
+        record = {
+            "kind": kind,
+            "template_id": template_id,
+            "to": to,
+            "subject": subject,
+            "body": body,
+            "run_id": run_id,
+            "request_id": request_id,
+            "in_reply_to": in_reply_to,
+            "created_at": moment.astimezone(DHAKA).isoformat(timespec="seconds"),
+            "allowlist": {"rule": EFFECT_RULE, "result": "allowed", "matched_domain": domain},
+        }
+        text = json.dumps(record, indent=2, ensure_ascii=False) + "\n"
+        self.folder.mkdir(parents=True, exist_ok=True)
+        hidden = self.folder / f".{key}-{uuid.uuid4().hex[:12]}.tmp"
+        with hidden.open("x", encoding="utf-8") as handle:
+            handle.write(text)
+            handle.flush()
+            os.fsync(handle.fileno())
+        try:
+            os.link(hidden, final)
+        except FileExistsError:
+            return final, False
+        finally:
+            hidden.unlink(missing_ok=True)
+        return final, True
 
     def _check(
         self,
