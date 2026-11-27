@@ -41,7 +41,10 @@ def test_tool_call_passes_through_every_state_in_order(runtime):
     tool = FakeTool("E006 annual leave balance 5")
     run = make_run(runtime, {"get_leave_balance": (Effect.READ, tool)})
 
-    result = asyncio.run(run.dispatch(tool_call("get_leave_balance")))
+    proposal = tool_call(
+        "get_leave_balance", reason="Read the leave balance.", route="leave_request"
+    )
+    result = asyncio.run(run.dispatch(proposal))
     run.close()
 
     recs = records(run.trace_path)
@@ -54,10 +57,11 @@ def test_tool_call_passes_through_every_state_in_order(runtime):
     assert proposed["name"] == "get_leave_balance"
     assert proposed["effect"] == "read"
     assert proposed["args_redacted"] == {"employee_id": "E006"}
-    assert (proposed["step"], proposed["feature"], proposed["route"]) == (
+    assert (proposed["step"], proposed["feature"], proposed["route"], proposed["reason"]) == (
         1,
         "leave",
         "leave_request",
+        "Read the leave balance.",
     )
     completed = record_in_state(recs, result.call_id, "completed")
     assert completed["result_summary"] == "E006 annual leave balance 5"

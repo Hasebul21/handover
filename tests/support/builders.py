@@ -25,11 +25,10 @@ def make_run(
 
 def tool_call(name: str, args: dict[str, Any] | None = None, **fields: Any) -> Proposal:
     base: dict[str, Any] = {
-        "reason": "Read the leave balance.",
+        "reason": f"Test call to {name}.",
         "request_id": REQUEST_ID,
         "step": 1,
         "feature": "leave",
-        "route": "leave_request",
     }
     base.update(fields)
     return Proposal.tool(name, args if args is not None else {"employee_id": "E006"}, **base)
