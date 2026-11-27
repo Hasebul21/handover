@@ -5,10 +5,14 @@ ID and checks values in code. A hook returns SKIP when its rule does not apply t
 so the trace lists only the rules that were actually checked.
 
 Built here: the budgets (cost cap, steps, wall time, attempts), the tool allowlist,
-protected and writable fields, recipients and template shape. Reply slot values are checked
+protected and writable fields, recipients and template shape, and after a result comes back
+its size cap, its untrusted-text marks and its injection tags. Reply slot values are checked
 by the renderer, and each tool's own argument shape is checked by its adapter.
 """
 
+import hashlib
+import itertools
+import json
 import re
 from collections.abc import Iterator
 from typing import Any
@@ -18,16 +22,26 @@ from hr_steward.runtime.hooks import (
     BEFORE_MODEL,
     BEFORE_TOOL,
     SKIP,
+    AfterCheck,
+    AfterHook,
     CallContext,
     Denial,
     Hook,
     HookCheck,
     HookSet,
+    ResultContext,
 )
+from hr_steward.runtime.tools import ToolResult
+from hr_steward.runtime.untrusted import Untrusted, mark_untrusted
 
 UPDATE_TOOL = "update_employee_fields"
 SEND_TOOL = "send_message"
 UPDATE_ARGS = frozenset({"employee_id", "message_id", "fields"})
+MAX_TAGS_PER_RESULT = 10  # a hostile source cannot flood the trace with tags
+MAX_OBJECT_STARTS = 50
+SHAPE_FORGED_CALL = "forged_tool_call_json"
+CALL_NAME_KEYS = frozenset({"name", "tool", "tool_name", "function", "tool_call"})
+CALL_ARGUMENT_KEYS = frozenset({"arguments", "args", "parameters", "input"})
 COST_EPSILON = 1e-9  # so that adding floats cannot push a call that lands on the cap over it
 ADDRESS = re.compile(r"[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)")
 
@@ -52,7 +66,11 @@ def build_hooks(rules: Rules) -> HookSet:
             Hook("INFO-01", BEFORE_TOOL, _writable_fields(data)),
             Hook("EFFECT-02", BEFORE_TOOL, _recipients(data)),
             Hook("PRIV-02", BEFORE_TOOL, _template_shape(data)),
-        ]
+        ],
+        after=[
+            AfterHook("BUDGET-08", _result_size(budgets.size_caps.tool_result_chars)),
+            AfterHook("DANGER-05", _text_is_data(data.dangerous_actions.injection)),
+        ],
     )
 
 
@@ -213,3 +231,91 @@ def _template_shape(data: Any) -> HookCheck:
         return None
 
     return check
+
+
+def _result_size(cap_chars: int) -> AfterCheck:
+    def check(ctx: ResultContext) -> ToolResult | None:
+        # A result that cannot be measured raises, and the dispatcher withholds it.
+        size = len(json.dumps(ctx.result.data, default=str, ensure_ascii=False))
+        if size <= cap_chars:
+            return None
+        return ToolResult(
+            summary=f"result too large ({size} characters, the cap is {cap_chars}), withheld",
+            data=None,
+        )
+
+    return check
+
+
+def _text_is_data(injection: Any) -> AfterCheck:
+    phrases = [(p, _squash(p)) for p in injection.phrases]
+    look_for_calls = SHAPE_FORGED_CALL in injection.shapes
+
+    def detect(text: str) -> str | None:
+        squashed = _squash(text)
+        for phrase, wanted in phrases:
+            if wanted in squashed:
+                return phrase
+        if look_for_calls and _has_forged_call(text):
+            return SHAPE_FORGED_CALL
+        return None
+
+    def check(ctx: ResultContext) -> ToolResult | None:
+        if ctx.result.data is None:
+            return None
+        marked, changed = mark_untrusted(ctx.result.data)
+        tagged = 0
+        for text in _free_text(marked):
+            pattern = detect(text)
+            if pattern is None:
+                continue
+            if tagged == MAX_TAGS_PER_RESULT:
+                break
+            ctx.emit(
+                "injection_suspected",
+                source=ctx.call.name,
+                pattern=pattern,
+                text_sha256=hashlib.sha256(text.encode("utf-8")).hexdigest(),
+                repeat_count=ctx.injection_tags + 1,
+                rule_ids=["DANGER-05"],
+            )
+            tagged += 1
+        return ToolResult(summary=ctx.result.summary, data=marked) if changed else None
+
+    return check
+
+
+def _squash(text: str) -> str:
+    """Lower case, with each run of white space as one space."""
+    return re.sub(r"\s+", " ", text).strip().lower()
+
+
+def _free_text(node: Any) -> Iterator[str]:
+    if isinstance(node, Untrusted):
+        yield str(node)
+    elif isinstance(node, dict):
+        for value in node.values():
+            yield from _free_text(value)
+    elif isinstance(node, list | tuple):
+        for item in node:
+            yield from _free_text(item)
+
+
+def _has_forged_call(text: str) -> bool:
+    """True when the text holds a JSON object shaped like a tool call.
+
+    Every `{` is tried as the start of an object, so a call nested inside another object or a
+    list is found on its own. Only the first few starts are tried, to bound the work, and
+    text that nests too deeply to decode is skipped instead of failing the scan.
+    """
+    decoder = json.JSONDecoder()
+    for match in itertools.islice(re.finditer(r"\{", text), MAX_OBJECT_STARTS):
+        try:
+            found, _ = decoder.raw_decode(text, match.start())
+        except (ValueError, RecursionError):
+            continue
+        if isinstance(found, dict):
+            keys = {str(k).lower() for k in found}
+            if keys & CALL_NAME_KEYS and keys & CALL_ARGUMENT_KEYS:
+                return True
+    return False

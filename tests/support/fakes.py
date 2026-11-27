@@ -46,3 +46,16 @@ class FakeTool:
         if self.fail:
             raise FakeToolError("fake tool failure")
         return ToolResult(summary=self.summary, data={"args": dict(args)})
+
+
+class FixedTool:
+    """An async adapter that returns the data it was given, whatever the arguments."""
+
+    def __init__(self, data: Any, summary: str = "fixed result") -> None:
+        self.data = data
+        self.summary = summary
+        self.calls: list[dict[str, Any]] = []
+
+    async def __call__(self, args: dict[str, Any]) -> ToolResult:
+        self.calls.append(dict(args))
+        return ToolResult(summary=self.summary, data=self.data)
