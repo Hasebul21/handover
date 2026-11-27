@@ -518,6 +518,9 @@ class Budgets(Section):
     circuit_breaker_failed_requests: PosInt
     actions_per_decision: PosInt
     tool_read_attempts: PosInt
+    identical_calls_limit: Annotated[int, Field(ge=2, le=20)]
+    cost_cap_usd_per_request: Annotated[float, Field(gt=0, le=1000)]
+    total_denials_limit: PosInt
     size_caps: SizeCaps
 
     @model_validator(mode="after")
@@ -644,6 +647,7 @@ class Templates(BaseModel):
 class Stop(Section):
     deny_unstarted_calls: Literal[True]
     cancel_queued_calls: Literal[True]
+    cancel_grace_ms: Annotated[int, Field(ge=0, le=10000)]
 
 
 class RulesDocument(Section):

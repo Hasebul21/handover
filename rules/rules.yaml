@@ -234,6 +234,7 @@ protected_fields:
 stop:                                      # STOP-01: a stop request ends every call that has not started
   deny_unstarted_calls: true
   cancel_queued_calls: true
+  cancel_grace_ms: 1000                    # a write that cannot be cancelled gets this long to finish
 
 tool_registry:
   effect_policy: { read: allow, reversible_write: allow_after_checks, irreversible: deny }
@@ -287,6 +288,14 @@ budgets:
   circuit_breaker_failed_requests: 3       # schema_invalid failures count
   actions_per_decision: 5
   tool_read_attempts: 2
+  identical_calls_limit: 3                 # BUDGET-09: the same call this often in a row stops the request
+  # BUDGET-10, provisional from the live costs of Steps 3 to 5, re-derived in Step 10. The
+  # check adds the most the next call can cost: about 0.0022 USD at the size cap (20000
+  # prompt bytes at 0.10 USD and 400 output tokens at 0.50 USD per million). Two prompts
+  # with three attempts each is 0.0132 USD, rounded up. The highest live request so far
+  # cost 0.000555 USD.
+  cost_cap_usd_per_request: 0.02
+  total_denials_limit: 6                   # BUDGET-11: denials in one run before it pauses
   size_caps:
     email_subject_chars: 200
     email_body_chars: 10000
@@ -483,6 +492,9 @@ rule_index:
   BUDGET-06: budgets.circuit_breaker_failed_requests
   BUDGET-07: budgets.actions_per_decision
   BUDGET-08: budgets.size_caps
+  BUDGET-09: budgets.identical_calls_limit
+  BUDGET-10: budgets.cost_cap_usd_per_request
+  BUDGET-11: budgets.total_denials_limit
   PRIV-01: privacy.masking
   PRIV-02: templates
   PRIV-03: privacy.fresh_context_per_request

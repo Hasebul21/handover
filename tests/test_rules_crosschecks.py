@@ -29,9 +29,9 @@ def test_the_shipped_file_passes_every_cross_check():
     assert load_rules(SHIPPED).version
 
 
-def test_the_contract_has_70_unique_rule_ids_including_stop_01():
-    assert len(CONTRACT_RULE_IDS) == 70
-    assert len(set(CONTRACT_RULE_IDS)) == 70
+def test_the_contract_has_73_unique_rule_ids_including_stop_01():
+    assert len(CONTRACT_RULE_IDS) == 73
+    assert len(set(CONTRACT_RULE_IDS)) == 73
     assert "STOP-01" in CONTRACT_RULE_IDS
 
 

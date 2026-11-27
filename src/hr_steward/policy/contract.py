@@ -21,6 +21,7 @@ CONTRACT_RULE_IDS = (
     "STOP-01",
     "BUDGET-01", "BUDGET-02", "BUDGET-03", "BUDGET-04",
     "BUDGET-05", "BUDGET-06", "BUDGET-07", "BUDGET-08",
+    "BUDGET-09", "BUDGET-10", "BUDGET-11",
     "PRIV-01", "PRIV-02", "PRIV-03",
 )  # fmt: skip
 
