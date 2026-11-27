@@ -50,7 +50,10 @@ def summarize(
     ]
     denials = Counter(r["policy_rule"] for r in calls if r["state"] == "denied")
     arming = next((r for r in controls if r["control"] == "arming"), None)
-    begun = parse_ts(arming["ts"]) if arming else parse_ts(records[0]["ts"])
+    if arming is not None:
+        begun = parse_ts(arming["ts"])
+    else:
+        begun = parse_ts(records[0]["ts"]) if records else ended_at
 
     summary: dict[str, Any] = {
         "outcome": outcome,
