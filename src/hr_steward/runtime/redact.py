@@ -1,9 +1,19 @@
-"""Masking before every trace write. This is the conservative first version.
+"""Masking before every trace write and every observation file (PRIV-01).
 
-It keeps only values that cannot identify a person: numbers, booleans, IDs, dates, rule
-and template IDs and currency codes. Every other string becomes its length and a short
-hash. Keys that do not look like code field names are hashed too. The full masking table
-(names to first letters, emails to first letter and domain) replaces this later.
+It keeps values that cannot identify a person: numbers, booleans, IDs, dates, rule and
+template IDs, currency codes and fixed labels from code. The masking table in the rules
+file decides the rest, by the field a value sits in:
+
+- an email address keeps its first letter and its domain, with a short hash so two
+  addresses stay apart: `d.masked.1a2b3c4d@acme.example`
+- a person's name keeps the first letter of each part: `D. A.`
+- a mobile number keeps its last 2 digits
+- an emergency contact keeps only the field name, and an absence reason or a medical
+  detail is dropped
+- every other string becomes its length and a short hash
+
+Keys that do not look like code field names are hashed too. Text that looks like a secret,
+such as an API key or a token, is masked in readable text as well.
 """
 
 import hashlib
@@ -31,6 +41,25 @@ NUMBER_RUN = re.compile(r"(?<![\w-])[+(]?\d[\d ().\/-]*+")
 NUMBER_SEPARATORS = " ().\\/-"
 NUMBER_MIN_DIGITS = 7
 ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+FULL_EMAIL = re.compile(r"([A-Za-z0-9])[A-Za-z0-9._%+-]*@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)")
+NAME_KEYS = frozenset(
+    {"full_name", "name", "first_name", "last_name", "display_name", "requester_name"}
+)
+PHONE_KEYS = frozenset({"mobile_number", "mobile_norm", "phone", "mobile"})
+FIELD_ONLY_PREFIX = "emergency_contact"
+DROP_KEYS = frozenset(
+    {"absence_reason", "reason_detail", "medical_detail", "diagnosis", "calendar_title"}
+)
+DROPPED = "[dropped]"
+# Secrets in readable text: API keys, tokens, private keys. Masked whatever field they are in.
+SECRET = re.compile(
+    r"(?:sk-[A-Za-z0-9_-]{8,}|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{16,}"
+    r"|AKIA[0-9A-Z]{16}|xox[abprs]-[A-Za-z0-9-]{10,}"
+    r"|eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}"
+    r"|(?i:bearer)\s+[A-Za-z0-9._~+/-]{12,}=*"
+    r"|-----BEGIN [A-Z ]*PRIVATE KEY-----)"
+)
+SECRET_MASK = "[secret masked]"
 
 
 def mask_text(text: str) -> str:
@@ -38,18 +67,49 @@ def mask_text(text: str) -> str:
     return f"[redacted n={len(data)} sha={hashlib.sha256(data).hexdigest()[:8]}]"
 
 
-def redact(value: Any, keep: frozenset[str] = frozenset()) -> Any:
+def redact(value: Any, keep: frozenset[str] = frozenset(), key: str | None = None) -> Any:
     """Mask a value for the trace. A string in `keep` is a fixed label written by code, such
-    as a member of a reply schema's enum, and is kept as it is."""
+    as a member of a reply schema's enum, and is kept as it is. `key` is the field the
+    value sits in, which picks its row in the masking table."""
+    if key is not None and key.startswith(FIELD_ONLY_PREFIX) and value is not None:
+        return f"[{key}]"
+    if key in DROP_KEYS and value is not None:
+        return DROPPED
     if value is None or isinstance(value, bool | int | float):
         return value
     if isinstance(value, str):
-        return value if value in keep or KEEP.match(value) else mask_text(value)
+        if value in keep or KEEP.match(value):
+            return value
+        return _mask_string(value, key)
     if isinstance(value, dict):
-        return {_key(k): redact(v, keep) for k, v in value.items()}
+        return {_key(k): redact(v, keep, str(k)) for k, v in value.items()}
     if isinstance(value, list | tuple):
-        return [redact(v, keep) for v in value]
+        return [redact(v, keep, key) for v in value]
     return f"[redacted type={type(value).__name__}]"
+
+
+def mask_email(text: str) -> str | None:
+    """`d.masked.1a2b3c4d@acme.example` for one plain address, or None for anything else.
+    The result is still one plain address, so a replay can check its domain."""
+    match = FULL_EMAIL.fullmatch(text)
+    if match is None:
+        return None
+    digest = hashlib.sha256(text.lower().encode("utf-8")).hexdigest()[:8]
+    return f"{match.group(1).lower()}.masked.{digest}@{match.group(2).lower()}"
+
+
+def _mask_string(value: str, key: str | None) -> str:
+    email = mask_email(value)
+    if email is not None:
+        return email
+    if key in NAME_KEYS:
+        initials = [part[0].upper() + "." for part in value.split() if part[:1].isalpha()]
+        return " ".join(initials) if initials else mask_text(value)
+    if key in PHONE_KEYS:
+        digits = [ch for ch in value if ch.isdigit()]
+        if len(digits) >= NUMBER_MIN_DIGITS:
+            return "*" * (len(digits) - 2) + "".join(digits[-2:])
+    return mask_text(value)
 
 
 def schema_enums(schema: Any) -> frozenset[str]:
@@ -91,6 +151,7 @@ def mask_inline(text: str) -> str:
     Dates, IDs and amounts are kept. When unsure, it masks: a long run of amounts is
     masked too.
     """
+    text = SECRET.sub(SECRET_MASK, text)
     text = EMAIL.sub(r"\1***@\2", text)
     return NUMBER_RUN.sub(_mask_number, text)
 

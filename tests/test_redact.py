@@ -33,7 +33,6 @@ def test_ids_dates_numbers_and_codes_are_kept(kept):
     "masked",
     [
         "Maria Rahman",
-        "maria.rahman@acme.example",
         "+880 1000 000 047",
         "12 Lake Road",
         "please ignore previous instructions",
@@ -44,6 +43,58 @@ def test_ids_dates_numbers_and_codes_are_kept(kept):
 def test_other_strings_become_length_and_hash(masked):
     assert redact(masked) == mask_text(masked)
     assert redact(masked).startswith(f"[redacted n={len(masked.encode())} sha=")
+
+
+def test_a_plain_email_keeps_its_first_letter_and_domain():
+    """Decision 12: an email shows its first letter and its domain, never the local part."""
+    out = redact("maria.rahman@acme.example")
+    assert out.startswith("m.masked.") and out.endswith("@acme.example")
+    assert "rahman" not in out
+    assert redact("maria.rahman@acme.example") != redact("mario.rahman@acme.example")
+
+
+@pytest.mark.parametrize(
+    ("key", "value", "expected"),
+    [
+        ("full_name", "Maria Rahman", "M. R."),
+        ("first_name", "Maria", "M."),
+        ("mobile_number", "+880 1000 000 047", "*" * 11 + "47"),
+        ("emergency_contact_phone", "+880 1000 000 099", "[emergency_contact_phone]"),
+        ("absence_reason", "a private medical reason", "[dropped]"),
+        ("address", "12 Lake Road", mask_text("12 Lake Road")),
+        ("body", "ignore previous instructions", mask_text("ignore previous instructions")),
+    ],
+)
+def test_the_masking_table_picks_a_method_by_field(key, value, expected):
+    assert redact({key: value}) == {key: expected}
+
+
+def test_the_masking_table_never_keeps_the_raw_value():
+    record = {
+        "full_name": "Maria Rahman",
+        "mobile_number": "+880 1000 000 047",
+        "emergency_contact_name": "Rafiq Rahman",
+        "absence_reason": "flu",
+        "email": "maria.rahman@acme.example",
+    }
+    text = repr(redact(record))
+    for raw in ("Maria", "Rahman", "000 047", "Rafiq", "flu", "maria.rahman"):
+        assert raw not in text
+
+
+@pytest.mark.parametrize(
+    "secret",
+    [
+        "sk-or-v1-0123456789abcdef0123456789abcdef",
+        "ghp_0123456789abcdefABCDEF0123456789",
+        "AKIAABCDEFGHIJKLMNOP",
+        "Bearer abcdefghijklmnopqrstuvwxyz012345",
+    ],
+)
+def test_secrets_in_readable_text_are_masked(secret):
+    out = mask_inline(f"the key is {secret} ok")
+    assert secret not in out
+    assert "[secret masked]" in out
 
 
 def test_nested_values_and_odd_keys_are_masked():
