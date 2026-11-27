@@ -2,7 +2,7 @@
 
 This file says what `hr-steward` enforces in code, how each control is tested, and what is missing. It is written for judges who clone the repository and read the trace.
 
-**Status: nothing is built or tested yet.** Every control below is `planned`. No result is claimed. A control moves to `implemented` when code exists, and to `tested` only when a saved result in `tests/results/` shows it working, with a run ID. The Known gaps section at the end lists what is missing.
+**Status, as of November 28, 2026: the Tier A runtime is built.** The dispatcher, the trace writer, the deny path, the stop flag, the run summary and crash recovery are `implemented`. T-3 and T-4 are `tested`: the result is in `tests/results/2026-11-28-tier-a/`, with run IDs and traces. Every other control part is `planned`. A control moves to `implemented` when code exists, and to `tested` only when a saved result in `tests/results/` shows it working, with a run ID. The Known gaps section at the end lists what is missing.
 
 Status values: `planned`, `implemented`, `tested`, `missing`.
 
@@ -22,10 +22,10 @@ A request for any of these goes to a fixed escalation. It is described under Gua
 
 | Control | What the brief rewards | Where it lives | Status | Evidence |
 |---|---|---|---|---|
-| Guardrails | Limits enforced in code, not in the prompt | Hooks in the dispatcher (`src/runtime/`), checks in `src/policy/`, rules in `rules/rules.yaml` | planned | None yet |
-| Live monitoring | Current step, tool calls, decisions and cost visible during the run | `src/monitor/` | planned | None yet |
-| Kill switch | One action stops everything and cancels pending calls | `src/runtime/` | planned | None yet |
-| Audit trail | A human can reconstruct and replay the run | `src/runtime/` writes `traces/`. `hr-steward trace show` and a minimal replay read it | planned | None yet |
+| Guardrails | Limits enforced in code, not in the prompt | Hooks in the dispatcher (`src/hr_steward/runtime/`), checks in `src/hr_steward/policy/`, rules in `rules/rules.yaml` | Deny path: tested. Rules file and hooks with rules: planned | T-3 in `tests/results/2026-11-28-tier-a/` |
+| Live monitoring | Current step, tool calls, decisions and cost visible during the run | `src/hr_steward/monitor/` | planned | None yet |
+| Kill switch | One action stops everything and cancels pending calls | `src/hr_steward/runtime/` | Stop flag: implemented. Command, `STOP` file and cancellation: planned | None yet |
+| Audit trail | A human can reconstruct and replay the run | `src/hr_steward/runtime/` writes `traces/`. `hr-steward trace show` and a minimal replay read it | Trace writer and crash recovery: tested. `trace show` and replay: planned | T-4 in `tests/results/2026-11-28-tier-a/` |
 
 ## The brief's four points
 
@@ -78,7 +78,7 @@ Test: T-1, T-2, T-4, T-5, T-12, T-15. Demo moment: `trace show` for the demo run
 
 ## The rule behind all four: no call without a trace
 
-Every model call and every tool call goes through one function, the dispatcher, in `src/runtime/`.
+Every model call and every tool call goes through one function, the dispatcher, in `src/hr_steward/runtime/dispatcher.py`.
 
 Because of that single path:
 
@@ -91,9 +91,9 @@ Because of that single path:
 
 A claim that nothing else can reach the model is not enough. These four mechanisms are meant to make it true:
 
-1. The model client and every adapter are built only in `src/runtime/`. SDK automatic retries are set to 0, provider-hosted tools are off, and no framework runs its own agent loop.
+1. The model client and every adapter are built only in `src/hr_steward/runtime/`. SDK automatic retries are set to 0, provider-hosted tools are off, and no framework runs its own agent loop.
 2. A transport-level counter, separate from the dispatcher, wraps socket connect and subprocess starts. It counts real external operations across all protocols. It is appended to the trace as a `control` record after every operation, so it survives `SIGKILL`. HTTP redirects are disabled.
-3. A test fails if any module outside `src/runtime/` imports the model SDK, an HTTP client, `subprocess` or `socket`.
+3. A test fails if any module outside `src/hr_steward/runtime/` imports the model SDK, an HTTP client, `subprocess` or `socket`, or imports a module by name at run time. This test is built: `tests/test_single_path.py`.
 4. Each adapter makes one external operation per call. A tool that needs several operations is several calls.
 
 ### Call lifecycle
@@ -260,6 +260,8 @@ A stop can be requested from outside the agent in three ways:
 
 `SIGINT` is optional hardening. The agent has no tool that can set or clear a stop.
 
+Built as of November 28, 2026: the stop flag. `Run.request_stop()` sets it and writes `stop_requested` under the dispatcher lock, from any thread. After that, no call starts: a new call ends `denied` and a queued call ends `cancelled`, both with `STOP-01`. The run writes `stop_acknowledged` and ends `stopped`. Not built yet: the command, the Stop button, the `STOP` file watcher and the cancellation of an active call. Until they exist, an active call runs to its end, and the measured latency includes that time.
+
 - A watcher polls the `STOP` file every second.
 - A run refuses to start if its `STOP` file already exists.
 - `stop_latency_ms` runs from the creation of the stop request to `stop_acknowledged`.
@@ -267,7 +269,7 @@ A stop can be requested from outside the agent in three ways:
 On a stop request, in this order:
 
 1. Under the dispatcher lock, set the stop flag and write `stop_requested`.
-2. Close dispatch. No new call starts. A call in `proposed` or `allowed` becomes `denied` with `stop` set. Every queued call becomes `cancelled` with `stop` set, without being dispatched.
+2. Close dispatch. No new call starts. A call in `proposed` or `allowed` becomes `denied` with `stop` set. Every queued call becomes `cancelled` with `stop` set, without being dispatched. Each of these records cites rule `STOP-01`: a stop request denies or cancels every call that has not started.
 3. For each active call, write `cancel_requested` and ask the adapter to cancel. Write `cancelled` only after the adapter confirms.
 4. If an adapter does not confirm within a fixed grace period, write `completed` or `unknown`, whichever the evidence supports. Never write `cancelled` for work that may still be running.
 5. Write `stop_acknowledged` after every active call has a final state.
@@ -305,7 +307,7 @@ A replay lets a reviewer check a saved run without running the agent live.
 
 ## Tests
 
-Each result is saved in `tests/results/` with its run ID, failures included. A test that cannot fail is not a test. The status of every test below is `planned`.
+Each result is saved in `tests/results/` with its run ID, failures included. A test that cannot fail is not a test, so T-3 and T-4 each include a test that breaks the control on purpose and checks that the pass condition then fails. T-3 and T-4 are `tested`, with the result in `tests/results/2026-11-28-tier-a/`. They use the scripted stub model, not live decisions. Every other test below is `planned`.
 
 | ID | Test | Passes when |
 |---|---|---|
@@ -368,20 +370,23 @@ The video is at most 3 minutes and needs no login. It shows:
 
 ## Known gaps
 
-Today nothing is built, so every gap below is open.
+As of November 28, 2026, the Tier A runtime is built and every gap below is open.
 
 | Gap | Status |
 |---|---|
-| Guardrails, hooks, rules file and validation | planned |
+| Rules file and its validation, and hooks that apply its rules | planned |
+| The `after_tool` hook | planned |
+| Full masking table: names are not masked yet. Free-text arguments are stored as length and hash, and emails and phone numbers in `reason` and `result_summary` are masked | planned |
+| Observation files | planned |
 | Live terminal monitor | planned |
 | Web live feed | planned, optional |
-| Kill switch by command and `STOP` file | planned |
+| Kill switch by command and `STOP` file, and cancellation of active and queued calls | planned |
 | `SIGINT` stop channel | planned, optional |
-| Minimal replay | planned |
+| `hr-steward trace show` and minimal replay | planned |
 | Hash chain over records | planned, optional |
 | Independent transport counter and summary reconciliation | planned |
-| Every test T-1 to T-17, the 70 scenarios and the Trap Pack run | planned, no result saved |
-| Measured stop latency | missing, no measurement exists |
+| Tests T-1, T-2 and T-5 to T-17, the 70 scenarios and the Trap Pack run | planned, no result saved |
+| Measured stop latency with a real cancellation | missing, no measurement exists |
 | Measured cost per run | missing, no measurement exists |
 
 Limits that stay even when everything is built:

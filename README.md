@@ -7,7 +7,8 @@ An HR agent that handles routine employee requests on its own, escalates risky o
 - Event: Agentware 2026, run by Hackathon Raptors.
 - Track: Open Track (back-office work).
 - Build window: 12:00 AM Sat 28 Nov to 12:00 AM Tue 1 Dec 2026, Asia/Dhaka.
-- Project setup is built and tested: `uv sync` installs the packages and the `hr-steward` command starts. Every subcommand prints `not built yet`. Every feature, control and command below is `planned`.
+- Project setup is built and tested: `uv sync` installs the packages and the `hr-steward` command starts. Every subcommand prints `not built yet`.
+- As of November 28, 2026, the runtime core is built: one dispatcher for every model call and tool call, the trace, the deny path, the stop flag and crash recovery. Tests T-3 (denied call) and T-4 (crash mid-call) pass, with the result in `tests/results/2026-11-28-tier-a/`. They use the scripted stub model, not live decisions.
 
 | Part | What it does | Status |
 |---|---|---|
@@ -16,10 +17,10 @@ An HR agent that handles routine employee requests on its own, escalates risky o
 | Feature 3: leave applications | Reads a request by email, counts working days, updates a leave balance or escalates | `planned` |
 | Feature 4: personal information updates | Updates name, address, mobile number or emergency contact, field by field | `planned` |
 | Feature 5: arranging a meeting with a team | Finds common free slots and proposes them; HR confirms before booking | `planned` |
-| Control: guardrails in code | Allowlists, protected fields, budgets and a default deny | `planned` |
+| Control: guardrails in code | Allowlists, protected fields, budgets and a default deny | Default deny for unknown and irreversible tools: `tested` (T-3). Rules file, allowlists and budgets: `planned` |
 | Control: live monitoring | A terminal view of step, reason, rule and cost as the run happens | `planned` |
-| Control: kill switch | One action stops the run and cancels queued calls | `planned` |
-| Control: audit trail | An append-only trace that lets a reviewer rebuild each decision | `planned` |
+| Control: kill switch | One action stops the run and cancels queued calls | Stop flag: `implemented`. Stop command, `STOP` file and cancellation: `planned` |
+| Control: audit trail | An append-only trace that lets a reviewer rebuild each decision | Trace and crash recovery: `tested` (T-4). `trace show` and replay: `planned` |
 
 ## Links
 
@@ -194,7 +195,7 @@ All project code in this repository was written during the 72-hour window.
 
 ## Limitations
 
-- No feature or safety control is built or tested yet. This file describes the design. Only the project setup and the command skeleton exist.
+- No feature is built yet. Of the safety controls, only the runtime core is built: the dispatcher, the trace, the deny path, the stop flag and crash recovery. The rest of this file describes the design.
 - The scripted model checks the rules and the safety controls. It does not show live model decisions.
 - The sandbox cannot prove that an email `From` header is genuine. Real systems use SPF and DKIM.
 - Latency in the sandbox services is simulated.
