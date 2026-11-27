@@ -87,3 +87,13 @@ def test_a_request_reuses_its_case_id_for_the_same_purpose(claims):
     again = claims.case_id_for("req-20261201-0001", "tool_failure", "20261201")
     other = claims.case_id_for("req-20261201-0001", "escalation", "20261201")
     assert first == again != other
+
+
+def test_a_decided_claim_is_closed_on_a_restart_and_never_resumed(claims):
+    claim(claims)
+    claims.decide("msg-1007", "req-20261201-0001", "completed")
+    again = claim(claims, request_id="req-20261201-0009")
+    assert again.kind == "already_done" and again.prior_status == "decided"
+    assert again.prior_outcome == "completed"
+    claims.finish("msg-1007", "req-20261201-0001", "completed")
+    assert claim(claims, request_id="req-20261201-0010").prior_status == "done"

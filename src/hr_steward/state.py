@@ -88,14 +88,15 @@ CREATE TABLE IF NOT EXISTS pending_approvals (
 );
 
 -- A message claim with the fingerprint of its payload. The same message ID with other
--- content is a conflict (FUND-04). A claim left `in_progress` by a crash is resumed.
+-- content is a conflict (FUND-04). A claim left `in_progress` by a crash is resumed. A claim
+-- is `decided` once its outcome is known and before its `request_end` is written.
 CREATE TABLE IF NOT EXISTS message_claims (
     message_id TEXT PRIMARY KEY,
     fingerprint TEXT NOT NULL,
     file_name TEXT NOT NULL,
     request_id TEXT NOT NULL,
     run_id TEXT NOT NULL,
-    status TEXT NOT NULL CHECK (status IN ('in_progress', 'done')),
+    status TEXT NOT NULL CHECK (status IN ('in_progress', 'decided', 'done')),
     outcome TEXT,
     claimed_at TEXT NOT NULL,
     finished_at TEXT

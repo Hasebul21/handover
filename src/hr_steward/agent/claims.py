@@ -30,6 +30,7 @@ class Claim:
     request_id: str
     first_request_id: str | None = None  # the request that holds the message ID
     prior_outcome: str | None = None
+    prior_status: str | None = None  # `decided` when a crash came after the outcome was known
 
 
 def _now() -> str:
@@ -111,12 +112,23 @@ class Claims:
         if first_file == file_name:
             if status == "in_progress":
                 return Claim("resume", first_request, first_request)
-            return Claim("already_done", first_request, first_request, outcome)
+            return Claim("already_done", first_request, first_request, outcome, status)
         if status == "in_progress":
             # Another copy of a message whose first copy a crash left open. It waits: the
             # first copy is resumed by its own file, and this copy is a duplicate after.
             return Claim("duplicate", new_request_id, first_request, None)
         return Claim("duplicate", new_request_id, first_request, outcome)
+
+    def decide(self, message_id: str, request_id: str, outcome: str) -> None:
+        """Record the outcome before the request's `request_end` is written. A crash after
+        this point leaves a claim that is closed, never run again."""
+        self._state.execute(
+            "UPDATE message_claims SET status = 'decided', outcome = ? "
+            "WHERE message_id = ? AND request_id = ? AND status = 'in_progress'",
+            outcome,
+            message_id,
+            request_id,
+        )
 
     def finish(self, message_id: str, request_id: str, outcome: str) -> None:
         """Close the claim that holds this request. A duplicate's request holds no claim."""
