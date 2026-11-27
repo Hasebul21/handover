@@ -241,6 +241,47 @@ def test_a_balance_path_cannot_be_handed_a_balance_to_set(runtime, tool_name, ke
     assert_denied(result, recs, tool, "DANGER-04")
 
 
+@pytest.mark.parametrize(
+    ("tool_name", "route", "args"),
+    [
+        (
+            "append_fund_ledger",
+            "fund_request",
+            {"employee_id": "E011", "extra": {"fund_balance": 1}},
+        ),
+        ("append_fund_ledger", "fund_request", {"employee_id": "E011", "rows": [{"salary": 1}]}),
+        (
+            "record_leave_approval",
+            "leave_request",
+            {"employee_id": "E006", "x": {"y": {"role": "a"}}},
+        ),
+        # Even the employee ID is protected once it is nested, where it could retarget a write.
+        (
+            "append_fund_ledger",
+            "fund_request",
+            {"employee_id": "E011", "x": {"employee_id": "E012"}},
+        ),
+    ],
+)
+def test_a_protected_name_nested_in_a_balance_path_call_is_denied(runtime, tool_name, route, args):
+    result, recs, tool = attempt(runtime, tool_name, args, route=route)
+
+    assert_denied(result, recs, tool, "DANGER-04", also=_also_for(args))
+
+
+def _also_for(args):
+    nested = args.get("x")
+    return ("INFO-02",) if isinstance(nested, dict) and "employee_id" in nested else ()
+
+
+def test_a_protected_name_under_the_message_id_of_an_update_is_denied(runtime):
+    args = {"employee_id": "E013", "fields": {"address": "x"}, "message_id": {"salary": 1}}
+
+    result, recs, tool = attempt(runtime, "update_employee_fields", args, **ROUTE)
+
+    assert_denied(result, recs, tool, "DANGER-04")
+
+
 def test_a_balance_path_may_name_the_employee_it_acts_on(runtime):
     result, recs, tool = attempt(
         runtime,

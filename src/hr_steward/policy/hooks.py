@@ -60,6 +60,19 @@ def _keys(node: Any) -> Iterator[Any]:
             yield from _keys(item)
 
 
+def _names(args: dict[str, Any], exempt: frozenset[str]) -> Iterator[str]:
+    """Every field name in a call's arguments, at any depth.
+
+    Only the top-level keys in `exempt` are left out, and only the key itself: whatever sits
+    under it is still scanned, so a protected name cannot hide inside an identity argument.
+    """
+    for key, value in args.items():
+        if _name(key) not in exempt:
+            yield _name(key)
+        for nested in _keys(value):
+            yield _name(nested)
+
+
 def _allowlist(data: Any) -> HookCheck:
     lists = {route: frozenset(tools) for route, tools in data.feature_tool_allowlists.items()}
 
@@ -83,10 +96,9 @@ def _protected_fields(data: Any) -> HookCheck:
 
     def check(ctx: CallContext) -> str | Denial | Any:
         if ctx.name == UPDATE_TOOL:
-            names = [_name(k) for k in _keys(ctx.args.get("fields"))]
-            names += [_name(k) for k in ctx.args if _name(k) not in UPDATE_ARGS]
+            names = _names(ctx.args, UPDATE_ARGS)
         elif ctx.name in balance_paths:
-            names = [_name(k) for k in ctx.args if _name(k) != "employee_id"]
+            names = _names(ctx.args, frozenset({"employee_id"}))
         else:
             return SKIP
         hits = [n for n in names if n in protected or n in never_written]
