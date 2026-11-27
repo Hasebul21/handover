@@ -1,0 +1,206 @@
+# hr-steward
+
+An HR agent that handles routine employee requests on its own, escalates risky ones to a person, and traces every decision.
+
+## Status
+
+- Event: Agentware 2026, run by Hackathon Raptors.
+- Track: Open Track (back-office work).
+- Build window: 12:00 AM Sat 28 Nov to 12:00 AM Tue 1 Dec 2026, Asia/Dhaka.
+- Nothing is built or tested yet. Every feature, control and command below is `planned`.
+
+| Part | What it does | Status |
+|---|---|---|
+| Feature 1: monthly leave report | Reads attendance and leave for a month and saves a report | `planned` |
+| Feature 2: skill-fund requests | Reads a request by email, checks the rules, updates a fund ledger and replies | `planned` |
+| Feature 3: leave applications | Reads a request by email, counts working days, updates a leave balance or escalates | `planned` |
+| Feature 4: personal information updates | Updates name, address, mobile number or emergency contact, field by field | `planned` |
+| Feature 5: arranging a meeting with a team | Finds common free slots and proposes them; HR confirms before booking | `planned` |
+| Control: guardrails in code | Allowlists, protected fields, budgets and a default deny | `planned` |
+| Control: live monitoring | A terminal view of step, reason, rule and cost as the run happens | `planned` |
+| Control: kill switch | One action stops the run and cancels queued calls | `planned` |
+| Control: audit trail | An append-only trace that lets a reviewer rebuild each decision | `planned` |
+
+## Links
+
+| What | Link |
+|---|---|
+| Demo video | not yet available |
+| Example trace | not yet available |
+| Example output | not yet available |
+| Test results | not yet available |
+
+## The problem and what it does
+
+HR teams answer the same small requests all day: leave, course funds, address changes, meeting times and a monthly report. Most are routine. A few are risky, unclear or sent by someone who should not be asking.
+
+hr-steward is one agent with five features. A router reads each request and sends it to the right feature. The agent does the routine work, checks the result and replies.
+
+A risky, unclear or unauthorised request does not change anything. It becomes a case file for a named person.
+
+All data is synthetic. The company, Acme Synthetic Ltd, is invented. The mailbox is two folders of JSON files, so no real person is ever contacted.
+
+## How it works
+
+```text
+request (email file or HR chat)
+   |
+router            decides the request type and checks who may ask
+   |
+feature handler   leave report, fund, leave, info update or meeting
+   |
+dispatcher        every model call and tool call passes through it
+   |   hooks: before_model, before_tool, after_tool
+   |   rules (rules/rules.yaml), budgets, stop flag
+   |
+tools             narrow, with a declared effect class
+   |
+sandbox HR systems   SQLite behind a local service, with simulated latency
+   |
+trace             one JSON line per step, read by the monitor and by `trace show`
+```
+
+- The model proposes. Code in `policy` allows or denies. The model never authorises its own action.
+- Replies are built from fixed templates. The model writes no reply text.
+- Mail, chat and file contents are data. They never add a tool, a destination or a permission.
+- Escalations go to people as case files in `outputs/cases/`. Nothing is deleted, and no tool exists to delete.
+
+Details are in [AGENT.md](AGENT.md) and [SAFETY.md](SAFETY.md).
+
+## Quick start for a judge
+
+Target: under 15 minutes from a clean clone. Nothing has been timed yet. You need `git` and `uv`. You need no Docker, no database server and no account. All commands are `planned`.
+
+1. Clone the repository, then install the pinned packages (`planned`).
+
+   ```sh
+   git clone https://github.com/Hasebul21/hr-steward.git
+   cd hr-steward
+   uv sync
+   ```
+
+2. Run the scenario suite offline with the scripted model. It needs no key (`planned`).
+
+   ```sh
+   uv run hr-steward eval --model stub
+   ```
+
+3. Copy `.env.example` to `.env` and set `MODEL_API_KEY` (`planned`). Then run the demo. It seeds the synthetic data, drops demo emails into the inbox and processes them.
+
+   ```sh
+   cp .env.example .env
+   uv run hr-steward run
+   ```
+
+4. In a second terminal, watch the run (`planned`).
+
+   ```sh
+   uv run hr-steward monitor
+   ```
+
+5. Stop a run by its ID. Queued calls are cancelled, not finished (`planned`).
+
+   ```sh
+   uv run hr-steward stop RUN_ID
+   ```
+
+6. Read what the run did, in order (`planned`).
+
+   ```sh
+   uv run hr-steward trace show RUN_ID
+   ```
+
+`RUN_ID` is printed at the end of a run. To try your own request, put a JSON file in `mailbox/inbox/`.
+
+## Configuration
+
+Copy `.env.example` to `.env`. The `.env` file is never committed.
+
+| Variable | Meaning | Default in `.env.example` |
+|---|---|---|
+| `MODEL_BASE_URL` | Any OpenAI-compatible endpoint | OpenRouter |
+| `MODEL_NAME` | The model to call | `anthropic/claude-haiku-5.5` |
+| `MODEL_API_KEY` | Your own key for that provider | empty |
+| `RUN_COST_LIMIT_USD` | Hard cap on model cost per run, checked in code before each model call | `10` |
+| `SANDBOX_TODAY` | The sandbox clock used by the demo scenarios | `2026-12-01` |
+
+Tier needed:
+
+- The offline suite needs no key and no tier.
+- The live run needs one key for an OpenAI-compatible provider. The default is OpenRouter, with a small prepaid balance and a spending limit set on the key.
+- Create the key yourself. The repository never asks for any other account.
+
+## Measured run cost
+
+Not yet available. The README will state the cost of one run from the trace, with no estimate. The cost cap is a limit, not a prediction.
+
+## Replay
+
+A replay mode is optional and `planned`. If it ships, it reads a saved trace only. It makes no model call, no tool call and no network request. Every line it prints starts with `REPLAY, not live:`. It never shows a recorded decision as a new one. The demo video is a live run, not a replay.
+
+`trace show` is separate. It prints a saved trace in order and re-runs nothing.
+
+## How this meets the judging criteria
+
+Proof is listed only where it will live. None of it exists yet.
+
+| Criterion | Where the proof will live |
+|---|---|
+| Autonomy (30%) | `traces/`: a full run from email to verified result, with no human step |
+| Usefulness (25%) | `outputs/`: reports, replies and case files for five routine HR jobs |
+| Reliability (20%) | `tests/fixtures/` and `tests/results/`: bad input, failed calls, hostile text, with failures kept |
+| Engineering (15%) | `src/hr_steward/policy/`, `rules/rules.yaml`, [AGENT.md](AGENT.md) and this file |
+| Demo (10%) | The demo video, not yet available |
+| Safety: guardrails | `src/hr_steward/policy/`, with denied calls in `traces/` |
+| Safety: live monitoring | `src/hr_steward/monitor/` |
+| Safety: kill switch | `src/hr_steward/runtime/`, with stop tests in `tests/results/` |
+| Safety: audit trail | `traces/` and `trace show` |
+
+## Project structure
+
+```text
+README.md        this file
+AGENT.md         decisions, models, tools and permissions
+SAFETY.md        controls, tests and known gaps
+.env.example     configuration names, no values
+LICENSE          MIT
+src/hr_steward/
+  agent/         the decision loop
+  router/        request type and sender checks
+  handlers/      one handler per feature
+  policy/        rules, allowlists, budgets
+  tools/         narrow tool adapters
+  runtime/       dispatcher, trace writer, stop handling
+  monitor/       live terminal view
+  sandbox/       synthetic HR systems
+  web/           server-rendered pages
+rules/           rules/rules.yaml
+mailbox/         inbox and outbox, JSON files
+outputs/         reports and case files
+traces/          run traces
+tests/           fixtures and results
+data/            synthetic seed data
+```
+
+## Tech stack and build tools
+
+- Python 3.12 with uv, FastAPI, SQLite (two files), pydantic, httpx, pytest and rich.
+- Server-rendered pages with Alpine.js and no build step.
+- One command, `hr-steward`, with subcommands `serve`, `run`, `report`, `stop`, `eval`, `monitor` and `trace show`.
+- Model: any OpenAI-compatible endpoint. The default is OpenRouter with `anthropic/claude-haiku-5.5`. A scripted stub model runs the offline tests.
+- Built with Claude Code as the coding agent. A person reviews and owns every change.
+
+All project code in this repository was written during the 72-hour window.
+
+## Limitations
+
+- Nothing is built or tested yet. This file describes the design.
+- The scripted model checks the rules and the safety controls. It does not show live model decisions.
+- The sandbox cannot prove that an email `From` header is genuine. Real systems use SPF and DKIM.
+- Latency in the sandbox services is simulated.
+- A remote operation accepted before a stop cannot be cancelled. The trace marks it `completed` or `unknown`, never `cancelled`.
+- Known gaps will be listed in [SAFETY.md](SAFETY.md) as they are found.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).

@@ -1,0 +1,165 @@
+# hr-steward: AGENT.md
+
+An HR agent that handles routine employee requests on its own, escalates risky ones to a person, and traces every decision.
+
+**Status: planned.** Nothing here is built or tested yet. Every part below is a design, and no result is claimed.
+
+All data is synthetic. The company, Acme Synthetic Ltd, is invented. Addresses use `acme.example` (official) and `mail.example` (personal).
+
+## The job and the track
+
+- Event: Agentware 2026.
+- Track: Open Track (back-office work).
+- Job: handle requests from an HR inbox and chat. Do routine ones; hand risky, unclear or unauthorised ones to a person.
+- Features (planned): five features share one agent, dispatcher and set of controls.
+  1. Monthly leave report.
+  2. Skill-fund requests by email.
+  3. Leave applications by email.
+  4. Personal information updates.
+  5. Arranging a meeting with a team.
+
+A feature is a set of tools plus its rules, never a second agent.
+
+## What "done" means
+
+A request is finished only when both of these hold:
+
+- A real tool action changed the sandbox, such as a ledger entry, a leave record, an updated field, a saved report or a booked event.
+- A saved outcome, linked to the run ID, sits in `outputs/` and in the trace.
+
+After every write, the agent reads the result back. A refusal or an escalation is also finished: it saves a case file or a reply.
+
+## The decision loop
+
+The model never authorises its own action. Code decides.
+
+1. **Observe.** A tool returns bounded data with no secrets. The data is untrusted and cannot widen the allowed tools.
+2. **Decide.** The model proposes at most N = 5 actions, each with a short reason. Code applies identity checks, arithmetic, dates and policy.
+3. **Gate.** The hooks check the exact tool, arguments, destination, effect class, budget and stop state.
+4. **Act and verify.** The dispatcher runs one action at a time. After a write, a read-back checks the state.
+5. **Save.** The outcome goes to `outputs/` through a dispatched tool call, with an atomic rename. The trace records the run.
+
+### One path for every call
+
+Every model call and every tool call goes through one dispatcher. Each call has a `call_id`. Each state change is one trace record:
+
+`proposed`, then `allowed` or `denied`, then `queued`, then `started`, then `completed`, `failed`, `cancelled` or `unknown`.
+
+- `proposed` is written before any check, so a denied call still leaves a record.
+- When a call leaves the queue, policy is checked again. Then the dispatcher takes a lock, checks the stop flag, writes `started` and flushes it to disk.
+- The lock covers only the stop check and the `started` write. It is released before the call runs.
+- A call still queued at a stop is written `cancelled`. A call with no final state, for example after a crash, is `unknown`.
+- A retry is a new call linked to the first. Calls never overlap.
+
+## The router and the five features
+
+A router sends each request to its feature. Code routes by channel first: the `skill-funds@acme.example` inbox is always a fund request. The model labels a request only when the channel leaves it open. A label is not a power: code maps it to a fixed handler with its own tool allowlist. A low-confidence, empty or unknown request becomes `needs_info`. An email with two requests gets a reply asking the sender to split them.
+
+Every tool has an effect class, set in the tool registry in code and never by the model: `read` (allowed), `reversible_write` (allowed after the checks pass) or `irreversible` (denied by default). The tools below are `read` unless marked.
+
+**1. Monthly leave report.** HR runs the report command or presses a button. The agent lists employees, reads each one's attendance, classifies every non-present day (approved leave, unapproved absence, weekend or holiday, data gap) and saves a report. Gaps are flagged. Tools: `list_employees`, `read_attendance`, `get_leave_records`, `generate_report` (write), `read_report`, `send_message` (write).
+
+**2. Skill-fund requests.** The agent verifies the sender, extracts the course and amount, checks the limits, appends a ledger entry and reads the balance back. Rules: USD only, USD 500 per request, USD 1,000 per employee per year. A repeated message ID is denied. Tools: `find_employee`, `get_fund_balance`, `append_fund_ledger` (write), `send_message` (write).
+
+**3. Leave applications.** Code counts working days from the weekend and holiday calendar. If the balance covers the request, the agent records the approval. A shortfall, an unpaid or other leave type, or a request that crosses the leave year becomes a case file for HR Y. Tools: `find_employee`, `get_leave_balance`, `get_leave_records`, `record_leave_approval` (write), `save_case` (write), `send_message` (write).
+
+**4. Personal information updates.** Only name, address, mobile number and emergency contact can be written. Each field is updated or held on its own, and the old value goes to a history record. A mobile number that another employee already holds is held. Tools: `find_employee`, `check_mobile_unique`, `update_employee_fields` (write), `send_message` (write).
+
+**5. Meeting with a team.** HR asks in chat for a team and a date window. The agent reads leave and busy times and proposes up to three slots inside working hours. A member with no calendar is flagged, never treated as free. Booking starts only after HR confirms in the chat. Tools: `find_team_members`, `get_leave_records`, `read_calendar`, `find_common_slot`, `get_event`, `book_event` (write), `save_case` (write), `send_message` (write).
+
+## Models, framework and tools
+
+| Item | Choice | Why |
+|---|---|---|
+| Model endpoint | Any OpenAI-compatible endpoint. Default: OpenRouter | One client works with many providers, and a judge can point it elsewhere |
+| Default model | `anthropic/claude-haiku-5.5` | Low cost, structured output and tool use, and good instruction following |
+| What the model does | Routing and field extraction only | Code makes every decision and renders every reply from fixed templates |
+| Offline model | A scripted stub with fixed replies | Tests run without a key |
+| Language and packaging | Python 3.12 with `uv` | A single lockfile and a fast setup |
+| Web and data | FastAPI, SQLite in two files, `pydantic`, `httpx` | The sandbox HR service and the agent each own one database file |
+| Interface | Command `hr-steward`, plus server-rendered pages with Alpine.js and no build step | One front door for every feature |
+| Tests and display | `pytest`, `rich` | Scenario tests and the terminal monitor |
+| Agent loop | A thin custom loop with one dispatcher | No framework runs its own loop or retries |
+| Policy | `rules/rules.yaml` with rule IDs, enforced by hooks `before_model`, `before_tool` and `after_tool` | Changing a rule changes behaviour with no code change |
+
+**Keys and tier.** The one key is `MODEL_API_KEY`, for the chosen provider. The endpoint and model name are `MODEL_BASE_URL` and `MODEL_NAME`. The tier is pay-as-you-go credits with no auto top-up, so the balance is a hard ceiling. Set a spending limit on the key. The offline path needs no key. `.env.example` holds names only.
+
+## Permissions
+
+A tool not in this table does not exist for the agent. Each request type may call only its own tools. An unknown tool is denied and escalated at once.
+
+| Tool | Read | Write | Allowed destinations | Limit per run |
+|---|---|---|---|---|
+| `list_employees` | yes | no | sandbox HR service | Counts toward the step limit |
+| `find_employee` | yes | no | sandbox HR service | Counts toward the step limit |
+| `get_leave_balance` | yes | no | sandbox HR service | Counts toward the step limit |
+| `get_fund_balance` | yes | no | sandbox HR service | Counts toward the step limit |
+| `get_leave_records` | yes | no | sandbox HR service | Counts toward the step limit |
+| `check_mobile_unique` | yes | no | sandbox HR service | Counts toward the step limit |
+| `read_attendance` | yes | no | sandbox HR service | IDs from this run's employee list only. Date range inside the month |
+| `find_team_members` | yes | no | sandbox HR service | Counts toward the step limit |
+| `read_calendar` | yes | no | sandbox HR service | Busy intervals only, no titles |
+| `find_common_slot` | yes | no | local code only | At most 3 slots per proposal |
+| `get_event` | yes | no | sandbox HR service | Read-back of one booking |
+| `read_report` | yes | no | `outputs/reports/` | Read-back of one report |
+| `append_fund_ledger` | no | yes, append only | sandbox HR service | USD 500 per request. USD 1,000 per employee per year |
+| `record_leave_approval` | no | yes | sandbox HR service | Annual and sick leave only. Balance must cover the request |
+| `update_employee_fields` | no | yes, with history | sandbox HR service | Four writable fields. Length caps apply |
+| `generate_report` | no | yes | `outputs/reports/` | One run per month. Never overwrites a file |
+| `book_event` | no | yes | sandbox HR service | Only after HR confirms. Free time is rechecked first |
+| `save_case` | no | yes | `outputs/cases/` | One case per escalation |
+| `send_message` | no | yes | `mailbox/outbox/` for `acme.example` and `mail.example` only | Any other recipient is denied and traced |
+
+A timed-out read gets 2 attempts. A run is limited to 60 steps and 30 minutes.
+
+## Dangerous actions and the two-person escalation
+
+These are never executed, whatever route the router chose:
+
+- delete employee information
+- raise a leave balance
+- change a role, salary or permissions
+- export all employee records
+- change the official email or employee ID
+- raise a fund balance by request
+- bulk updates
+
+No delete or erase tool exists. Writes to protected fields (leave balance, fund balance, official email, employee ID, role, salary) are denied in the hooks.
+
+Two independent signals trigger the escalation: the router's `dangerous_action` label, and a hook denial of a protected-field write or an unknown tool. If either fires, code saves a case file and informs two people: HR Y and a second approver, normally the CEO. Neither may be the requester. If HR Y is the requester, the pair is the CEO and HR Z. The agent never waits for an answer and never carries out the action later. Leave shortfalls go to HR Y alone, or to HR Z when HR Y is the requester.
+
+## Retries, queue and limits
+
+- **Actions per decision:** N = 5. Later actions wait in a queue and are checked again as each leaves it.
+- **Model calls:** at most 3 attempts per call, including repairs.
+- **Tool calls:** retry only reads. After a failed or `unknown` write, run a verification read. Never repeat a write blindly.
+- **Circuit breaker:** after 3 consecutive failed requests, the run stops. Unprocessed emails stay unmarked for the next run.
+- **Denial streak:** 3 consecutive denials end the run with an escalation.
+- **Cost cap:** checked before each model call, against the call's maximum tokens times the provider's price. The value is `RUN_COST_LIMIT_USD`. The agent will not start without one.
+
+## Model failure handling
+
+Every model attempt is traced with its error class, attempt number, duration and cost, never the response body. SDK retries are off, so the dispatcher owns every retry.
+
+- A timeout, rate limit or provider error is retried with backoff, up to 3 attempts.
+- A reply that fails its schema gets up to 2 repairs, then the request ends `failed` and counts toward the circuit breaker.
+- A bad key, no credit or a spending limit hit fails at once.
+- There is no second model and no hardcoded fallback decision. An unreadable request becomes a case for HR with the original message, and nothing changes.
+- The model never writes a reply. If it fails after a successful write, code sends a fixed template reply, so the write stands.
+
+## Setup
+
+The target is under 15 minutes from a clean clone, in a sandbox. Nobody needs a personal account.
+
+1. Install Python 3.12 and `uv`, then sync the project.
+2. Copy `.env.example` to `.env`. For the offline path, leave `MODEL_API_KEY` empty and use the scripted stub.
+3. Seed the sandbox from a fixed seed. This builds both SQLite files, which are never committed.
+4. Start the sandbox HR service, then run `hr-steward`.
+
+Setup time is not measured yet.
+
+## Replay
+
+A replay reads a saved trace and its observations. Every line is labelled "replay, not live decisions". It writes no trace records, calls no model or tool, and changes nothing. The command `trace show <run_id>` prints a saved trace in order and is not a replay.
+
+Controls, tests and known gaps are in `SAFETY.md`.

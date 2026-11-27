@@ -1,0 +1,21 @@
+# Secrets and environments
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+
+# Caches and OS files
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.DS_Store
+
+# Generated sandbox databases and scratch files
+data/
+*.db
+*.raw
+raw/
+.scratch/
