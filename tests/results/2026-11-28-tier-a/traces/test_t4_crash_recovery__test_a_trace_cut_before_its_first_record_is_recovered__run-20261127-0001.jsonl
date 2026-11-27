@@ -1,0 +1,1 @@
+{"run_id":"run-20261127-0001","seq":1,"type":"control","ts":"2026-11-27T19:03:44.188Z","control":"run_summary","outcome":"failed","cause":"crash","duration_ms":0,"requests_by_outcome":{},"calls_by_state":{},"model_calls":0,"retries":0,"denials_by_rule":{},"injection_suspected":0,"cost_usd":0,"cost_estimated_usd":0,"started_calls":0,"breaker_opened":false,"recovered":true}

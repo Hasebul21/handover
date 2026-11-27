@@ -1,0 +1,2 @@
+{"run_id":"run-20261128-0002","seq":1,"type":"control","ts":"2026-11-27T19:03:44.184Z","control":"arming","clock_today":"2026-12-01","model_impl":"stub"}
+{"run_id":"run-20261128-0002","seq":2,"type":"control","ts":"2026-11-27T19:03:44.184Z","control":"run_summary","outcome":"completed","duration_ms":1,"requests_by_outcome":{},"calls_by_state":{},"model_calls":0,"retries":0,"denials_by_rule":{},"injection_suspected":0,"cost_usd":0,"cost_estimated_usd":0,"started_calls":0,"breaker_opened":false,"recovered":false}

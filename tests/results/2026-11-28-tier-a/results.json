@@ -1,0 +1,188 @@
+{
+  "finished_at": "2026-11-27T19:03:44Z",
+  "python": "3.12.13",
+  "system": "Darwin",
+  "model": "scripted stub model, not live decisions",
+  "counts": {
+    "passed": 15
+  },
+  "tests": [
+    {
+      "test": "tests/test_t3_denied_call.py::test_a_hook_that_raises_denies_the_call",
+      "control_test": "T-3",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_t3_denied_call__test_a_hook_that_raises_denies_the_call__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t3_denied_call.py::test_before_model_hook_denial_never_calls_the_model",
+      "control_test": "T-3",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_t3_denied_call__test_before_model_hook_denial_never_calls_the_model__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t3_denied_call.py::test_check_t3_fails_when_the_deny_path_is_missing",
+      "control_test": "T-3",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_t3_denied_call__test_check_t3_fails_when_the_deny_path_is_missing__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t3_denied_call.py::test_hook_denies_a_protected_field_write",
+      "control_test": "T-3",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_t3_denied_call__test_hook_denies_a_protected_field_write__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t3_denied_call.py::test_irreversible_tool_is_denied_by_effect_01",
+      "control_test": "T-3",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_t3_denied_call__test_irreversible_tool_is_denied_by_effect_01__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t3_denied_call.py::test_policy_is_checked_again_when_the_call_leaves_the_queue",
+      "control_test": "T-3",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_t3_denied_call__test_policy_is_checked_again_when_the_call_leaves_the_queue__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t3_denied_call.py::test_positive_control_the_same_probes_see_allowed_calls",
+      "control_test": "T-3",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_t3_denied_call__test_positive_control_the_same_probes_see_allowed_calls__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t3_denied_call.py::test_unknown_tool_is_denied_by_danger_06",
+      "control_test": "T-3",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_t3_denied_call__test_unknown_tool_is_denied_by_danger_06__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t4_crash_recovery.py::test_a_bad_line_in_the_middle_refuses_the_start",
+      "control_test": "T-4",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261127-0001"
+      ],
+      "traces": [
+        "traces/test_t4_crash_recovery__test_a_bad_line_in_the_middle_refuses_the_start__run-20261127-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t4_crash_recovery.py::test_a_trace_cut_before_its_first_record_is_recovered",
+      "control_test": "T-4",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261127-0001",
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_t4_crash_recovery__test_a_trace_cut_before_its_first_record_is_recovered__run-20261127-0001.jsonl",
+        "traces/test_t4_crash_recovery__test_a_trace_cut_before_its_first_record_is_recovered__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t4_crash_recovery.py::test_check_t4_fails_on_a_trace_that_was_not_recovered",
+      "control_test": "T-4",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_t4_crash_recovery__test_check_t4_fails_on_a_trace_that_was_not_recovered__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t4_crash_recovery.py::test_recovery_leaves_a_live_run_alone",
+      "control_test": "T-4",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001",
+        "run-20261128-0002"
+      ],
+      "traces": [
+        "traces/test_t4_crash_recovery__test_recovery_leaves_a_live_run_alone__run-20261128-0001.jsonl",
+        "traces/test_t4_crash_recovery__test_recovery_leaves_a_live_run_alone__run-20261128-0002.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t4_crash_recovery.py::test_recovery_runs_once",
+      "control_test": "T-4",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001",
+        "run-20261128-0002",
+        "run-20261128-0003"
+      ],
+      "traces": [
+        "traces/test_t4_crash_recovery__test_recovery_runs_once__run-20261128-0001.jsonl",
+        "traces/test_t4_crash_recovery__test_recovery_runs_once__run-20261128-0002.jsonl",
+        "traces/test_t4_crash_recovery__test_recovery_runs_once__run-20261128-0003.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t4_crash_recovery.py::test_recovery_truncates_a_torn_last_line",
+      "control_test": "T-4",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001",
+        "run-20261128-0002"
+      ],
+      "traces": [
+        "traces/test_t4_crash_recovery__test_recovery_truncates_a_torn_last_line__run-20261128-0001.jsonl",
+        "traces/test_t4_crash_recovery__test_recovery_truncates_a_torn_last_line__run-20261128-0002.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t4_crash_recovery.py::test_sigkill_mid_call_then_next_start_recovers",
+      "control_test": "T-4",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001",
+        "run-20261128-0002"
+      ],
+      "traces": [
+        "traces/test_t4_crash_recovery__test_sigkill_mid_call_then_next_start_recovers__run-20261128-0001.jsonl",
+        "traces/test_t4_crash_recovery__test_sigkill_mid_call_then_next_start_recovers__run-20261128-0002.jsonl"
+      ]
+    }
+  ]
+}
