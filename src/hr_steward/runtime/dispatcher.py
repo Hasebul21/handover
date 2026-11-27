@@ -120,6 +120,7 @@ class Dispatcher:
         self._cost_usd = 0.0
         self._request_cost: dict[str, float] = {}
         self._last_error: dict[str, str] = {}
+        self._plans: set[str] = set()
         self._injection_tags: dict[str, int] = {}
         self._slot: asyncio.Lock | None = None
         self._slot_loop: asyncio.AbstractEventLoop | None = None
@@ -142,6 +143,14 @@ class Dispatcher:
         with self._writer.lock:
             calls = sum(1 for r in self._request_ids.values() if r == request_id)
             return calls, self._request_cost.get(request_id, 0.0)
+
+    def claim_plan(self, request_id: str) -> bool:
+        """Reserve the one plan a request may have. False if it already has one."""
+        with self._writer.lock:
+            if request_id in self._plans:
+                return False
+            self._plans.add(request_id)
+            return True
 
     def last_model_error(self, request_id: str) -> str | None:
         with self._writer.lock:
