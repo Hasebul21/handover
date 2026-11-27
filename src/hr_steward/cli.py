@@ -17,6 +17,7 @@ from hr_steward.sandbox.seed import SeedError, SeedPolicy, seed_database
 from hr_steward.sandbox.service import create_app
 from hr_steward.sandbox.settings import SettingsError, load_settings
 from hr_steward.state import AgentState, StateError
+from hr_steward.stop_command import stop_command
 
 NOT_BUILT = "not built yet"
 DEFAULT_RULES = Path("rules") / "rules.yaml"
@@ -24,6 +25,7 @@ DEFAULT_SANDBOX_DB = Path("data") / "hr_sandbox.db"
 DEFAULT_STATE_DB = Path("data") / "agent_state.db"
 DEFAULT_SANDBOX_SETTINGS = Path("config") / "sandbox.yaml"
 DEFAULT_ROWS = Path("tests") / "fixtures" / "scenarios"
+DEFAULT_TRACES = Path("traces")
 LOOPBACK = "127.0.0.1"  # the sandbox service listens here and nowhere else
 
 
@@ -57,8 +59,10 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("report", help="build the monthly leave report")
     sub.add_parser("monitor", help="show live runs in the terminal")
 
-    stop = sub.add_parser("stop", help="stop a run")
+    stop = sub.add_parser("stop", help="stop a run: write its STOP file and print the latency")
     stop.add_argument("run_id", metavar="RUN_ID")
+    stop.add_argument("--traces", default=str(DEFAULT_TRACES), help="the traces folder")
+    stop.add_argument("--wait", type=float, default=10.0, help="seconds to wait for the run")
 
     evaluate = sub.add_parser("eval", help="run the scenario suite")
     evaluate.add_argument(
@@ -301,6 +305,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return run_command(args)
     if args.command == "eval":
         return eval_command(args)
+    if args.command == "stop":
+        return stop_command(Path(args.traces), args.run_id, wait_s=args.wait)
     name = f"{args.command} {args.trace_command}" if args.command == "trace" else args.command
     print(f"hr-steward {name}: {NOT_BUILT}")
     return 0

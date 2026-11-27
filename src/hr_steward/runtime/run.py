@@ -15,12 +15,17 @@ from hr_steward.runtime.hooks import HookSet
 from hr_steward.runtime.model import ModelClient
 from hr_steward.runtime.recovery import Recovered, recover_unfinished
 from hr_steward.runtime.runlock import RunLock, run_lock_path
+from hr_steward.runtime.stopfile import stop_path
 from hr_steward.runtime.summary import RUN_OUTCOMES, summarize
 from hr_steward.runtime.tools import ToolRegistry
 from hr_steward.runtime.trace import TraceWriter, read_trace, utc_now
 
 COMPANY_TZ = timezone(timedelta(hours=6))  # Asia/Dhaka, no daylight saving
 RUN_FILE = re.compile(r"^run-(\d{8})-(\d{4})\.jsonl$")
+
+
+class StopFileExists(RuntimeError):
+    """A run refuses to start when its STOP file is already there."""
 
 
 class Runtime:
@@ -113,6 +118,9 @@ class Runtime:
             run_id = f"run-{day}-{number:04d}"
             lock = RunLock(run_lock_path(self.traces_dir, run_id))
             if lock.try_acquire():
+                if stop_path(self.traces_dir, run_id).exists():
+                    lock.release()
+                    raise StopFileExists(f"{run_id} has a STOP file already, so it does not start")
                 try:
                     writer = TraceWriter.create(self.traces_dir / f"{run_id}.jsonl", run_id)
                 except FileExistsError:
@@ -262,9 +270,9 @@ class Run:
     async def dispatch(self, proposal: Proposal) -> CallResult:
         return await self.dispatcher.dispatch(proposal)
 
-    def request_stop(self, source: str = "command") -> bool:
+    def request_stop(self, source: str = "command", requested_at: datetime | None = None) -> bool:
         """Stop the run. No call starts after this. Safe from any thread."""
-        return self.dispatcher.request_stop(source)
+        return self.dispatcher.request_stop(source, requested_at)
 
     def finish(
         self,

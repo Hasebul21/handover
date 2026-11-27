@@ -36,6 +36,7 @@ from hr_steward.runtime.redact import mask_inline
 from hr_steward.runtime.run import Run, Runtime
 from hr_steward.runtime.runlock import RunLock
 from hr_steward.runtime.sandbox_client import SandboxClient
+from hr_steward.runtime.stopfile import WATCH_INTERVAL_S, read_stop_request
 from hr_steward.runtime.tools import ToolRegistry
 from hr_steward.sandbox.seed import SeedPolicy
 from hr_steward.sandbox.settings import SandboxSettings
@@ -543,7 +544,8 @@ async def _watch_stop_file(
 ) -> None:
     while True:
         if path.exists():
-            run.request_stop("stop_file")
+            source, requested_at = read_stop_request(path)
+            run.request_stop(source, requested_at)
             stop.set()
             return
-        await sleep(0.2)
+        await sleep(WATCH_INTERVAL_S)
