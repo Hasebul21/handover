@@ -5,11 +5,23 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+import uvicorn
+
 from hr_steward import __version__
+from hr_steward.dbfile import holds_something_else
 from hr_steward.policy.rules import RulesError, load_rules
+from hr_steward.sandbox.schema import TABLES
+from hr_steward.sandbox.seed import SeedError, SeedPolicy, seed_database
+from hr_steward.sandbox.service import create_app
+from hr_steward.sandbox.settings import SettingsError, load_settings
+from hr_steward.state import AgentState, StateError
 
 NOT_BUILT = "not built yet"
 DEFAULT_RULES = Path("rules") / "rules.yaml"
+DEFAULT_SANDBOX_DB = Path("data") / "hr_sandbox.db"
+DEFAULT_STATE_DB = Path("data") / "agent_state.db"
+DEFAULT_SANDBOX_SETTINGS = Path("config") / "sandbox.yaml"
+LOOPBACK = "127.0.0.1"  # the sandbox service listens here and nowhere else
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -35,6 +47,24 @@ def build_parser() -> argparse.ArgumentParser:
         "--file", default=str(DEFAULT_RULES), help="the rules file (default: rules/rules.yaml)"
     )
 
+    sandbox = sub.add_parser("sandbox", help="the sandbox HR systems")
+    sandbox_sub = sandbox.add_subparsers(dest="sandbox_command", metavar="ACTION", required=True)
+    seed = sandbox_sub.add_parser(
+        "seed", help="build the sandbox and agent databases from the fixed seed"
+    )
+    seed.add_argument("--db", default=str(DEFAULT_SANDBOX_DB), help="the sandbox database")
+    seed.add_argument("--state", default=str(DEFAULT_STATE_DB), help="the agent state database")
+    seed.add_argument("--rules", default=str(DEFAULT_RULES), help="the rules file")
+    serve = sandbox_sub.add_parser(
+        "serve", help=f"run the sandbox HR service on {LOOPBACK}, as its own process"
+    )
+    serve.add_argument("--db", default=str(DEFAULT_SANDBOX_DB), help="the sandbox database")
+    serve.add_argument("--rules", default=str(DEFAULT_RULES), help="the rules file")
+    serve.add_argument(
+        "--settings", default=None, help="latency and faults (default: config/sandbox.yaml)"
+    )
+    serve.add_argument("--port", type=int, default=None, help="overrides the settings port")
+
     trace = sub.add_parser("trace", help="read a saved trace")
     trace_sub = trace.add_subparsers(dest="trace_command", metavar="ACTION", required=True)
     show = trace_sub.add_parser("show", help="print a run, request by request")
@@ -55,6 +85,63 @@ def check_rules(path: Path) -> int:
     return 0
 
 
+def _refuse_to_start(error: Exception) -> int:
+    print(error, file=sys.stderr)
+    print("hr-steward: refusing to start", file=sys.stderr)
+    return 1
+
+
+def sandbox_seed(db: Path, state: Path, rules_path: Path) -> int:
+    """Build both databases. The seed values come from the rules file."""
+    try:
+        rules = load_rules(rules_path)
+    except RulesError as exc:
+        return _refuse_to_start(exc)
+    for target in (db, state):
+        if holds_something_else(target):
+            print(
+                f"hr-steward: {target} is not a SQLite database, so it will not be replaced",
+                file=sys.stderr,
+            )
+            return 1
+    try:
+        result = seed_database(db, SeedPolicy.from_rules(rules))
+        AgentState.create(state, replace=True).close()
+    except (SeedError, StateError) as exc:
+        print(f"hr-steward: {exc}", file=sys.stderr)
+        return 1
+    print(f"seeded {db}")
+    print(f"digest: {result.digest}")
+    print("rows: " + ", ".join(f"{table}={result.counts[table]}" for table in TABLES))
+    print(f"agent state: {state} (empty)")
+    return 0
+
+
+def sandbox_serve(db: Path, rules_path: Path, settings_path: str | None, port: int | None) -> int:
+    """Run the sandbox HR service. It listens on loopback only."""
+    if not db.is_file():
+        print(
+            f"hr-steward: no sandbox database at {db}. Run `hr-steward sandbox seed` first.",
+            file=sys.stderr,
+        )
+        return 1
+    try:
+        rules = load_rules(rules_path)
+    except RulesError as exc:
+        return _refuse_to_start(exc)
+    chosen = Path(settings_path) if settings_path else None
+    if chosen is None and DEFAULT_SANDBOX_SETTINGS.is_file():
+        chosen = DEFAULT_SANDBOX_SETTINGS
+    try:
+        settings = load_settings(chosen)
+    except SettingsError as exc:
+        print(f"hr-steward: {exc}", file=sys.stderr)
+        return 1
+    app = create_app(db, settings, policy=SeedPolicy.from_rules(rules))
+    uvicorn.run(app, host=LOOPBACK, port=port or settings.port, log_level="warning")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -63,6 +150,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     if args.command == "rules":
         return check_rules(Path(args.file))
+    if args.command == "sandbox":
+        if args.sandbox_command == "seed":
+            return sandbox_seed(Path(args.db), Path(args.state), Path(args.rules))
+        return sandbox_serve(Path(args.db), Path(args.rules), args.settings, args.port)
     name = f"{args.command} {args.trace_command}" if args.command == "trace" else args.command
     print(f"hr-steward {name}: {NOT_BUILT}")
     return 0
