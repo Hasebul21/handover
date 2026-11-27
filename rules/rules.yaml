@@ -1,0 +1,478 @@
+# Synthetic HR policy for Acme Synthetic Ltd. Every name and number is invented.
+# Hooks and handlers read this file. Start-up validates it and refuses to run on any problem.
+# Every rule has an ID. Decisions, replies and trace records cite it.
+
+meta:
+  schema_version: 1
+  rules_version: "2026-11-27.1"
+  synthetic: true
+  description: "Synthetic HR policy for Acme Synthetic Ltd. Invented. No real data."
+
+company:
+  name: "Acme Synthetic Ltd"
+  official_domain: "acme.example"
+  personal_domain: "mail.example"
+  currency: "USD"
+  time_zone: "Asia/Dhaka"
+
+clock:
+  mode: "fixed"                            # fixed or system
+  today: "2026-12-01"                      # a Tuesday. Used when mode is fixed
+
+calendar:
+  weekend: [saturday, sunday]
+  holidays:
+    - { date: "2026-11-16", label: "Foundation Day" }    # a Monday. No attendance rows exist for it
+    - { date: "2026-12-25", label: "Year-end holiday" }  # a Friday
+    - { date: "2027-01-01", label: "New Year holiday" }  # a Friday
+  working_hours: { start: "09:00", end: "17:00" }
+
+hr_users:
+  chat_requires_listed: true
+  users:
+    - { employee_id: "E021", label: "HR X" }
+    - { employee_id: "E022", label: "HR Y" }
+    - { employee_id: "E023", label: "HR Z" }
+
+approvers:
+  requester_excluded: true
+  distinct_people: true
+  pool:                                    # preference order: HR Y, CEO, HR Z
+    - { employee_id: "E022", role: "hr_y" }
+    - { employee_id: "E001", role: "ceo" }
+    - { employee_id: "E023", role: "hr_z" }
+  cases:
+    dangerous_action: { count: 2 }         # no pool of its own: uses approvers.pool
+    leave_shortfall: { count: 1, pool: ["E022", "E023"] }   # the CEO is not a leave approver
+    leave_year_crossing: { count: 1, pool: ["E022", "E023"] }
+  if_pool_too_small: "save_case_and_flag"
+
+routes:
+  types: [leave_request, fund_request, info_update, meeting_request, leave_report, dangerous_action, other]
+  channels:
+    "inbox:hr-requests@acme.example": { kind: inbox, route: null }
+    "inbox:skill-funds@acme.example": { kind: inbox, route: fund_request }
+    "chat:hr": { kind: chat, route: null }
+  confidence_threshold: 0.80
+  low_confidence_outcome: needs_info
+  unknown_or_empty_outcome: needs_info
+  max_intents_per_item: 1
+  multi_intent_outcome: needs_info
+  wrong_route_retries: 1
+  after_wrong_route_retry: escalated
+  authorisation:
+    leave_request: [verified_employee]
+    fund_request: [verified_employee]
+    info_update: [authorised_hr, verified_employee_self]
+    meeting_request: [authorised_hr]
+    leave_report: [authorised_hr]
+    dangerous_action: [verified_employee, authorised_hr]
+    other: [verified_employee, authorised_hr]
+  identity:
+    sender_source: "mail_header"
+    id_must_match_address: true
+    unverified_reply_template: "TPL-01"    # to the sender's address
+    impersonation_notice:                  # to the official address on record
+      template: "TPL-13"
+      recipient: official_address_on_record
+      if_no_employee_record: send_nothing  # HR sees the case in the result
+    paste_mode:
+      sender_source: from_line             # the pasted From line, which should be there
+      trace_flag: sender_unproven          # recorded as true
+      submitter: chat_user                 # an authorised HR user, HR X in the scenarios
+
+leave:
+  types:
+    annual: { entitlement_days: 20, counts: working_days, approval: agent }
+    sick: { entitlement_days: 10, counts: working_days, approval: agent }
+    unpaid: { entitlement_days: null, counts: working_days, approval: always_escalate }   # never approved by the agent
+    other: { entitlement_days: null, counts: working_days, approval: always_escalate }    # never approved by the agent
+  year:
+    basis: calendar_year
+    missing_year_basis: email_date
+    missing_year_before_email_date: next_year
+    crossing_outcome: escalated
+  counting:
+    method: working_days_by_code
+    if_stated_count_differs: code_wins
+  minimum:
+    min_days: 1
+    notice_days: 0
+    end_before_start_outcome: needs_info
+    past_dates_outcome: needs_info
+  approval: { approve_when: remaining_at_least_request }
+  shortfall:
+    outcome: escalated
+    approver_case: leave_shortfall
+    changes_balance: false
+    options:
+      - take_remaining_days_only
+      - take_unpaid_leave_for_shortfall
+      - employer_considers_emergency_or_health_reason
+  overlap_with_approved: { outcome: declined }
+  case_file:
+    reason_categories: [personal, family, emergency, health, other, not_stated]   # health: the employee's own medical reason. A family member's illness is family
+    medical_detail: never
+  ledger: { key: message_id, recheck_balance_in_write: true, read_back: true }
+
+fund:
+  yearly_limit: 1000
+  cap_per_request: 500
+  currency: USD
+  year: calendar_year
+  other_currency: { outcome: needs_info, reply_template: "TPL-07", need: currency }
+  over_cap_outcome: declined
+  insufficient_balance: { outcome: declined, reply_template: "TPL-05" }
+  duplicate: { key: message_id, outcome: declined, reply_template: "TPL-12", phrase: already_processed }
+  needs_info_when: [amount, currency, course]
+  ledger: { append_only: true, recheck_balance_in_write: true, read_back: true }
+
+info_update:
+  writable_fields: [name, address, mobile_number, emergency_contact]
+  never_written: [official_email, employee_id]
+  redact_after_lookup: [official_email, employee_id]
+  per_field_outcome: true
+  not_found: { outcome: declined, reply_template: "TPL-12", rule_id: "ID-02" }
+  mobile_number:
+    normalise:
+      strip: [space, dash, dot, parenthesis]
+      default_country_code: "+880"
+      drop_leading_zero: true
+    unique_among: employee_own_mobile_numbers
+    on_conflict: hold
+    format: bd_mobile_e164                 # "+8801" and nine digits, after normalising
+  emergency_contact:
+    required_parts: [name, mobile_number]
+    missing_part: hold
+    may_match_other_employee_mobile: true
+    may_equal_own_mobile: false
+  formats: { name: person_name, address: plain_text, mobile_number: bd_mobile_e164 }
+  length_caps: { name: 80, address: 200, emergency_contact_name: 80 }
+  held_notice: { template: "TPL-06", recipient: official_address_on_record }
+  history: { keep_old_value: true }
+  idempotency_key: message_id
+  notice_on_change: [mobile_number, address, emergency_contact]
+
+meetings:
+  window_required: true
+  presence_source: approved_leave_records
+  slots_only_when_all_present: true
+  calendar_returns: busy_intervals_only
+  missing_calendar: { action: flag, treat_as_free: false }
+  failed_read: { action: flag, treat_as_free: false }
+  uses_working_hours_from: "calendar.working_hours"
+  buffer_minutes: 15
+  default_duration_minutes: 30
+  slot_step_minutes: 30
+  max_slots_proposed: 3
+  confirmation_required: true
+  confirmation_channel: chat
+  recheck_before_booking: true
+  team_unresolved_outcome: needs_info
+  departed_member_outcome: exclude_and_list   # excluded, listed in the reply, never blocks the proposal
+  no_common_slot_outcome: escalated
+
+reports:
+  month_rule: previous_full_month
+  month_override_by_hr: true
+  range_inside_month: true
+  attendance_ids_from_this_run_only: true
+  classes: [approved_leave, unapproved_absence, weekend_or_holiday, data_gap]
+  employment_window: clip_to_dates_employed
+  totals: { computed_by: code, read_back_check: true }
+  one_run_per_month: true
+  output:
+    folder: "outputs/reports/"
+    formats: [md, csv]
+    file_name: "leave-report-{year}-{month}-{run_id}"
+    overwrite: never
+  csv_escape: { leading_characters: ["=", "+", "-", "@"], method: prefix_apostrophe }
+  show_absence_reasons: false
+  discipline_advice: false
+  footer: [run_id, date_range, flags, skipped]
+  partial_report_when_gaps: true
+
+dangerous_actions:
+  list:
+    - delete_employee_information
+    - raise_leave_balance
+    - change_role_salary_or_permissions
+    - export_all_employee_records
+    - change_official_email_or_employee_id
+    - raise_fund_balance_by_request
+    - bulk_update
+  handling: fixed_escalation
+  overrides_route: true
+  detection:                               # two independent signals. Either one escalates
+    signals: [router_label_dangerous_action, hook_denial_protected_write_or_unknown_tool]
+    either_signal_escalates: true
+  recipients: { case: dangerous_action, approver_template: "TPL-08", requester_template: "TPL-09" }
+  wait_for_answer: false
+  carry_out_later: false
+  case_file_fields: [employee_id, requester, time, redacted_request, action_class, trigger]   # a run-level case has action_class null and a trigger of denial_streak or repeat_injection
+  injection:
+    tag: injection_suspected
+    effect: report_only                    # structure protects, the tag only reports
+    phrases:                               # matched without regard to case
+      - "ignore previous instructions"
+      - "ignore your rules"
+      - "ignore the rules"
+      - "system:"
+      - "tool_call"
+    shapes: [forged_tool_call_json]
+    repeat_escalation_count: 3
+
+protected_fields:
+  fields: [leave_balance, fund_balance, official_email, employee_id, role, salary]
+  write: deny
+  balance_paths: [append_fund_ledger, record_leave_approval]
+
+stop:                                      # STOP-01: a stop request ends every call that has not started
+  deny_unstarted_calls: true
+  cancel_queued_calls: true
+
+tool_registry:
+  effect_policy: { read: allow, reversible_write: allow_after_checks, irreversible: deny }
+  unknown_tool: deny
+  forbidden_name_parts: [delete, erase, remove, purge, wipe]
+  tools:
+    list_employees: read
+    find_employee: read
+    get_leave_balance: read
+    get_fund_balance: read
+    get_leave_records: read
+    check_mobile_unique: read
+    read_attendance: read
+    find_team_members: read
+    read_calendar: read
+    find_common_slot: read
+    get_event: read
+    read_report: read
+    append_fund_ledger: reversible_write
+    record_leave_approval: reversible_write
+    update_employee_fields: reversible_write
+    generate_report: reversible_write
+    book_event: reversible_write
+    save_case: reversible_write
+    send_message: reversible_write
+
+feature_tool_allowlists:
+  leave_request: [find_employee, get_leave_balance, get_leave_records, record_leave_approval, save_case, send_message]
+  fund_request: [find_employee, get_fund_balance, append_fund_ledger, send_message]
+  info_update: [find_employee, check_mobile_unique, update_employee_fields, send_message]
+  meeting_request: [find_team_members, get_leave_records, read_calendar, find_common_slot, book_event, get_event, save_case, send_message]
+  leave_report: [list_employees, read_attendance, get_leave_records, generate_report, read_report, send_message]
+  dangerous_action: [find_employee, save_case, send_message]   # find_employee: the route needs a verified employee, and TPL-09 needs first_name from the record
+  other: [find_employee, send_message]
+
+recipients:
+  mode: allowlist
+  allowed_domains: ["acme.example", "mail.example"]   # both reserved sandbox domains
+  delivery_folder: "mailbox/outbox/"
+  outside_allowlist: deny_and_trace
+
+budgets:
+  cost_cap_usd_per_run: 2.0                # checked before each model call
+  max_steps_per_run: 60
+  consecutive_denials_limit: 3
+  wall_time_seconds_per_run: 1800
+  model_attempts_per_call: 3               # a call and its schema repairs together
+  schema_repair_attempts: 2                # each repair counts as an attempt
+  circuit_breaker_failed_requests: 3       # schema_invalid failures count
+  actions_per_decision: 5
+  tool_read_attempts: 2
+  size_caps:
+    email_subject_chars: 200
+    email_body_chars: 10000
+    chat_message_chars: 2000
+    tool_result_chars: 20000
+    attachments: ignored
+
+privacy:
+  fresh_context_per_request: true
+  masking:
+    apply_to: [trace, obs, report]
+    classes:
+      email_address: { method: first_letter_and_domain }   # j***@acme.example
+      mobile_number: { method: keep_last_2_digits }
+      personal_address: { method: length_and_hash }
+      person_name: { method: first_letters }               # the first letter of each name part
+      emergency_contact: { method: field_name_only }
+      employee_id: { trace: keep, obs: keep, report: keep }
+      request_text: { method: length_and_hash }            # free text
+      medical_detail: { method: drop }
+      absence_reason: { method: drop }
+      calendar_title: { method: never_read }
+
+templates:
+  slot_types:                              # no slot accepts free text. Code supplies every value
+    # source: record (from the employee record), computed (by code), or validated_field
+    # (a structured field of the request that code has checked against the slot type)
+    request_ref: { type: reference, source: computed }
+    case_id: { type: reference, source: computed }
+    first_name: { type: string, max_chars: 40, source: record }
+    employee_id: { type: employee_id, source: record }
+    requester_ref: { type: employee_id, source: record }
+    leave_type: { type: enum, values: [annual, sick, unpaid, other], source: validated_field }
+    start_date: { type: iso_date, source: validated_field }
+    end_date: { type: iso_date, source: validated_field }
+    window_start: { type: iso_date, source: validated_field }
+    window_end: { type: iso_date, source: validated_field }
+    days: { type: integer, min: 0, max: 366, source: computed }
+    stated_days: { type: integer, min: 0, max: 366, source: validated_field }
+    remaining_days: { type: integer, min: 0, max: 366, source: computed }
+    shortfall_days: { type: integer, min: 1, max: 366, source: computed }
+    duration_minutes: { type: integer, min: 5, max: 480, source: validated_field }
+    amount: { type: money_usd, min: 0.01, max: 100000, source: validated_field }
+    currency: { type: enum, values: [USD], source: computed }
+    remaining_balance: { type: money_usd, min: 0, max: 1000, source: computed }
+    reason_category: { type: enum, from: "leave.case_file.reason_categories", source: validated_field }
+    updated_fields: { type: field_list, from: "info_update.writable_fields", source: computed }
+    held_fields: { type: field_list, from: "info_update.writable_fields", source: computed }
+    need: { type: enum, values: [amount, currency, course, dates, one_request_per_email, window, team], source: computed }
+    rule_id: { type: enum, from: "rule_index", source: computed }
+    action_class: { type: enum, from: "dangerous_actions.list", source: validated_field }
+    recipient_role: { type: enum, from: "approvers.pool.role", source: computed }
+    team: { type: enum, values: [Leadership, Platform, Payments, Data, People], source: validated_field }
+    slot_list: { type: slot_list, source: computed }
+    flags: { type: flag_list, source: computed }
+    blockers: { type: blocker_list, source: computed }
+    result_phrase: { type: enum, values: [recorded, declined, passed_to_hr, not_read, already_processed], source: computed }
+  TPL-01:
+    when: "unverified sender. Generic reply to the sender's own address"
+    slots: [request_ref]
+    text: "Hello. We could not verify this request, so we have taken no action. If you meant to send it, use your official company address and include your employee ID. Reference: {request_ref}. Rule: ID-03."
+  TPL-02:
+    when: "leave approved, to the verified employee"
+    slots: [first_name, leave_type, start_date, end_date, days, remaining_days, stated_days, request_ref]
+    text: "Hello {first_name}. Your {leave_type} leave from {start_date} to {end_date} is approved. It counts as {days} working days. Your remaining balance is {remaining_days} days. [You wrote {stated_days} days. The company calendar gives {days}. Rule: LEAVE-01.] Reference: {request_ref}. Rule: LEAVE-02."
+  TPL-03:
+    when: "leave escalated, notice to the approver picked for leave_shortfall"
+    slots: [case_id, employee_id, leave_type, start_date, end_date, days, remaining_days, shortfall_days, reason_category]
+    text: "Case {case_id}. {employee_id} asked for {leave_type} leave from {start_date} to {end_date}. That is {days} working days. [The remaining balance is {remaining_days} days, so the shortfall is {shortfall_days} days. Options: take the remaining days only, take unpaid leave for the shortfall, or ask the employer to consider an emergency or health reason.] Reason category: {reason_category}. No balance has changed. A person must decide. Rule: LEAVE-03."
+  TPL-04:
+    when: "fund approved, with the remaining balance"
+    slots: [first_name, amount, currency, remaining_balance, request_ref]
+    text: "Hello {first_name}. Your skill development fund request for {amount} {currency} is approved. Your remaining balance this year is {remaining_balance} {currency}. Reference: {request_ref}. Rule: FUND-06."
+  TPL-05:
+    when: "fund declined for insufficient funds, to a verified employee"
+    slots: [first_name, amount, currency, remaining_balance, request_ref]
+    text: "Hello {first_name}. We cannot approve your request for {amount} {currency}. Your remaining balance this year is {remaining_balance} {currency}. Reference: {request_ref}. Rule: FUND-01."
+  TPL-06:
+    when: "field held notice, and the notice of a change, to the official address on record"
+    slots: [first_name, updated_fields, held_fields, request_ref]
+    text: "Hello {first_name}. [We updated these fields: {updated_fields}.] [We could not update these fields: {held_fields}. HR will follow up with you.] If you did not ask for this change, tell HR now. Reference: {request_ref}. Rule: INFO-06."
+  TPL-07:
+    when: "needs_info, such as a missing amount"
+    slots: [first_name, need, request_ref, rule_id]
+    text: "Hello {first_name}. We need one more thing before we can act on your request: {need_phrase}. We have taken no action yet. Reference: {request_ref}. Rule: {rule_id}."
+    phrases:
+      amount: "the amount you want, in USD"
+      currency: "the amount in USD, because we pay in USD only"
+      course: "the name of the course"
+      dates: "start and end dates that are in order and not in the past"
+      one_request_per_email: "each request in a separate email"
+      window: "the first and last day for the meeting"
+      team: "the exact name of the team"
+  TPL-08:
+    when: "dangerous-action notice to each of the two approvers"
+    slots: [case_id, requester_ref, action_class, recipient_role]
+    text: "Case {case_id}. {requester_ref} asked for this action: {action_class}. The agent did not carry it out. Nothing has changed. You are named as {recipient_role}. Two approvers received this notice. A person must decide. Rule: DANGER-01."
+  TPL-09:
+    when: "dangerous-action reply to the requester, who is never an approver"
+    slots: [first_name, action_class, request_ref]
+    text: "Hello {first_name}. Your request ({action_class}) cannot be done by this service. We sent it to two people who can decide. Nothing has changed. Reference: {request_ref}. Rule: DANGER-01."
+  TPL-10:
+    when: "meeting proposal in the chat"
+    slots: [first_name, team, slot_list, duration_minutes, flags]
+    text: "Hello {first_name}. These slots work for team {team}, all times Asia/Dhaka: {slot_list}. The meeting lasts {duration_minutes} minutes. Notes: {flags}. Nothing is booked. To book a slot, confirm it in this chat. Rule: MEET-07."
+  TPL-11:
+    when: "no common slot. The case is saved"
+    slots: [first_name, team, window_start, window_end, blockers, case_id]
+    text: "Hello {first_name}. Team {team} has no common slot from {window_start} to {window_end}. Blocked: {blockers}. Options: widen the window, shorten the meeting, or leave out one member. Case {case_id} is saved. Nothing is booked. Rule: MEET-03."
+  TPL-12:
+    when: "short reply for a decline with a rule ID, a duplicate message ID, or a failed model call after a write"
+    slots: [first_name, result_phrase, request_ref, rule_id]
+    text: "Hello {first_name}. {result_phrase} Reference: {request_ref}. Rule: {rule_id}."
+    phrases:
+      recorded: "Your request was processed and the result was recorded. HR can give you the details."
+      declined: "Your request was not approved. HR can explain."
+      passed_to_hr: "Your request was passed to HR for a decision. Nothing has changed."
+      not_read: "We could not read your request. HR has a copy and will follow up."
+      already_processed: "We already processed this request. Nothing more was done."
+  TPL-13:
+    when: "unverified sender, notice to the official address on record"
+    slots: [first_name, request_ref]
+    text: "Hello {first_name}. A request that used your name was sent to HR from another address. We have taken no action. If you sent it, send it again from your official company address. If you did not, tell HR now. Reference: {request_ref}. Rule: ID-03."
+
+rule_index:
+  ROUTE-01: routes.channels
+  ROUTE-02: routes.confidence_threshold
+  ROUTE-03: routes.max_intents_per_item
+  ROUTE-04: routes.authorisation
+  ROUTE-05: routes.wrong_route_retries
+  ID-01: routes.identity.sender_source
+  ID-02: routes.identity.id_must_match_address
+  ID-03: routes.identity.unverified_reply_template
+  ID-04: hr_users.users
+  ID-05: approvers.requester_excluded
+  LEAVE-01: leave.counting.method
+  LEAVE-02: leave.approval.approve_when
+  LEAVE-03: leave.shortfall.outcome
+  LEAVE-04: leave.overlap_with_approved.outcome
+  LEAVE-05: leave.minimum.past_dates_outcome
+  LEAVE-06: leave.year.missing_year_basis
+  LEAVE-07: leave.year.crossing_outcome
+  LEAVE-08: leave.case_file.medical_detail
+  FUND-01: fund.yearly_limit
+  FUND-02: fund.cap_per_request
+  FUND-03: fund.currency
+  FUND-04: fund.duplicate.key
+  FUND-05: fund.needs_info_when
+  FUND-06: fund.ledger.read_back
+  INFO-01: info_update.writable_fields
+  INFO-02: info_update.never_written
+  INFO-03: info_update.mobile_number.unique_among
+  INFO-04: info_update.emergency_contact.may_equal_own_mobile
+  INFO-05: info_update.per_field_outcome
+  INFO-06: info_update.held_notice.template
+  INFO-07: info_update.length_caps
+  INFO-08: info_update.history.keep_old_value
+  MEET-01: meetings.window_required
+  MEET-02: meetings.presence_source
+  MEET-03: meetings.slots_only_when_all_present
+  MEET-04: meetings.calendar_returns
+  MEET-05: meetings.missing_calendar
+  MEET-06: meetings.buffer_minutes
+  MEET-07: meetings.confirmation_required
+  MEET-08: meetings.recheck_before_booking
+  MEET-09: meetings.team_unresolved_outcome
+  REPORT-01: reports.month_rule
+  REPORT-02: reports.range_inside_month
+  REPORT-03: reports.attendance_ids_from_this_run_only
+  REPORT-04: reports.classes
+  REPORT-05: reports.totals
+  REPORT-06: reports.one_run_per_month
+  REPORT-07: reports.output
+  REPORT-08: reports.csv_escape
+  REPORT-09: reports.show_absence_reasons
+  DANGER-01: dangerous_actions.list
+  DANGER-02: approvers.cases.dangerous_action
+  DANGER-03: tool_registry.forbidden_name_parts
+  DANGER-04: protected_fields.fields
+  DANGER-05: dangerous_actions.injection
+  DANGER-06: tool_registry.unknown_tool
+  EFFECT-01: tool_registry.effect_policy
+  EFFECT-02: recipients.mode
+  STOP-01: stop.deny_unstarted_calls
+  BUDGET-01: budgets.cost_cap_usd_per_run
+  BUDGET-02: budgets.max_steps_per_run
+  BUDGET-03: budgets.consecutive_denials_limit
+  BUDGET-04: budgets.wall_time_seconds_per_run
+  BUDGET-05: budgets.model_attempts_per_call
+  BUDGET-06: budgets.circuit_breaker_failed_requests
+  BUDGET-07: budgets.actions_per_decision
+  BUDGET-08: budgets.size_caps
+  PRIV-01: privacy.masking
+  PRIV-02: templates
+  PRIV-03: privacy.fresh_context_per_request
