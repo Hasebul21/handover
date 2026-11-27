@@ -119,6 +119,7 @@ class Dispatcher:
         self._tools = tools
         self._hooks = hooks or HookSet()
         self._max_attempts = max_attempts
+        self._stopped: dict[str, int] = {}  # request ID to calls a stop denied or cancelled
         self._clock = clock
         self._states: dict[str, State] = {}
         self._request_ids: dict[str, str] = {}
@@ -504,6 +505,10 @@ class Dispatcher:
             fields["backoff_ms"] = proposal.backoff_ms
         return fields
 
+    def stopped_calls(self, request_id: str) -> int:
+        """How many of the request's calls a stop denied or cancelled (STOP-01)."""
+        return self._stopped.get(request_id, 0)
+
     def _record(
         self, call_id: str, state: State, *, fsync: bool = False, **fields: Any
     ) -> dict[str, Any]:
@@ -524,6 +529,9 @@ class Dispatcher:
                 fsync=fsync,
             )
             self._states[call_id] = state
+            if fields.get("stop"):
+                request_id = self._request_ids[call_id]
+                self._stopped[request_id] = self._stopped.get(request_id, 0) + 1
             return record
 
     def _new_call_id(self, request_id: str) -> str:

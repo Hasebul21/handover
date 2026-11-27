@@ -99,3 +99,12 @@ def pytest_sessionfinish(session, exitstatus):
 
 def _safe(node: str) -> str:
     return re.sub(r"[^A-Za-z0-9_.-]+", "_", node.removeprefix("tests/").replace(".py::", "__"))
+
+
+@pytest.fixture(autouse=True)
+def _no_leftover_runs():
+    """A test that starts `hr-steward run` as a process never leaves it running."""
+    yield
+    from support.workspace import kill_leftovers
+
+    kill_leftovers()

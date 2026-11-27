@@ -370,6 +370,16 @@ class _Worker:
             new_request_id=new_id,
         )
         if claim.kind == "already_done":
+            if claim.prior_status == "decided":
+                # A crash came after the outcome was decided. The request is not run again.
+                run.dispatcher.record_control(
+                    "claim_closed",
+                    request_id=claim.request_id,
+                    message_id=incoming.message_id,
+                    outcome=claim.prior_outcome,
+                    note="decided in an earlier run that ended before it closed the claim",
+                )
+                self.claims.finish(incoming.key, claim.request_id, claim.prior_outcome)
             return "claimed"
         if isinstance(self.model, KeyedScriptedModel):
             self.model.select(incoming.key)
@@ -387,6 +397,21 @@ class _Worker:
                 outcome = await handle_request(ctx)
         finally:
             scope.close(request_id)
+        if run.dispatcher.stopped_calls(request_id):
+            # A stop cut this request short. It ends `cancelled`, and its claim stays open,
+            # so the next run resumes it with the same request ID. Every effect is keyed by
+            # message or request, so the resumed run repeats none of them.
+            run.end_request(
+                request_id,
+                "cancelled",
+                cause="stop",
+                rule_ids=["STOP-01"],
+                reply_sent=outcome.reply_sent,
+                interrupted=outcome.outcome,
+            )
+            return None
+        if claim.kind in ("new", "resume"):
+            self.claims.decide(incoming.key, request_id, outcome.outcome)
         self._end(run, request_id, outcome)
         if claim.kind in ("new", "resume"):
             self.claims.finish(incoming.key, request_id, outcome.outcome)
