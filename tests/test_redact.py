@@ -92,7 +92,34 @@ def test_an_email_at_the_cut_is_still_masked():
     assert out.endswith(" m***@a...")
 
 
-@pytest.mark.parametrize("text", ["a" * 200_000, "1" * 200_000, "a." * 100_000, "1 " * 100_000])
+@pytest.mark.parametrize(
+    ("text", "private"),
+    [
+        ("card 1234567890123456789012345678 ends", "345678"),
+        ("write to _maria.rahman@acme.example", "maria"),
+        ("write to émaria@acme.example", "maria"),
+        ("write to " + "m" * 100 + "x@acme.example", "mmmmmmmm"),
+        ("ask maria@localhost", "aria@"),
+    ],
+)
+def test_masking_does_not_fail_open(text, private):
+    assert private not in mask_inline(text)
+    assert private not in readable(text)
+
+
+def test_no_unmasked_fragment_shifts_in_from_past_the_cut():
+    # Each email shrinks when masked, so text from far past the cap moves forward.
+    # The last email starts at offset 320, where a cut at 328 would split it.
+    emails = " ".join(f"averyveryverylonglocalpart{i}@acme.example" for i in range(6)) + " "
+    text = emails + "z" * (320 - len(emails)) + "johnathan.smith@mail.example"
+    assert text.index("johnathan") == 320
+    assert "johnath" not in readable(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["a" * 200_000, "1" * 200_000, "a." * 100_000, "1 " * 100_000, "a@" * 100_000, "1-" * 100_000],
+)
 def test_long_input_is_masked_in_linear_time(text):
     started = time.perf_counter()
     mask_inline(text)

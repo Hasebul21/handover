@@ -21,13 +21,13 @@ KEEP = re.compile(
     r")$"
 )
 FIELD_NAME = re.compile(r"^[a-z_][a-z0-9_]{0,40}$")
-# Repetitions are bounded so a long input cannot make matching quadratic.
-EMAIL = re.compile(
-    r"\b([A-Za-z0-9])[A-Za-z0-9._%+-]{0,63}@"
-    r"([A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63}){0,8}\.[A-Za-z]{2,24})"
-)
-NUMBER_RUN = re.compile(r"(?<![\w-])\+?\d[\d -]{6,24}\d(?!\w)")
-MASK_OVERLAP = 128  # text kept past the cap while masking, so a match at the cut is whole
+# Both patterns run in linear time with no length bounds, so masking can run on the whole
+# text before any cut. A match can only start where a run of its characters begins (the
+# lookbehind). The number run is possessive and always succeeds, so no start rescans.
+# The email local part takes any word character, so "_maria@" and "émaria@" are masked.
+EMAIL = re.compile(r"(?<![\w.%+-])([\w.%+-])[\w.%+-]*@([\w-]+(?:\.[\w-]+)*)?")
+NUMBER_RUN = re.compile(r"(?<![\w-])\+?\d[\d -]*+")
+NUMBER_MIN_DIGITS = 8
 ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
@@ -61,7 +61,8 @@ def mask_inline(text: str) -> str:
     """Mask email addresses and phone-like numbers inside readable text.
 
     Used for `reason` and `result_summary`, which must stay readable. An email keeps its
-    first letter and domain. A number keeps its last 2 digits. Dates are kept.
+    first character and domain. A run of 8 or more digits keeps its last 2. Dates, IDs
+    and amounts are kept. When unsure, it masks: a long run of amounts is masked too.
     """
     text = EMAIL.sub(r"\1***@\2", text)
     return NUMBER_RUN.sub(_mask_number, text)
@@ -69,23 +70,26 @@ def mask_inline(text: str) -> str:
 
 def _mask_number(match: re.Match[str]) -> str:
     run = match.group(0)
-    if ISO_DATE.fullmatch(run):
+    core = run.rstrip(" -")
+    digits = sum(ch.isdigit() for ch in core)
+    if digits < NUMBER_MIN_DIGITS:
         return run
-    digits = sum(ch.isdigit() for ch in run)
+    if all(ISO_DATE.fullmatch(token) for token in core.split()):
+        return run
     seen = 0
     out = []
-    for ch in run:
+    for ch in core:
         if ch.isdigit():
             seen += 1
             out.append(ch if seen > digits - 2 else "*")
         else:
             out.append(ch)
-    return "".join(out)
+    return "".join(out) + run[len(core) :]
 
 
 def readable(text: str, limit: int = 200) -> str:
-    """Text that stays readable in the trace: cut, masked inline, then capped."""
-    return cap(mask_inline(text[: limit + MASK_OVERLAP]), limit)
+    """Text that stays readable in the trace: masked in full, then capped."""
+    return cap(mask_inline(text), limit)
 
 
 def cap(text: str, limit: int = 200) -> str:
