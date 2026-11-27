@@ -9,7 +9,8 @@ An HR agent that handles routine employee requests on its own, escalates risky o
 - Build window: 12:00 AM Sat 28 Nov to 12:00 AM Tue 1 Dec 2026, Asia/Dhaka.
 - Project setup is built and tested: `uv sync` installs the packages and the `hr-steward` command starts. Every subcommand prints `not built yet`.
 - As of November 28, 2026, the runtime core is built: one dispatcher for every model call and tool call, the trace, the deny path, the stop flag and crash recovery. Tests T-3 (denied call) and T-4 (crash mid-call) pass, with the result in `tests/results/2026-11-28-tier-a/`. They use the scripted stub model, not live decisions.
-- Also built as of November 28, 2026, with unit tests that pass and no saved result yet: the rules file with its start-up checks, the three hooks (`before_model`, `before_tool`, `after_tool`) with the rules that apply to them, the tool catalogue with per-route allowlists, the sandbox HR service over a seeded SQLite database, and the mailbox inbox poller and outbox writer. No feature, router or model client is built yet.
+- Also built as of November 28, 2026, with unit tests that pass and no saved result yet: the rules file with its start-up checks, the three hooks (`before_model`, `before_tool`, `after_tool`) with the rules that apply to them, the tool catalogue with per-route allowlists, the sandbox HR service over a seeded SQLite database, and the mailbox inbox poller and outbox writer.
+- Also built as of November 28, 2026: the model client, the router and field extraction. The model failure table, the circuit breaker, the typed router outcomes, grounding and the plan record are `tested` with the scripted stub model, with the result in `tests/results/2026-11-28-step3/`. One live call through the router returned a structured reply that parsed, for USD 0.00023, saved in `tests/results/2026-11-28-step3/live/`. No feature handler is built yet.
 
 | Part | What it does | Status |
 |---|---|---|
@@ -18,7 +19,7 @@ An HR agent that handles routine employee requests on its own, escalates risky o
 | Feature 3: leave applications | Reads a request by email, counts working days, updates a leave balance or escalates | `planned` |
 | Feature 4: personal information updates | Updates name, address, mobile number or emergency contact, field by field | `planned` |
 | Feature 5: arranging a meeting with a team | Finds common free slots and proposes them; HR confirms before booking | `planned` |
-| Control: guardrails in code | Allowlists, protected fields, budgets and a default deny | Default deny for unknown and irreversible tools: `tested` (T-3). Rules file with start-up checks, tool allowlists, protected-field, recipient and budget hooks: `implemented`. Request-level budget stops and the dangerous-action escalation: `planned` |
+| Control: guardrails in code | Allowlists, protected fields, budgets and a default deny | Default deny for unknown and irreversible tools: `tested` (T-3). Rules file with start-up checks, tool allowlists, protected-field, recipient and budget hooks: `implemented`. Model retries, the circuit breaker, router outcomes, grounding and the plan record: `tested` (`tests/results/2026-11-28-step3/`). The queue of plan steps and the dangerous-action escalation: `planned` |
 | Control: live monitoring | A terminal view of step, reason, rule and cost as the run happens | `planned` |
 | Control: kill switch | One action stops the run and cancels queued calls | Stop flag: `implemented`. Stop command, `STOP` file and cancellation: `planned` |
 | Control: audit trail | An append-only trace that lets a reviewer rebuild each decision | Trace and crash recovery: `tested` (T-4). `trace show` and replay: `planned` |
@@ -197,7 +198,7 @@ data/            synthetic seed data
 
 ## Tech stack and build tools
 
-- Python 3.12 with uv, FastAPI, SQLite (two files), pydantic, httpx, pytest and rich.
+- Python 3.12 with uv, FastAPI, SQLite (two files), pydantic, httpx, the OpenAI Python SDK with its retries off, pytest and rich.
 - Server-rendered pages with Alpine.js and no build step.
 - One command, `hr-steward`, with subcommands `rules check`, `sandbox seed`, `sandbox serve`, `serve`, `run`, `report`, `stop`, `eval`, `monitor` and `trace show`. The first three work. The rest print `not built yet`.
 - Model: any OpenAI-compatible endpoint. The default is OpenRouter with `anthropic/claude-haiku-5.5`. A scripted stub model runs the offline tests.
@@ -207,7 +208,8 @@ All project code in this repository was written during the 72-hour window.
 
 ## Limitations
 
-- No feature, router or model client is built yet. Built so far: the runtime core, the rules file with its start-up checks, the three hooks, the tool catalogue and allowlists, the sandbox HR service, and the mailbox poller and writer. The rest of this file describes the design.
+- No feature handler is built yet. Built so far: the runtime core, the rules file with its start-up checks, the three hooks, the tool catalogue and allowlists, the sandbox HR service, the mailbox poller and writer, the model client, the router and field extraction. The rest of this file describes the design.
+- One live model call has been made. The extraction prompts have not been run against the live model yet.
 - The scripted model checks the rules and the safety controls. It does not show live model decisions.
 - The sandbox cannot prove that an email `From` header is genuine. Real systems use SPF and DKIM.
 - Latency in the sandbox services is simulated.

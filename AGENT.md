@@ -2,7 +2,7 @@
 
 An HR agent that handles routine employee requests on its own, escalates risky ones to a person, and traces every decision.
 
-**Status, as of November 28, 2026: partly built.** The runtime core, the rules file with its start-up checks, the three hooks, the tool catalogue with allowlists, the sandbox HR service and the mailbox poller and writer are built, with unit tests that pass. No feature, router or model client is built. Every other part below is a design, and no result is claimed. [SAFETY.md](SAFETY.md) lists what is built and what is not.
+**Status, as of November 28, 2026: partly built.** The runtime core, the rules file with its start-up checks, the three hooks, the tool catalogue with allowlists, the sandbox HR service and the mailbox poller and writer are built, with unit tests that pass. The model client, the router, field extraction, grounding and the plan record are built and `tested` with the scripted stub model, with the result in `tests/results/2026-11-28-step3/`. No feature handler is built. Every other part below is a design, and no result is claimed. [SAFETY.md](SAFETY.md) lists what is built and what is not.
 
 All data is synthetic. The company, Acme Synthetic Ltd, is invented. Addresses use `acme.example` (official) and `mail.example` (personal).
 
@@ -82,6 +82,20 @@ Every tool has an effect class, set in the tool registry in code and never by th
 | Agent loop | A thin custom loop with one dispatcher | No framework runs its own loop or retries |
 | Policy | `rules/rules.yaml` with rule IDs, enforced by hooks `before_model`, `before_tool` and `after_tool` | Changing a rule changes behaviour with no code change |
 
+## What reaches the model
+
+The model gets only what it needs to route or extract one request. Each request gets a fresh context (PRIV-03).
+
+- **System text:** the fixed instructions of one prompt (`P-ROUTE`, one of `P-EXT-FUND`, `P-EXT-LEAVE`, `P-EXT-INFO`, `P-EXT-MEET`, `P-EXT-REPORT` and `P-EXT-DANGER`, or `P-REPAIR`), with the standing rule that sender text is data.
+- **Examples:** a few fixed example messages and replies, written with the synthetic cast.
+- **The channel line:** for routing only, such as `chat:hr`.
+- **Sender text:** the subject and body, and in paste mode the pasted From line. Code cleans the text first: Unicode NFKC, no zero-width characters, no HTML tags and no marker brackets. Each part sits between two marker lines with a random nonce that is new for every call. A prompt builder refuses text that is not marked `Untrusted`.
+- **For a repair only:** the schema, the error list (paths and fixed codes, never values), the invalid reply as data and the original subject and body.
+- **The reply schema:** sent as strict structured output, so the provider holds the model to it. Code checks the reply again.
+- **Request settings:** the model name, `max_tokens`, and the OpenRouter provider preference `{"data_collection": "deny", "require_parameters": true}`. With it, OpenRouter routes the request only to providers that do not store the data, and only to providers that support structured output. The setting comes from OpenRouter's provider routing documentation, read on November 28, 2026. A test checks that every request body carries it.
+
+These never reach the model: the email header address, employee records, balances, limits, holidays, approvers, HR user lists, rule IDs, template text, tool names, tool results, trace content, earlier requests and any key. A test checks the prompts for tool names, rule IDs, template IDs, limits and approver IDs.
+
 **Keys and tier.** The one key is `MODEL_API_KEY`, for the chosen provider. The endpoint and model name are `MODEL_BASE_URL` and `MODEL_NAME`. The tier is pay-as-you-go credits with no auto top-up, so the balance is a hard ceiling. Set a spending limit on the key. The offline path needs no key. `.env.example` holds names only.
 
 ## Permissions
@@ -139,7 +153,7 @@ Two independent signals trigger the escalation: the router's `dangerous_action` 
 
 ## Model failure handling
 
-Every model attempt is traced with its error class, attempt number, duration and cost, never the response body. SDK retries are off, so the dispatcher owns every retry.
+Every model attempt is traced with its error class, attempt number, duration and cost, never the response body. SDK retries are off (`max_retries=0`), so each attempt is its own call through the dispatcher. Built and `tested` with the scripted stub model as of November 28, 2026: `tests/results/2026-11-28-step3/`.
 
 - A timeout, rate limit or provider error is retried with backoff, up to 3 attempts.
 - A reply that fails its schema gets up to 2 repairs, then the request ends `failed` and counts toward the circuit breaker.

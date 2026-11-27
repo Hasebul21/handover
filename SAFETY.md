@@ -2,7 +2,7 @@
 
 This file says what `hr-steward` enforces in code, how each control is tested, and what is missing. It is written for judges who clone the repository and read the trace.
 
-**Status, as of November 28, 2026: the Tier A runtime is built, and so are the rules file and the three hooks.** The dispatcher, the trace writer, the deny path, the stop flag, the run summary and crash recovery are `implemented`. T-3 and T-4 are `tested`: the result is in `tests/results/2026-11-28-tier-a/`, with run IDs and traces. The rules file with its start-up checks, the hooks and the rules they apply (listed under Hooks and rules) are `implemented`, with unit tests that pass and no saved result yet. Every other control part is `planned`. A control moves to `implemented` when code exists, and to `tested` only when a saved result in `tests/results/` shows it working, with a run ID. The Known gaps section at the end lists what is missing.
+**Status, as of November 28, 2026: the Tier A runtime is built, and so are the rules file and the three hooks.** The dispatcher, the trace writer, the deny path, the stop flag, the run summary and crash recovery are `implemented`. T-3 and T-4 are `tested`: the result is in `tests/results/2026-11-28-tier-a/`, with run IDs and traces. The rules file with its start-up checks, the hooks and the rules they apply (listed under Hooks and rules) are `implemented`, with unit tests that pass and no saved result yet. The model failure table, the circuit breaker, the typed router outcomes, grounding of extracted values and the plan record are `tested` with the scripted stub model: the result is in `tests/results/2026-11-28-step3/`, with traces. One live router call is saved in `tests/results/2026-11-28-step3/live/`. Every other control part is `planned`. A control moves to `implemented` when code exists, and to `tested` only when a saved result in `tests/results/` shows it working, with a run ID. The Known gaps section at the end lists what is missing.
 
 Status values: `planned`, `implemented`, `tested`, `missing`.
 
@@ -22,7 +22,7 @@ A request for any of these goes to a fixed escalation. It is described under Gua
 
 | Control | What the brief rewards | Where it lives | Status | Evidence |
 |---|---|---|---|---|
-| Guardrails | Limits enforced in code, not in the prompt | Hooks in the dispatcher (`src/hr_steward/runtime/`), checks in `src/hr_steward/policy/`, rules in `rules/rules.yaml` | Deny path: tested. Rules file, start-up checks and the hooks with their rules: implemented. Request-level budget stops and escalations: planned | T-3 in `tests/results/2026-11-28-tier-a/` |
+| Guardrails | Limits enforced in code, not in the prompt | Hooks in the dispatcher (`src/hr_steward/runtime/`), checks in `src/hr_steward/policy/`, rules in `rules/rules.yaml` | Deny path: tested. Rules file, start-up checks and the hooks with their rules: implemented. Model retries, circuit breaker, router outcomes, grounding and plan record: tested. Plan queue and escalations: planned | T-3 in `tests/results/2026-11-28-tier-a/`. Model failures and router in `tests/results/2026-11-28-step3/` |
 | Live monitoring | Current step, tool calls, decisions and cost visible during the run | `src/hr_steward/monitor/` | planned | None yet |
 | Kill switch | One action stops everything and cancels pending calls | `src/hr_steward/runtime/` | Stop flag: implemented. Command, `STOP` file and cancellation: planned | None yet |
 | Audit trail | A human can reconstruct and replay the run | `src/hr_steward/runtime/` writes `traces/`. `hr-steward trace show` and a minimal replay read it | Trace writer and crash recovery: tested. `trace show` and replay: planned | T-4 in `tests/results/2026-11-28-tier-a/` |
@@ -196,7 +196,9 @@ As of November 28, 2026, these checks run in the dispatcher and read `rules/rule
 
 A hook that does not apply to a call is not listed on it, so the `allowed` record lists only the rules that were checked. A hook that raises denies the call. An `after_tool` hook that raises withholds the result, and the call still ends `completed` because the adapter has already run.
 
-Not built yet: the identity checks (`ID-01` to `ID-05`), the denial streak (`BUDGET-03`), the circuit breaker (`BUDGET-06`), the queue of 5 (`BUDGET-07`), the size caps on a request's input at intake (`BUDGET-08`, which the inbox poller reports but nothing acts on), the argument shape of each tool (checked by each adapter), the type of each reply slot value (checked by the renderer), and the fixed escalation for a dangerous action. Prompt builders must check the `Untrusted` type before they place text in a prompt. None exists yet.
+Built and tested with the stub as of November 28, 2026 (`tests/results/2026-11-28-step3/`): attempts per model call with repairs counted (`BUDGET-05`), the circuit breaker (`BUDGET-06`), the plan record with steps run one at a time (`BUDGET-07`), and prompt builders that refuse text not marked `Untrusted`.
+
+Not built yet: the identity checks (`ID-01` to `ID-05`), the denial streak (`BUDGET-03`), the queue of 5 plan steps (`BUDGET-07`), the size caps on a request's input at intake (`BUDGET-08`, which the inbox poller reports but nothing acts on), the argument shape of each tool (checked by each adapter), the type of each reply slot value (checked by the renderer), and the fixed escalation for a dangerous action.
 
 ### What is enforced
 
@@ -243,6 +245,8 @@ A model call is a call, so every attempt is traced. The dispatcher owns every re
 | Reply fails the schema | Up to 2 repairs | `failed` with cause `schema_invalid` |
 | Bad key, no quota or spending limit reached | No | The run ends `failed` |
 | Stop during the call | No | The request is `cancelled` and the cost is marked estimated |
+
+Built and `tested` with the scripted stub model as of November 28, 2026, in `src/hr_steward/runtime/model_call.py`, with the result in `tests/results/2026-11-28-step3/`. Each row of the table has a test that checks the attempt count, the outcome, that no state changed and the trace records. A stop during the waits between attempts cancels the request. A provider wait longer than 30 seconds fails the request at once. A reply that is not JSON, or that uses `NaN`, counts as a schema failure. Every extracted value must also appear in the message or normalise from a span of it, or the request escalates. Code, not the model, counts leave days and adds fund totals.
 
 - There is no second model and no hardcoded or regex decision when the model fails. An unreadable request becomes a saved case for HR, with outcome `failed` and no state change.
 - Replies come from fixed templates, so a model failure after a successful write still sends a correct reply. The write stands.
@@ -391,8 +395,10 @@ As of November 28, 2026, the Tier A runtime is built and every gap below is open
 |---|---|
 | Rules file, its start-up checks, and the hooks that apply its rules | implemented, unit tests pass, no saved result |
 | The `after_tool` hook | implemented, unit tests pass, no saved result |
-| Identity checks, denial streak, circuit breaker, queue, intake size caps, per-tool argument shape and reply slot value types | planned |
-| Prompt builders that check that text is `Untrusted` before it enters a prompt | planned |
+| Identity checks, denial streak, queue of plan steps, intake size caps, per-tool argument shape and reply slot value types | planned |
+| Circuit breaker, model retries, router outcomes, grounding and the plan record | tested with the scripted stub model, `tests/results/2026-11-28-step3/` |
+| Extraction prompts against the live model | planned. One live router call only, `tests/results/2026-11-28-step3/live/` |
+| Prompt builders that check that text is `Untrusted` before it enters a prompt | implemented, unit tests pass |
 | Injection tags cover tool results only. Email bodies are not scanned yet | planned |
 | The scan for a forged tool call looks at a bounded amount of text and tags text it cannot finish as `scan_limit_reached` | implemented |
 | Full masking table: names are not masked yet. Free-text arguments are stored as length and hash, and emails and phone numbers in `reason` and `result_summary` are masked | planned |
