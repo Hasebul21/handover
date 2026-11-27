@@ -1,0 +1,71 @@
+"""The model interface. The live client and the scripted stub both implement it."""
+
+import json
+from dataclasses import dataclass
+from typing import Any, Protocol
+
+ERROR_CLASSES = frozenset(
+    {
+        "timeout",
+        "network",
+        "provider_5xx",
+        "overloaded",
+        "rate_limit",
+        "truncated",
+        "empty",
+        "refused",
+        "schema_invalid",
+        "auth",
+        "quota",
+        "spending_limit",
+    }
+)
+
+
+@dataclass(frozen=True)
+class ModelRequest:
+    """What the model is asked. The trace keeps only its hash and size, never the text."""
+
+    messages: list[dict[str, str]]
+    schema: dict[str, Any] | None = None
+    max_tokens: int = 512
+    prompt_id: str | None = None
+
+    def canonical_bytes(self) -> bytes:
+        body = {"messages": self.messages, "schema": self.schema, "max_tokens": self.max_tokens}
+        return json.dumps(body, sort_keys=True, separators=(",", ":")).encode("utf-8")
+
+
+@dataclass(frozen=True)
+class ModelReply:
+    content: dict[str, Any]
+    tokens_in: int
+    tokens_out: int
+    cost_usd: float
+
+
+class ModelError(Exception):
+    """A classified model failure. The dispatcher records it and never retries on its own."""
+
+    def __init__(
+        self,
+        error_class: str,
+        *,
+        http_status: int | None = None,
+        tokens_in: int = 0,
+        cost_usd: float = 0.0,
+    ) -> None:
+        if error_class not in ERROR_CLASSES:
+            raise ValueError(f"unknown model error class: {error_class}")
+        super().__init__(error_class)
+        self.error_class = error_class
+        self.http_status = http_status
+        self.tokens_in = tokens_in
+        self.cost_usd = cost_usd
+
+
+class ModelClient(Protocol):
+    name: str
+    impl: str  # "live" or "stub", written in the arming record
+
+    async def complete(self, request: ModelRequest) -> ModelReply: ...
