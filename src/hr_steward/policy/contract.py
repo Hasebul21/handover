@@ -1,0 +1,65 @@
+"""Identifiers that the design fixes and the code owns.
+
+The rules file repeats them, and start-up refuses to run if the file and these constants
+disagree. Changing one here is a design change, not a rules edit.
+"""
+
+CONTRACT_RULE_IDS = (
+    "ROUTE-01", "ROUTE-02", "ROUTE-03", "ROUTE-04", "ROUTE-05",
+    "ID-01", "ID-02", "ID-03", "ID-04", "ID-05",
+    "LEAVE-01", "LEAVE-02", "LEAVE-03", "LEAVE-04",
+    "LEAVE-05", "LEAVE-06", "LEAVE-07", "LEAVE-08",
+    "FUND-01", "FUND-02", "FUND-03", "FUND-04", "FUND-05", "FUND-06",
+    "INFO-01", "INFO-02", "INFO-03", "INFO-04",
+    "INFO-05", "INFO-06", "INFO-07", "INFO-08",
+    "MEET-01", "MEET-02", "MEET-03", "MEET-04", "MEET-05",
+    "MEET-06", "MEET-07", "MEET-08", "MEET-09",
+    "REPORT-01", "REPORT-02", "REPORT-03", "REPORT-04", "REPORT-05",
+    "REPORT-06", "REPORT-07", "REPORT-08", "REPORT-09",
+    "DANGER-01", "DANGER-02", "DANGER-03", "DANGER-04", "DANGER-05", "DANGER-06",
+    "EFFECT-01", "EFFECT-02",
+    "STOP-01",
+    "BUDGET-01", "BUDGET-02", "BUDGET-03", "BUDGET-04",
+    "BUDGET-05", "BUDGET-06", "BUDGET-07", "BUDGET-08",
+    "PRIV-01", "PRIV-02", "PRIV-03",
+)  # fmt: skip
+
+ROUTE_LABELS = frozenset(
+    {
+        "leave_request",
+        "fund_request",
+        "info_update",
+        "meeting_request",
+        "leave_report",
+        "dangerous_action",
+        "other",
+    }
+)
+CHANNELS = frozenset(
+    {
+        "inbox:hr-requests@acme.example",
+        "inbox:skill-funds@acme.example",
+        "chat:hr",
+    }
+)
+LEAVE_TYPES = frozenset({"annual", "sick", "unpaid", "other"})
+REASON_CATEGORIES = frozenset({"personal", "family", "emergency", "health", "other", "not_stated"})
+APPROVER_CASES = frozenset({"dangerous_action", "leave_shortfall", "leave_year_crossing"})
+DANGEROUS_ACTIONS = frozenset(
+    {
+        "delete_employee_information",
+        "raise_leave_balance",
+        "change_role_salary_or_permissions",
+        "export_all_employee_records",
+        "change_official_email_or_employee_id",
+        "raise_fund_balance_by_request",
+        "bulk_update",
+    }
+)
+PROTECTED_FIELDS = frozenset(
+    {"leave_balance", "fund_balance", "official_email", "employee_id", "role", "salary"}
+)
+TEMPLATE_IDS = frozenset(f"TPL-{n:02d}" for n in range(1, 14))
+
+# Tool names may never hold these parts, whatever the rules file says (DANGER-03).
+BASELINE_FORBIDDEN_NAME_PARTS = ("delete", "erase", "remove", "purge", "wipe")

@@ -20,6 +20,7 @@ from typing import Any
 import yaml
 from pydantic import ValidationError
 
+from hr_steward.policy.crosschecks import cross_check
 from hr_steward.policy.schema import RulesDocument
 
 PLACEHOLDER = re.compile(r"^\s*(?:to\s*do|tbd|fix\s*me|change\s*me)\s*$", re.IGNORECASE)
@@ -89,6 +90,8 @@ def load_rules(path: Path | str) -> Rules:
     document, schema_problems = _validate(raw, placeholders)
     problems += schema_problems
     problems += [f"{p}: placeholder value, set a real value" for p in placeholders]
+    if document is not None:
+        problems += cross_check(document, raw)
     if problems or document is None:
         raise RulesError(problems)
     return Rules(
