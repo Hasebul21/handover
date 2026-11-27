@@ -31,6 +31,7 @@ from hr_steward.runtime.hooks import (
 )
 from hr_steward.runtime.lifecycle import FINAL_STATES, State, check_transition
 from hr_steward.runtime.model import ModelClient, ModelError, ModelRequest
+from hr_steward.runtime.observations import OBS_CAP_BYTES, obs_folder, write_observation
 from hr_steward.runtime.redact import readable, redact, safe_name, schema_enums
 from hr_steward.runtime.tools import (
     WRITE_EFFECTS,
@@ -154,6 +155,7 @@ class Dispatcher:
         max_attempts: int = 3,
         clock: Callable[[], float] = time.monotonic,
         cancel_grace_s: float = 1.0,
+        obs_cap_bytes: int = OBS_CAP_BYTES,
     ) -> None:
         self._writer = writer
         self._model = model
@@ -180,6 +182,8 @@ class Dispatcher:
         self._cancel_grace_s = cancel_grace_s
         self._acknowledged: dict[str, Any] | None = None
         self._orphans: set[asyncio.Future[Any]] = set()  # writes still running after a stop
+        self._obs_cap_bytes = obs_cap_bytes
+        self._observations = 0
 
     @property
     def writer(self) -> TraceWriter:
@@ -764,6 +768,7 @@ class Dispatcher:
             )
             return CallResult(call_id, State.FAILED, error_class="tool_error")
         result, applied = self._after_tool(proposal, spec, result)
+        obs = self._observe(call_id, result.data)
         self._record(
             call_id,
             State.COMPLETED,
@@ -772,6 +777,8 @@ class Dispatcher:
             duration_ms=self._elapsed_ms(started),
             hook=AFTER_TOOL if applied else None,
             rule_ids=applied or None,
+            obs_ids=list(obs) if obs else None,
+            obs_sha256=obs or None,
         )
         return CallResult(call_id, State.COMPLETED, value=result.data)
 
@@ -822,6 +829,16 @@ class Dispatcher:
         )
         self._add_cost(proposal.request_id, reply.cost_usd)
         return CallResult(call_id, State.COMPLETED, value=reply)
+
+    def _observe(self, call_id: str, data: Any) -> dict[str, str]:
+        """Save what the caller gets, masked, as an observation file. Returns {obs_id: sha}."""
+        if data is None:
+            return {}
+        with self._writer.lock:
+            self._observations += 1
+            obs_id = f"o-{self._observations:04d}"
+        folder = obs_folder(self._writer.path, self._writer.run_id)
+        return {obs_id: write_observation(folder, obs_id, call_id, data, self._obs_cap_bytes)}
 
     def _add_cost(self, request_id: str, cost_usd: float) -> None:
         with self._writer.lock:
