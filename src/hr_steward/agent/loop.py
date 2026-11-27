@@ -313,7 +313,8 @@ class _Worker:
             await self._oversized(run, scope, incoming)
             self.inbox.mark(item, "oversized")
             return True
-        disposition = await self._claimed(run, scope, incoming)
+        extra = {"display_name_ignored": True} if message.display_name_ignored else {}
+        disposition = await self._claimed(run, scope, incoming, extra)
         if disposition is not None:
             self.inbox.mark(item, disposition)
         return disposition is not None
@@ -356,7 +357,9 @@ class _Worker:
             self.state.mark_file(name, disposition)
         return disposition is not None
 
-    async def _claimed(self, run: Run, scope: RequestScope, incoming: Incoming) -> str | None:
+    async def _claimed(
+        self, run: Run, scope: RequestScope, incoming: Incoming, extra: dict | None = None
+    ) -> str | None:
         """Claim, then process. Returns the file's disposition, or None to leave it."""
         new_id = self.claims.next_id("req", self._day())
         claim = self.claims.claim(
@@ -371,7 +374,9 @@ class _Worker:
         if isinstance(self.model, KeyedScriptedModel):
             self.model.select(incoming.key)
         request_id = claim.request_id
-        started = run.start_request(request_id, **self._start_fields(incoming, claim))
+        started = run.start_request(
+            request_id, **self._start_fields(incoming, claim), **(extra or {})
+        )
         if not started:
             return None  # the run takes no more requests; the item waits for the next run
         ctx = self._context(run, scope, incoming, request_id)

@@ -45,6 +45,9 @@ class InboxMessage:
     body: str
     attachments: tuple[Attachment, ...]
     channel: str
+    # The `from` header had a display name, such as "CEO" <x@acme.example>. It was dropped:
+    # the identity check reads the address only (ID-01), never a name.
+    display_name_ignored: bool = False
 
 
 @dataclass(frozen=True)
@@ -180,9 +183,11 @@ def read_item(path: Path, config: InboxConfig) -> InboxItem | None:
 
     if not MESSAGE_ID.fullmatch(data["message_id"]):
         return _unreadable(name, "schema_invalid", "message_id", size)
-    for key in ("from", "to"):
-        if not is_single_address(data[key]):
-            return _unreadable(name, "schema_invalid", key, size)
+    sender, display_dropped = _sender_address(data["from"])
+    if sender is None:
+        return _unreadable(name, "schema_invalid", "from", size)
+    if not is_single_address(data["to"]):
+        return _unreadable(name, "schema_invalid", "to", size)
     try:
         date = datetime.fromisoformat(data["date"])
     except ValueError:
@@ -198,7 +203,7 @@ def read_item(path: Path, config: InboxConfig) -> InboxItem | None:
     # An oversized field is never kept, so its text is not stored anywhere.
     message = InboxMessage(
         message_id=data["message_id"],
-        sender=data["from"],
+        sender=sender,
         to=data["to"],
         subject="" if "subject" in oversized else data["subject"],
         date=date,
@@ -206,9 +211,27 @@ def read_item(path: Path, config: InboxConfig) -> InboxItem | None:
         body="" if "body" in oversized else data["body"],
         attachments=attachments,
         channel=config.channel_for(data["to"]),
+        display_name_ignored=display_dropped,
     )
     status: Literal["ok", "oversized"] = "oversized" if oversized else "ok"
     return InboxItem(name, status, message=message, size_bytes=size, oversized_fields=oversized)
+
+
+DISPLAY_FORM = re.compile(r'^\s*(?:"[^"<>\r\n]{0,80}"|[^"<>,;\r\n]{0,80})\s*<([^<>\s]+)>\s*$')
+
+
+def _sender_address(raw: str) -> tuple[str | None, bool]:
+    """The plain address of the `from` header, and whether a display name was dropped.
+
+    One plain address passes as it is. `Name <address>` and `"Name" <address>` give the
+    address. Anything else, such as a list of addresses, is not readable.
+    """
+    if is_single_address(raw):
+        return raw, False
+    match = DISPLAY_FORM.fullmatch(raw)
+    if match and is_single_address(match.group(1)):
+        return match.group(1), True
+    return None, False
 
 
 def _split(code: str) -> tuple[str, str]:

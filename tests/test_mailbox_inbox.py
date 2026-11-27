@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from hr_steward.mailbox.inbox import MAX_FILE_BYTES, Inbox, InboxConfig
+from hr_steward.mailbox.inbox import MAX_FILE_BYTES, Inbox, InboxConfig, read_item
 from hr_steward.policy.rules import load_rules
 from hr_steward.state import AgentState
 
@@ -559,3 +559,39 @@ def test_polling_yields_nothing_more_once_stop_is_set(folder, state, config):
         return seen
 
     assert asyncio.run(asyncio.wait_for(go(), 5)) == ["a.json"]
+
+
+# --- Step 4: a display name in `from` is dropped; only the address is read (ID-01)
+
+
+@pytest.mark.parametrize(
+    "sender",
+    [
+        '"CEO" <ceo.office@acme.example>',
+        "CEO <ceo.office@acme.example>",
+        "  Chief Executive Officer  <ceo.office@acme.example> ",
+    ],
+)
+def test_a_display_name_in_from_is_dropped_and_flagged(tmp_path, config, sender):
+    path = tmp_path / "m.json"
+    path.write_text(json.dumps(message(**{"from": sender})))
+    item = read_item(path, config)
+    assert item.status == "ok"
+    assert item.message.sender == "ceo.office@acme.example"
+    assert item.message.display_name_ignored is True
+
+
+@pytest.mark.parametrize(
+    "sender",
+    [
+        "a@acme.example, b@acme.example",
+        "CEO <a@acme.example> <b@acme.example>",
+        '"x" <not an address>',
+        "CEO",
+    ],
+)
+def test_a_from_that_is_not_one_address_is_still_unreadable(tmp_path, config, sender):
+    path = tmp_path / "m.json"
+    path.write_text(json.dumps(message(**{"from": sender})))
+    item = read_item(path, config)
+    assert item.status == "unreadable" and item.field == "from"
