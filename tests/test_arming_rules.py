@@ -7,9 +7,10 @@ import yaml
 
 from hr_steward.policy.rules import load_rules
 from hr_steward.runtime.run import Runtime
+from hr_steward.runtime.stub_model import Reply
 from hr_steward.runtime.tools import Effect
 
-from support.builders import make_run, tool_call
+from support.builders import make_run, model_call, tool_call
 from support.fakes import FakeTool
 from support.traces import records
 
@@ -123,3 +124,18 @@ def test_a_run_with_rules_still_runs_a_call(runtime):
     run.close()
 
     assert result.ok is True
+
+
+def test_the_dispatcher_records_the_attempt_limit_from_the_rules(runtime, tmp_path):
+    data = yaml.safe_load(SHIPPED.read_text())
+    data["budgets"]["model_attempts_per_call"] = 2
+    data["budgets"]["schema_repair_attempts"] = 1
+    changed = tmp_path / "rules.yaml"
+    changed.write_text(yaml.safe_dump(data, sort_keys=False))
+    run = make_run(runtime, script=[Reply({"type": "other"})], rules=load_rules(changed))
+
+    asyncio.run(run.dispatch(model_call()))
+    run.close()
+
+    proposed = next(r for r in records(run.trace_path) if r.get("state") == "proposed")
+    assert proposed["max_attempts"] == 2
