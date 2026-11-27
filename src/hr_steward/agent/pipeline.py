@@ -8,7 +8,8 @@ escalated to HR. The fund handler is the first feature. Leave is a stand-in that
 recognises a request that is not about leave; Step 5 replaces it.
 """
 
-from hr_steward.agent.fund import fail_unreadable, handle_fund
+from hr_steward.agent.common import fail_unreadable
+from hr_steward.agent.fund import handle_fund
 from hr_steward.agent.request import Identity, Outcome
 from hr_steward.agent.request import RequestContext as Ctx
 from hr_steward.router.extract import extract
