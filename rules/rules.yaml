@@ -60,6 +60,10 @@ routes:
   multi_intent_outcome: needs_info
   wrong_route_retries: 1
   after_wrong_route_retry: escalated
+  router_outcomes:                         # each typed router outcome: its request outcome and its fixed reply
+    unclear: { outcome: needs_info, template: "TPL-07", phrase: request_details, rule_id: "ROUTE-02" }       # low confidence, or empty
+    needs_input: { outcome: needs_info, template: "TPL-07", phrase: one_request_per_email, rule_id: "ROUTE-03" }   # two or more intents
+    unsupported: { outcome: declined, template: "TPL-12", phrase: not_supported, rule_id: "ROUTE-02" }      # a clear request of no known type
   authorisation:
     leave_request: [verified_employee]
     fund_request: [verified_employee]
@@ -329,7 +333,7 @@ templates:
     reason_category: { type: enum, from: "leave.case_file.reason_categories", source: validated_field }
     updated_fields: { type: field_list, from: "info_update.writable_fields", source: computed }
     held_fields: { type: field_list, from: "info_update.writable_fields", source: computed }
-    need: { type: enum, values: [amount, currency, course, dates, one_request_per_email, window, team], source: computed }
+    need: { type: enum, values: [amount, currency, course, dates, one_request_per_email, window, team, request_details], source: computed }
     rule_id: { type: enum, from: "rule_index", source: computed }
     action_class: { type: enum, from: "dangerous_actions.list", source: validated_field }
     recipient_role: { type: enum, from: "approvers.pool.role", source: computed }
@@ -337,7 +341,7 @@ templates:
     slot_list: { type: slot_list, source: computed }
     flags: { type: flag_list, source: computed }
     blockers: { type: blocker_list, source: computed }
-    result_phrase: { type: enum, values: [recorded, declined, passed_to_hr, not_read, already_processed], source: computed }
+    result_phrase: { type: enum, values: [recorded, declined, passed_to_hr, not_read, already_processed, not_supported], source: computed }
   TPL-01:
     when: "unverified sender. Generic reply to the sender's own address"
     slots: [request_ref]
@@ -374,6 +378,7 @@ templates:
       one_request_per_email: "each request in a separate email"
       window: "the first and last day for the meeting"
       team: "the exact name of the team"
+      request_details: "a short description of what you need from HR"
   TPL-08:
     when: "dangerous-action notice to each of the two approvers"
     slots: [case_id, requester_ref, action_class, recipient_role]
@@ -400,6 +405,7 @@ templates:
       passed_to_hr: "Your request was passed to HR for a decision. Nothing has changed."
       not_read: "We could not read your request. HR has a copy and will follow up."
       already_processed: "We already processed this request. Nothing more was done."
+      not_supported: "This service cannot handle this kind of request. Please contact HR directly. Nothing was done."
   TPL-13:
     when: "unverified sender, notice to the official address on record"
     slots: [first_name, request_ref]

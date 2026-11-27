@@ -32,6 +32,7 @@ def cross_check(doc: RulesDocument, raw: dict[str, Any]) -> list[str]:
         _people,
         _vocabularies,
         _recipients,
+        _router_outcomes,
     ):
         problems += check(doc, raw)
     return problems
@@ -328,3 +329,39 @@ def _recipients(doc: RulesDocument, raw: dict[str, Any]) -> list[str]:
         for domain in (doc.company.official_domain, doc.company.personal_domain)
         if domain not in allowed
     ]
+
+
+# A needs_info reply asks for one thing. Any other outcome uses the short result reply.
+NEEDS_INFO_TEMPLATE = "TPL-07"
+RESULT_TEMPLATE = "TPL-12"
+
+
+def _router_outcomes(doc: RulesDocument, raw: dict[str, Any]) -> list[str]:
+    routes = doc.routes
+    templates = doc.templates.items()
+    agreed = {
+        "unclear": {
+            "low_confidence_outcome": routes.low_confidence_outcome,
+            "unknown_or_empty_outcome": routes.unknown_or_empty_outcome,
+        },
+        "needs_input": {"multi_intent_outcome": routes.multi_intent_outcome},
+        "unsupported": {},
+    }
+    problems = []
+    for name, must_match in agreed.items():
+        item = getattr(routes.router_outcomes, name)
+        where = f"routes.router_outcomes.{name}"
+        for key, value in must_match.items():
+            if item.outcome != value:
+                problems.append(f"{where}: outcome {item.outcome} differs from routes.{key}")
+        template = templates.get(item.template)
+        if template is None:
+            problems.append(f"{where}: template {item.template} is not in templates")
+        elif item.phrase not in (template.phrases or {}):
+            problems.append(f"{where}: phrase '{item.phrase}' is not in {item.template}.phrases")
+        wanted = NEEDS_INFO_TEMPLATE if item.outcome == "needs_info" else RESULT_TEMPLATE
+        if item.template != wanted:
+            problems.append(f"{where}: a {item.outcome} outcome uses {wanted}")
+        if item.rule_id not in doc.rule_index:
+            problems.append(f"{where}: rule {item.rule_id} is not in the rule index")
+    return problems

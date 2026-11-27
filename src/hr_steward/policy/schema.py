@@ -173,6 +173,21 @@ class Identity(Section):
     paste_mode: PasteMode
 
 
+class RouterOutcome(Section):
+    outcome: Literal["needs_info", "declined", "escalated"]
+    template: TemplateId
+    phrase: NonEmpty
+    rule_id: RuleId
+
+
+class RouterOutcomes(Section):
+    """The fixed reply for each typed router outcome."""
+
+    unclear: RouterOutcome
+    needs_input: RouterOutcome
+    unsupported: RouterOutcome
+
+
 class Routes(Section):
     types: list[Route]
     channels: dict[str, Channel]
@@ -183,6 +198,7 @@ class Routes(Section):
     multi_intent_outcome: Literal["needs_info"]
     wrong_route_retries: Annotated[int, Field(ge=0, le=3)]
     after_wrong_route_retry: Literal["escalated"]
+    router_outcomes: RouterOutcomes
     authorisation: dict[Route, list[Principal]]
     identity: Identity
 
