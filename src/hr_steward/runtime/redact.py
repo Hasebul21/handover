@@ -38,16 +38,40 @@ def mask_text(text: str) -> str:
     return f"[redacted n={len(data)} sha={hashlib.sha256(data).hexdigest()[:8]}]"
 
 
-def redact(value: Any) -> Any:
+def redact(value: Any, keep: frozenset[str] = frozenset()) -> Any:
+    """Mask a value for the trace. A string in `keep` is a fixed label written by code, such
+    as a member of a reply schema's enum, and is kept as it is."""
     if value is None or isinstance(value, bool | int | float):
         return value
     if isinstance(value, str):
-        return value if KEEP.match(value) else mask_text(value)
+        return value if value in keep or KEEP.match(value) else mask_text(value)
     if isinstance(value, dict):
-        return {_key(k): redact(v) for k, v in value.items()}
+        return {_key(k): redact(v, keep) for k, v in value.items()}
     if isinstance(value, list | tuple):
-        return [redact(v) for v in value]
+        return [redact(v, keep) for v in value]
     return f"[redacted type={type(value).__name__}]"
+
+
+def schema_enums(schema: Any) -> frozenset[str]:
+    """Every string a JSON schema lists in an `enum` or a `const`. These are fixed labels
+    from code, never text a person wrote, so a reply may keep them in the trace."""
+    found: set[str] = set()
+
+    def walk(node: Any) -> None:
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if key == "enum" and isinstance(value, list):
+                    found.update(v for v in value if isinstance(v, str))
+                elif key == "const" and isinstance(value, str):
+                    found.add(value)
+                else:
+                    walk(value)
+        elif isinstance(node, list):
+            for item in node:
+                walk(item)
+
+    walk(schema)
+    return frozenset(found)
 
 
 def safe_name(text: str) -> str:

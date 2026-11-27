@@ -8,9 +8,11 @@ an address nobody chose, or file a case under an ID it was not given.
 """
 
 from collections import defaultdict
+from collections.abc import Callable
 from typing import Any
 
 from hr_steward.runtime.hooks import BEFORE_TOOL, SKIP, CallContext, Hook
+from hr_steward.runtime.redact import redact
 
 BALANCE_TOOLS = frozenset({"append_fund_ledger", "record_leave_approval"})
 SCOPED_TOOLS = frozenset({"send_message", "save_case", "read_case"})
@@ -21,23 +23,34 @@ class RequestScope:
         self._employee: dict[str, str] = {}
         self._recipients: dict[str, set[str]] = defaultdict(set)
         self._cases: dict[str, dict[str, str | None]] = defaultdict(dict)
+        # Writes a `scope` record for each grant, so a replay can rebuild the scope.
+        self.recorder: Callable[..., Any] | None = None
+
+    def _note(self, request_id: str, kind: str, value: Any, **fields: Any) -> None:
+        if self.recorder is not None:
+            self.recorder(request_id=request_id, kind=kind, value=value, **fields)
 
     def bind_employee(self, request_id: str, employee_id: str) -> None:
         bound = self._employee.get(request_id)
         if bound is not None and bound != employee_id:
             raise ValueError("a request is bound to one employee only")
+        if bound is None:
+            self._note(request_id, "employee", redact(employee_id))
         self._employee[request_id] = employee_id
 
     def employee(self, request_id: str) -> str | None:
         return self._employee.get(request_id)
 
     def allow_recipient(self, request_id: str, address: str) -> None:
+        if address.lower() not in self._recipients[request_id]:
+            self._note(request_id, "recipient", redact(address))
         self._recipients[request_id].add(address.lower())
 
     def recipient_allowed(self, request_id: str, address: Any) -> bool:
         return isinstance(address, str) and address.lower() in self._recipients[request_id]
 
     def issue_case(self, request_id: str, case_id: str, owner: str | None) -> None:
+        self._note(request_id, "case", redact(case_id), owner=redact(owner))
         self._cases[request_id][case_id] = owner
 
     def case_owner(self, request_id: str, case_id: Any) -> tuple[bool, str | None]:

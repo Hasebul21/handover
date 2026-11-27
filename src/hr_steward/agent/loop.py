@@ -240,6 +240,7 @@ class _Worker:
             cost_cap_usd=self.startup.cost_cap_usd,
         )
         holder["run_id"] = run.run_id
+        scope.recorder = lambda **fields: run.dispatcher.record_control("scope", **fields)
         # Decision 30: the status timeline of every request, from the run's own records.
         run.dispatcher.add_observer(StatusEvents(self.state).observe)
         self.current["run"] = run

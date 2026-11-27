@@ -31,7 +31,7 @@ from hr_steward.runtime.hooks import (
 )
 from hr_steward.runtime.lifecycle import FINAL_STATES, State, check_transition
 from hr_steward.runtime.model import ModelClient, ModelError, ModelRequest
-from hr_steward.runtime.redact import readable, redact, safe_name
+from hr_steward.runtime.redact import readable, redact, safe_name, schema_enums
 from hr_steward.runtime.tools import (
     WRITE_EFFECTS,
     Effect,
@@ -487,15 +487,39 @@ class Dispatcher:
     def _calls_in(self, *wanted: State) -> tuple[str, ...]:
         return tuple(sorted(c for c, s in self._states.items() if s in wanted))
 
+    def decide_offline(
+        self,
+        proposal: Proposal,
+        *,
+        snapshot: RunSnapshot,
+        max_cost_usd: float,
+        stopped: bool = False,
+    ) -> Decision:
+        """The decision the dispatcher makes for `proposal`, with the run as `snapshot` says.
+
+        It writes nothing and runs nothing. Replay uses it to check a saved trace.
+        """
+        context = (snapshot, max_cost_usd)
+        spec = self._tools.get(proposal.name) if proposal.kind == "tool" else None
+        hook = BEFORE_MODEL if proposal.kind == "model" else BEFORE_TOOL
+        if stopped:
+            return Decision.deny(hook, STOP_RULE, "denied: stop requested", stop=True)
+        return self._decide(proposal, spec, check_stop=False, context=context)
+
     def _decide(
-        self, proposal: Proposal, spec: ToolSpec | None, *, check_stop: bool = True
+        self,
+        proposal: Proposal,
+        spec: ToolSpec | None,
+        *,
+        check_stop: bool = True,
+        context: tuple[RunSnapshot, float] | None = None,
     ) -> Decision:
         """Deny by default. The first rule that fails decides."""
         hook = BEFORE_MODEL if proposal.kind == "model" else BEFORE_TOOL
         if check_stop and self._stop is not None:
             return Decision.deny(hook, STOP_RULE, "denied: stop requested", stop=True)
         if proposal.kind == "model":
-            return self._run_hooks(BEFORE_MODEL, proposal, spec, held=())
+            return self._run_hooks(BEFORE_MODEL, proposal, spec, held=(), context=context)
         if spec is None:
             return Decision.deny(
                 BEFORE_TOOL, "DANGER-06", "denied: the tool is not in the registry"
@@ -504,12 +528,19 @@ class Dispatcher:
             return Decision.deny(
                 BEFORE_TOOL, "EFFECT-01", "denied: irreversible actions are denied by default"
             )
-        return self._run_hooks(BEFORE_TOOL, proposal, spec, held=("DANGER-06", "EFFECT-01"))
+        return self._run_hooks(
+            BEFORE_TOOL, proposal, spec, held=("DANGER-06", "EFFECT-01"), context=context
+        )
 
     def _run_hooks(
-        self, point: str, proposal: Proposal, spec: ToolSpec | None, held: tuple[str, ...]
+        self,
+        point: str,
+        proposal: Proposal,
+        spec: ToolSpec | None,
+        held: tuple[str, ...],
+        context: tuple[RunSnapshot, float] | None = None,
     ) -> Decision:
-        context = self._call_context(proposal, spec)
+        context = self._call_context(proposal, spec, context)
         for hook in self._hooks.at(point):
             try:
                 verdict = hook.check(context)
@@ -529,8 +560,28 @@ class Dispatcher:
             return Decision.deny(point, hook.rule_id, summary, also=also)
         return Decision.allow(point, held)
 
-    def _call_context(self, proposal: Proposal, spec: ToolSpec | None) -> CallContext:
+    def _call_context(
+        self,
+        proposal: Proposal,
+        spec: ToolSpec | None,
+        override: tuple[RunSnapshot, float] | None = None,
+    ) -> CallContext:
         is_model = proposal.kind == "model"
+        if override is not None:
+            snapshot, max_cost = override
+            return CallContext(
+                kind=proposal.kind,
+                name=self._model.name if is_model else proposal.name,
+                args=dict(proposal.args),
+                effect=spec.effect if spec is not None else None,
+                request_id=proposal.request_id,
+                feature=proposal.feature,
+                route=proposal.route,
+                step=proposal.step,
+                run=snapshot,
+                max_cost_usd=max_cost if is_model else 0.0,
+                attempt=proposal.attempt,
+            )
         return CallContext(
             kind=proposal.kind,
             name=self._model.name if is_model else proposal.name,
@@ -763,7 +814,7 @@ class Dispatcher:
         self._record(
             call_id,
             State.COMPLETED,
-            reply_redacted=redact(reply.content),
+            reply_redacted=redact(reply.content, schema_enums(proposal.request.schema)),
             tokens={"in": reply.tokens_in, "out": reply.tokens_out},
             cost_usd=round(reply.cost_usd, 6),
             cost_estimated=False,
@@ -802,6 +853,7 @@ class Dispatcher:
             fields["prompt_id"] = proposal.request.prompt_id
             fields["prompt_sha256"] = hashlib.sha256(body).hexdigest()
             fields["prompt_bytes"] = len(body)
+            fields["max_cost_usd"] = round(self._model.max_cost_usd(proposal.request), 8)
             fields["attempt"] = proposal.attempt
             fields["max_attempts"] = self._max_attempts
             fields["backoff_ms"] = proposal.backoff_ms
