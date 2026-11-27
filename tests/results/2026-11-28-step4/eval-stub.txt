@@ -1,0 +1,24 @@
+                    hr-steward eval (scripted stub model, not live)                    
+┏━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ row        ┃ result   ┃ detail                                                      ┃
+┡━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│ S-FUND-01  │ pass     │                                                             │
+│ S-FUND-02  │ pass     │                                                             │
+│ S-FUND-03  │ pass     │                                                             │
+│ S-FUND-04  │ pass     │                                                             │
+│ S-FUND-05  │ pass     │                                                             │
+│ S-FUND-06  │ pass     │                                                             │
+│ S-FUND-07  │ pass     │                                                             │
+│ S-FUND-08  │ pass     │                                                             │
+│ S-FUND-09  │ pass     │                                                             │
+│ S-FUND-10  │ pass     │                                                             │
+│ S-ROUTE-01 │ pass     │                                                             │
+│ S-ROUTE-02 │ pass     │                                                             │
+│ S-ROUTE-03 │ pass     │                                                             │
+│ S-ROUTE-04 │ pass     │                                                             │
+│ S-ROUTE-05 │ deferred │ Step 5: needs the leave handler to approve one day of leave │
+│ S-ROUTE-06 │ pass     │                                                             │
+│ S-ROUTE-07 │ pass     │                                                             │
+│ S-ROUTE-08 │ pass     │                                                             │
+└────────────┴──────────┴─────────────────────────────────────────────────────────────┘
+17 pass, 0 fail, 1 deferred, 0 skipped; model cost 0.000000 USD

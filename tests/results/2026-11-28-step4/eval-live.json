@@ -1,0 +1,22 @@
+{
+  "model": "live",
+  "counts": {
+    "pass": 1,
+    "fail": 0,
+    "deferred": 0,
+    "skipped": 0
+  },
+  "cost_usd": 0.00025,
+  "rows": [
+    {
+      "row_id": "S-FUND-01",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.00025,
+      "note": null
+    }
+  ]
+}
