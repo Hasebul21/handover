@@ -151,6 +151,11 @@ class Dispatcher:
             calls = sum(1 for r in self._request_ids.values() if r == request_id)
             return calls, self._request_cost.get(request_id, 0.0)
 
+    def effect_of(self, name: str) -> Effect | None:
+        """The registered effect class of a tool, or None when no such tool exists."""
+        spec = self._tools.get(name)
+        return spec.effect if spec is not None else None
+
     def claim_plan(self, request_id: str) -> bool:
         """Reserve the one plan a request may have. False if it already has one."""
         with self._writer.lock:

@@ -20,6 +20,7 @@ from typing import Any
 
 from hr_steward.runtime.dispatcher import CallResult, Dispatcher, Proposal
 from hr_steward.runtime.redact import redact, safe_name
+from hr_steward.runtime.tools import Effect
 
 QUEUE_MODE = "sequential"  # becomes "queued" when Step 6 builds the queue
 # A read that failed for one of these reasons may be tried again, up to its step's limit.
@@ -113,7 +114,9 @@ async def run_plan(
     end_reason: str | None = None
     for number, step in enumerate(plan.steps, start=1):
         result = None
-        for attempt in range(1, step.attempts + 1):
+        # Only a read is ever tried again. A write runs once, whatever the step says.
+        attempts = step.attempts if dispatcher.effect_of(step.tool) is Effect.READ else 1
+        for attempt in range(1, attempts + 1):
             backoff = RETRY_BACKOFF_MS * (attempt - 1)
             if backoff:
                 await sleep(backoff / 1000)
@@ -146,7 +149,9 @@ async def run_plan(
             reason = check(number, result)
             if inspect.isawaitable(reason):
                 reason = await reason
-            if reason is not None and number < len(plan.steps):
+            if reason is not None:
+                # Recorded even after the last step, so a plan never counts as completed
+                # when a rule said no.
                 ended_after, end_reason = number, reason
                 break
     done = len(last) - (1 if stopped_at is not None else 0)

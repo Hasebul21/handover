@@ -313,3 +313,37 @@ def test_a_read_that_keeps_failing_stops_the_plan_after_its_limit(runtime):
     assert result.stopped_at == 1 and flaky.calls == 2
     assert result.last[1].error_class == "timeout"
     assert fakes["append_fund_ledger"].calls == []
+
+
+def test_a_write_step_is_never_retried_whatever_its_attempts_say(runtime):
+    flaky = FlakyRead(failures=1, error_class="timeout")
+    run, fakes = start(runtime, append_fund_ledger=flaky)
+    plan = Plan(
+        RID,
+        "fund_request",
+        "fund",
+        (PlanStep("append_fund_ledger", {"employee_id": "E011"}, "Write.", attempts=3),),
+    )
+
+    result = asyncio.run(run_plan(run.dispatcher, plan, queue_limit=5, sleep=_no_sleep))
+    run.finish()
+
+    assert flaky.calls == 1 and result.stopped_at == 1
+
+
+def test_a_check_that_fails_after_the_last_step_still_ends_the_plan_by_rule(runtime):
+    run, _ = start(runtime)
+    plan = Plan(
+        RID,
+        "fund_request",
+        "fund",
+        (PlanStep("get_fund_balance", {"employee_id": "E011"}, "Read."),),
+    )
+
+    result = asyncio.run(
+        run_plan(run.dispatcher, plan, queue_limit=5, check=lambda n, r: "read_back_mismatch")
+    )
+    run.finish()
+
+    assert not result.completed
+    assert result.ended_after == 1 and result.end_reason == "read_back_mismatch"
