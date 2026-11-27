@@ -13,16 +13,28 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Literal
 
-from hr_steward.runtime.hooks import BEFORE_MODEL, BEFORE_TOOL, CallContext, Decision, HookSet
+from hr_steward.runtime.hooks import (
+    AFTER_TOOL,
+    BEFORE_MODEL,
+    BEFORE_TOOL,
+    CallContext,
+    Decision,
+    Denial,
+    HookSet,
+    ResultContext,
+    RunSnapshot,
+)
 from hr_steward.runtime.lifecycle import FINAL_STATES, State, check_transition
 from hr_steward.runtime.model import ModelClient, ModelError, ModelRequest
 from hr_steward.runtime.redact import readable, redact, safe_name
-from hr_steward.runtime.tools import WRITE_EFFECTS, Effect, ToolRegistry, ToolSpec
+from hr_steward.runtime.tools import WRITE_EFFECTS, Effect, ToolRegistry, ToolResult, ToolSpec
 from hr_steward.runtime.trace import TraceWriter, format_ts, utc_now
 
 READABLE_FIELDS = ("reason", "result_summary")
 STOP_RULE = "STOP-01"
 STOP_SOURCES = ("command", "stop_file", "sigint")
+INJECTION_CONTROL = "injection_suspected"
+WITHHELD_SUMMARY = "result withheld: an after_tool check failed"
 
 
 @dataclass(frozen=True)
@@ -103,6 +115,9 @@ class Dispatcher:
         self._states: dict[str, State] = {}
         self._request_ids: dict[str, str] = {}
         self._calls = 0
+        self._began = clock()
+        self._cost_usd = 0.0
+        self._injection_tags: dict[str, int] = {}
         self._slot: asyncio.Lock | None = None
         self._slot_loop: asyncio.AbstractEventLoop | None = None
         self._stop: StopRequest | None = None
@@ -228,16 +243,7 @@ class Dispatcher:
     def _run_hooks(
         self, point: str, proposal: Proposal, spec: ToolSpec | None, held: tuple[str, ...]
     ) -> Decision:
-        context = CallContext(
-            kind=proposal.kind,
-            name=proposal.name if proposal.kind == "tool" else self._model.name,
-            args=dict(proposal.args),
-            effect=spec.effect if spec is not None else None,
-            request_id=proposal.request_id,
-            feature=proposal.feature,
-            route=proposal.route,
-            step=proposal.step,
-        )
+        context = self._call_context(proposal, spec)
         for hook in self._hooks.at(point):
             try:
                 verdict = hook.check(context)
@@ -246,11 +252,71 @@ class Dispatcher:
             if verdict is None:
                 held += (hook.rule_id,)
                 continue
+            also: tuple[str, ...] = ()
+            if isinstance(verdict, Denial):
+                verdict, also = verdict.summary, verdict.also
             if not isinstance(verdict, str):
                 verdict = "the policy check gave no reason, fail closed"
             summary = verdict if verdict.startswith("denied") else f"denied: {verdict}"
-            return Decision.deny(point, hook.rule_id, summary)
+            return Decision.deny(point, hook.rule_id, summary, also=also)
         return Decision.allow(point, held)
+
+    def _call_context(self, proposal: Proposal, spec: ToolSpec | None) -> CallContext:
+        is_model = proposal.kind == "model"
+        return CallContext(
+            kind=proposal.kind,
+            name=self._model.name if is_model else proposal.name,
+            args=dict(proposal.args),
+            effect=spec.effect if spec is not None else None,
+            request_id=proposal.request_id,
+            feature=proposal.feature,
+            route=proposal.route,
+            step=proposal.step,
+            run=RunSnapshot(
+                steps=self._calls,
+                cost_usd=self._cost_usd,
+                elapsed_s=self._clock() - self._began,
+            ),
+            max_cost_usd=self._model.max_cost_usd(proposal.request) if is_model else 0.0,
+            attempt=proposal.attempt,
+        )
+
+    def _after_tool(
+        self, proposal: Proposal, spec: ToolSpec | None, result: ToolResult
+    ) -> tuple[ToolResult, list[str]]:
+        """Run the after_tool hooks over a result. Returns it and the rules that changed it.
+
+        A hook that raises withholds the result: the caller gets no data, and the call still
+        ends `completed`, because the adapter has already run.
+        """
+        applied: list[str] = []
+        if not self._hooks.after_hooks:
+            return result, applied
+        call = self._call_context(proposal, spec)
+        for hook in self._hooks.after_hooks:
+            context = ResultContext(
+                call=call,
+                result=result,
+                emit=lambda control, **fields: self._emit(proposal.request_id, control, fields),
+                count_injection_tags=lambda: self._injection_tags.get(proposal.request_id, 0),
+            )
+            try:
+                replacement = hook.check(context)
+            except Exception:
+                return ToolResult(summary=WITHHELD_SUMMARY, data=None), [*applied, hook.rule_id]
+            if replacement is not None:
+                result = replacement
+                applied.append(hook.rule_id)
+        return result, applied
+
+    def _emit(self, request_id: str, control: str, fields: dict[str, Any]) -> None:
+        """Write a control record for a request. A hook uses this to report, never to decide."""
+        with self._writer.lock:
+            self._writer.append(
+                {"type": "control", "control": control, "request_id": request_id, **fields}
+            )
+            if control == INJECTION_CONTROL:
+                self._injection_tags[request_id] = self._injection_tags.get(request_id, 0) + 1
 
     def _deny(self, call_id: str, decision: Decision) -> CallResult:
         self._record(
@@ -294,12 +360,15 @@ class Dispatcher:
                 duration_ms=self._elapsed_ms(started),
             )
             return CallResult(call_id, State.FAILED, error_class="tool_error")
+        result, applied = self._after_tool(proposal, spec, result)
         self._record(
             call_id,
             State.COMPLETED,
             fsync=durable,
             result_summary=result.summary,
             duration_ms=self._elapsed_ms(started),
+            hook=AFTER_TOOL if applied else None,
+            rule_ids=applied or None,
         )
         return CallResult(call_id, State.COMPLETED, value=result.data)
 
@@ -319,6 +388,7 @@ class Dispatcher:
                 cost_estimated=True,
                 duration_ms=self._elapsed_ms(started),
             )
+            self._cost_usd += exc.cost_usd
             return CallResult(call_id, State.FAILED, error_class=exc.error_class)
         # Any other exception is a bug. It propagates, and the call ends `unknown`.
         self._record(
@@ -330,6 +400,7 @@ class Dispatcher:
             cost_estimated=False,
             duration_ms=self._elapsed_ms(started),
         )
+        self._cost_usd += reply.cost_usd
         return CallResult(call_id, State.COMPLETED, value=reply)
 
     def _proposed_fields(self, proposal: Proposal, spec: ToolSpec | None) -> dict[str, Any]:

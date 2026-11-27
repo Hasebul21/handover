@@ -1,7 +1,9 @@
 """Starting a run: allocate its ID, open its trace and write the arming record."""
 
 import re
+import time
 from collections import Counter
+from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -23,9 +25,16 @@ RUN_FILE = re.compile(r"^run-(\d{8})-(\d{4})\.jsonl$")
 class Runtime:
     """Owns the traces folder. Every run starts here."""
 
-    def __init__(self, traces_dir: Path, *, clock_today: str | None = None) -> None:
+    def __init__(
+        self,
+        traces_dir: Path,
+        *,
+        clock_today: str | None = None,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
         self.traces_dir = Path(traces_dir)
         self.clock_today = clock_today
+        self.clock = clock
         self.recovered: list[Recovered] = []
 
     def start_run(
@@ -63,7 +72,7 @@ class Runtime:
         )
         attempts = rules.data.budgets.model_attempts_per_call if rules is not None else 3
         dispatcher = Dispatcher(
-            writer, model=model, tools=tools, hooks=hooks, max_attempts=attempts
+            writer, model=model, tools=tools, hooks=hooks, max_attempts=attempts, clock=self.clock
         )
         return Run(run_id=run_id, trace_path=writer.path, dispatcher=dispatcher, lock=lock)
 

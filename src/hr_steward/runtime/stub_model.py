@@ -50,6 +50,11 @@ class ScriptedModel:
     def remaining(self) -> int:
         return len(self._script) - len(self.requests)
 
+    def max_cost_usd(self, request: ModelRequest) -> float:
+        """The cost of the next scripted step, so a test can script a call over the cap."""
+        index = len(self.requests)
+        return self._script[index].cost_usd if index < len(self._script) else 0.0
+
     async def complete(self, request: ModelRequest) -> ModelReply:
         index = len(self.requests)
         self.requests.append(request)

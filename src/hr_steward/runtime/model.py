@@ -69,3 +69,7 @@ class ModelClient(Protocol):
     impl: str  # "live" or "stub", written in the arming record
 
     async def complete(self, request: ModelRequest) -> ModelReply: ...
+
+    def max_cost_usd(self, request: ModelRequest) -> float:
+        """The most this call can cost: its maximum tokens times the provider's price."""
+        ...
