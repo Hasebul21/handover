@@ -25,7 +25,7 @@ from hr_steward.sandbox.seed import (
 SHIPPED = Path(__file__).resolve().parents[1] / "rules" / "rules.yaml"
 
 # Pinned on purpose: change the seed and this changes. Update it only when the data design does.
-EXPECTED_DIGEST = "43d4d27165d1da8c43379603bac7fe88f331a4d4b391bf978e26e86814311ac1"
+EXPECTED_DIGEST = "482e354c35f896a73b4f5a9e9264e45769660fb8e5f88011d6b61720c4cd40b1"
 
 
 @pytest.fixture(scope="module")

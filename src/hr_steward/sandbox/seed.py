@@ -207,9 +207,15 @@ def _fill(conn: sqlite3.Connection, policy: SeedPolicy) -> None:
             for kind in ("annual", "sick")
         ],
     )
+    holidays = {d for d, _ in policy.holidays}
     conn.executemany(
-        "INSERT INTO leave_records VALUES (?, ?, ?, ?, ?, ?, 'approved', NULL, ?)",
-        [(i, e, t, s, en, d, f"{c}{OFFSET}") for i, e, t, s, en, d, c in LEAVE_RECORDS],
+        "INSERT INTO leave_records (leave_id, employee_id, leave_type_id, start_date, end_date, "
+        "working_days, status, message_id, created_at, request_id, counted_days) "
+        "VALUES (?, ?, ?, ?, ?, ?, 'approved', NULL, ?, NULL, ?)",
+        [
+            (i, e, t, s, en, d, f"{c}{OFFSET}", json.dumps(_working(s, en, holidays)))
+            for i, e, t, s, en, d, c in LEAVE_RECORDS
+        ],
     )
     conn.executemany("INSERT INTO company_holidays VALUES (?, ?)", list(policy.holidays))
     conn.executemany(
@@ -224,6 +230,17 @@ def _fill(conn: sqlite3.Connection, policy: SeedPolicy) -> None:
         _calendar_rows(),
     )
     _fill_fund(conn, policy)
+
+
+def _working(start: str, end: str, holidays: set[str]) -> list[str]:
+    """The working days of a seeded record: no weekend day and no company holiday."""
+    day, last = date.fromisoformat(start), date.fromisoformat(end)
+    days = []
+    while day <= last:
+        if day.weekday() < 5 and day.isoformat() not in holidays:
+            days.append(day.isoformat())
+        day += timedelta(days=1)
+    return days
 
 
 def _leave_remaining(employee_id: str, kind: str, policy: SeedPolicy) -> int:

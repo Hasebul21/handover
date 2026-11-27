@@ -99,7 +99,11 @@ CREATE TABLE leave_records (
     working_days INTEGER NOT NULL,
     status TEXT NOT NULL CHECK (status IN ('approved', 'pending', 'rejected')),
     message_id TEXT,
-    created_at TEXT NOT NULL
+    created_at TEXT NOT NULL,
+    -- The agent request that wrote the record (null for a seeded record), and the working
+    -- days counted, as a JSON list of ISO dates, for the portal's Leave page.
+    request_id TEXT,
+    counted_days TEXT NOT NULL
 );
 CREATE UNIQUE INDEX leave_records_message ON leave_records (message_id)
     WHERE message_id IS NOT NULL;

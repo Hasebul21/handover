@@ -59,11 +59,13 @@ class FieldsBody(StrictBody):
 
 class ApproveBody(StrictBody):
     message_id: str = Field(min_length=1, max_length=64)
+    request_id: str | None = Field(default=None, pattern=r"^req-\d{8}-\d{4}$")
     employee_id: str
     leave_type: str
     start_date: str
     end_date: str
     working_days: int
+    counted_days: list[str] = Field(max_length=366)
 
 
 class BookBody(StrictBody):
@@ -143,6 +145,28 @@ def _instant(value: str, name: str) -> str:
     if moment.tzinfo is None:
         raise ServiceError(422, "bad_time", field=name)
     return moment.astimezone(DHAKA).isoformat(timespec="seconds")
+
+
+LEAVE_COLUMNS = (
+    "leave_id, employee_id, leave_type_id AS leave_type, start_date, end_date, working_days, "
+    "status, message_id, request_id, counted_days"
+)
+
+
+def _leave_row(row: sqlite3.Row) -> dict[str, Any]:
+    record = dict(row)
+    record["counted_days"] = json.loads(record["counted_days"])
+    return record
+
+
+def _working_days(first: str, last: str, holidays: set[str]) -> list[str]:
+    day, end = date.fromisoformat(first), date.fromisoformat(last)
+    days = []
+    while day <= end:
+        if day.weekday() < 5 and day.isoformat() not in holidays:
+            days.append(day.isoformat())
+        day += timedelta(days=1)
+    return days
 
 
 def _transaction(conn: sqlite3.Connection, work: Callable[[], Any]) -> Any:
@@ -457,8 +481,7 @@ def create_app(
     ) -> dict[str, Any]:
         first, last = _range(start, end)
         query = (
-            "SELECT leave_id, employee_id, leave_type_id AS leave_type, start_date, end_date, "
-            "working_days, status, message_id FROM leave_records WHERE employee_id = ? "
+            f"SELECT {LEAVE_COLUMNS} FROM leave_records WHERE employee_id = ? "
             "AND end_date >= COALESCE(?, '0000-00-00') AND start_date <= COALESCE(?, '9999-99-99')"
         )
         args: list[Any] = [employee_id, first, last]
@@ -466,7 +489,17 @@ def create_app(
             query += " AND status = ?"
             args.append(status)
         rows = conn.execute(query + " ORDER BY start_date, leave_id", args)
-        return {"records": [dict(r) for r in rows]}
+        return {"records": [_leave_row(r) for r in rows]}
+
+    @app.get("/v1/leave/record", dependencies=[Depends(gate("leave"))])
+    def leave_record(message_id: Annotated[str, Query(max_length=64)], conn: Db) -> Any:
+        """The record a message wrote, whoever it belongs to: the read-back after a write."""
+        row = conn.execute(
+            f"SELECT {LEAVE_COLUMNS} FROM leave_records WHERE message_id = ?", (message_id,)
+        ).fetchone()
+        if row is None:
+            raise ServiceError(404, "not_found")
+        return _leave_row(row)
 
     @app.get("/v1/leave/balance/{employee_id}", dependencies=[Depends(gate("leave"))])
     def leave_balance(
@@ -513,6 +546,11 @@ def create_app(
         if first[:4] != last[:4]:
             raise ServiceError(422, "crosses_year")
         year = int(first[:4])
+        # The HR system checks the agent's count against its own calendar before any write.
+        holidays = {r[0] for r in conn.execute("SELECT holiday_date FROM company_holidays")}
+        expected = _working_days(first, last, holidays)
+        if body.counted_days != expected or body.working_days != len(expected):
+            raise ServiceError(422, "count_mismatch")
 
         def work() -> dict[str, Any]:
             employee_row(conn, body.employee_id)
@@ -558,7 +596,9 @@ def create_app(
             ).fetchone()[0]
             leave_id = f"LR{number:03d}"
             conn.execute(
-                "INSERT INTO leave_records VALUES (?, ?, ?, ?, ?, ?, 'approved', ?, ?)",
+                "INSERT INTO leave_records (leave_id, employee_id, leave_type_id, start_date, "
+                "end_date, working_days, status, message_id, created_at, request_id, "
+                "counted_days) VALUES (?, ?, ?, ?, ?, ?, 'approved', ?, ?, ?, ?)",
                 (
                     leave_id,
                     body.employee_id,
@@ -568,6 +608,8 @@ def create_app(
                     body.working_days,
                     body.message_id,
                     stamp(),
+                    body.request_id,
+                    json.dumps(expected),
                 ),
             )
             return {"leave_id": leave_id, "remaining_days": remaining}

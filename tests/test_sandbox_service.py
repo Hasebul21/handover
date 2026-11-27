@@ -17,7 +17,7 @@ from hr_steward.sandbox.seed import seed_database, table_digest
 from hr_steward.sandbox.service import create_app
 from hr_steward.sandbox.settings import GROUPS, SandboxSettings
 
-SEED_DIGEST = "43d4d27165d1da8c43379603bac7fe88f331a4d4b391bf978e26e86814311ac1"
+SEED_DIGEST = "482e354c35f896a73b4f5a9e9264e45769660fb8e5f88011d6b61720c4cd40b1"
 MOMENT = datetime(2026, 12, 1, 4, 30, 0, tzinfo=UTC)  # 10:30 in Dhaka
 
 
@@ -572,6 +572,14 @@ def test_leave_records_for_one_employee(box):
             "working_days": 5,
             "status": "approved",
             "message_id": None,
+            "request_id": None,
+            "counted_days": [
+                "2026-12-14",
+                "2026-12-15",
+                "2026-12-16",
+                "2026-12-17",
+                "2026-12-18",
+            ],
         }
     ]
 
@@ -594,18 +602,109 @@ def test_leave_records_can_be_limited_to_a_status(box):
     )
 
 
-def approve(box, employee_id, message_id, start, end, days, leave_type="annual"):
+HOLIDAYS = {"2026-11-16", "2026-12-25", "2027-01-01"}
+
+
+def calendar_days(start, end):
+    """The working days of a range, as the agent's code lists them."""
+    from datetime import date, timedelta
+
+    try:
+        day, last = date.fromisoformat(start), date.fromisoformat(end)
+    except ValueError:
+        return []
+    days = []
+    while day <= last:
+        if day.weekday() < 5 and day.isoformat() not in HOLIDAYS:
+            days.append(day.isoformat())
+        day += timedelta(days=1)
+    return days
+
+
+def approve(
+    box,
+    employee_id,
+    message_id,
+    start,
+    end,
+    days,
+    leave_type="annual",
+    *,
+    request_id="req-20261201-0001",
+    counted=None,
+):
     return box.post(
         "/v1/leave/approve",
         {
             "message_id": message_id,
+            "request_id": request_id,
             "employee_id": employee_id,
             "leave_type": leave_type,
             "start_date": start,
             "end_date": end,
             "working_days": days,
+            "counted_days": calendar_days(start, end) if counted is None else counted,
         },
     )
+
+
+def test_an_approved_record_carries_its_request_status_and_counted_days(box):
+    approve(box, "E006", "msg-0320", "2026-12-23", "2026-12-30", 5, request_id="req-20261201-0007")
+
+    record = box.get("/v1/leave/records", employee_id="E006").json()["records"][0]
+
+    assert record["status"] == "approved"
+    assert record["request_id"] == "req-20261201-0007"
+    assert record["working_days"] == 5
+    assert record["counted_days"] == [
+        "2026-12-23",
+        "2026-12-24",
+        "2026-12-28",
+        "2026-12-29",
+        "2026-12-30",
+    ]
+
+
+def test_a_record_can_be_read_back_by_its_message_id(box):
+    approve(box, "E013", "msg-0321", "2026-12-14", "2026-12-14", 1)
+
+    found = box.get("/v1/leave/record", message_id="msg-0321")
+    missing = box.get("/v1/leave/record", message_id="msg-0399")
+
+    assert found.status_code == 200
+    assert found.json()["employee_id"] == "E013"
+    assert found.json()["counted_days"] == ["2026-12-14"]
+    assert missing.status_code == 404 and missing.json()["error"] == "not_found"
+
+
+@pytest.mark.parametrize(
+    ("days", "counted"),
+    [
+        (5, ["2026-12-23", "2026-12-24", "2026-12-25", "2026-12-28", "2026-12-29"]),  # a holiday
+        (4, ["2026-12-23", "2026-12-24", "2026-12-28", "2026-12-29"]),  # one day left out
+        (6, None),  # the count disagrees with the list
+    ],
+)
+def test_counted_days_that_disagree_with_the_calendar_are_refused(box, days, counted):
+    digest = box.digest()
+
+    response = approve(box, "E006", "msg-0322", "2026-12-23", "2026-12-30", days, counted=counted)
+
+    assert response.status_code == 422 and response.json()["error"] == "count_mismatch"
+    assert box.digest() == digest
+
+
+def test_seeded_records_carry_their_counted_days_and_no_request(box):
+    record = box.get("/v1/leave/records", employee_id="E017").json()["records"][0]
+
+    assert record["request_id"] is None
+    assert record["counted_days"] == [
+        "2026-12-14",
+        "2026-12-15",
+        "2026-12-16",
+        "2026-12-17",
+        "2026-12-18",
+    ]
 
 
 def test_an_approval_deducts_the_balance_and_adds_the_record_together(box):
