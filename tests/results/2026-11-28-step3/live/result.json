@@ -1,0 +1,20 @@
+{
+  "check": "one live structured reply through the router",
+  "date": "2026-11-28",
+  "run_id": "run-20261128-0001",
+  "trace": "live/run-20261128-0001.jsonl",
+  "endpoint": "OpenRouter, OpenAI-compatible chat completions",
+  "model": "anthropic/claude-haiku-5.5",
+  "provider_preference": {"data_collection": "deny", "require_parameters": true},
+  "input": "a synthetic one-line chat request for a monthly leave report",
+  "prompt_id": "P-ROUTE",
+  "outcome": "routed",
+  "route": "leave_report",
+  "confidence": 0.96,
+  "attempts": 1,
+  "tokens": {"in": 2018, "out": 57},
+  "cost_usd": 0.00023,
+  "cost_source": "usage.cost reported by OpenRouter",
+  "key_in_trace": false,
+  "note": "One live call only. The extraction prompts have not been run live yet."
+}

@@ -20,7 +20,7 @@ from support.builders import make_run
 from support.fakes import FakeTool
 from support.traces import call_records, controls, records
 
-CONTROL_TEST = "T-7"
+CONTROL_TEST = "model-failure-table"
 SHIPPED = Path(__file__).resolve().parents[1] / "rules" / "rules.yaml"
 SCHEMA = {
     "type": "object",
