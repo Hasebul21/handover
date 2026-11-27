@@ -484,6 +484,10 @@ class Dispatcher:
         if proposal.kind == "tool":
             fields["effect"] = spec.effect.value if spec is not None else None
             fields["args_redacted"] = redact(proposal.args)
+            if proposal.retry_of is not None:
+                # A bounded retry of a read: the trace shows which attempt this is.
+                fields["attempt"] = proposal.attempt
+                fields["backoff_ms"] = proposal.backoff_ms
         else:
             assert proposal.request is not None
             body = proposal.request.canonical_bytes()

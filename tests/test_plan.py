@@ -232,3 +232,84 @@ def test_the_queue_limit_must_be_at_least_one(runtime):
 
 def test_the_queue_limit_comes_from_actions_per_decision():
     assert load_rules(SHIPPED).data.budgets.actions_per_decision == 5
+
+
+# --- Step 4: a check ends a plan by rule, and a failed read is retried a bounded number of times
+
+
+class FlakyRead:
+    """Fails with a typed tool error a set number of times, then answers."""
+
+    def __init__(self, failures: int, error_class: str = "provider_5xx") -> None:
+        self.failures = failures
+        self.error_class = error_class
+        self.calls = 0
+
+    async def __call__(self, args):
+        from hr_steward.runtime.tools import ToolError, ToolResult
+
+        self.calls += 1
+        if self.calls <= self.failures:
+            raise ToolError(self.error_class, "the sandbox answered 503", http_status=503)
+        return ToolResult("ok", {"remaining_cents": 100})
+
+
+async def _no_sleep(_seconds):
+    return None
+
+
+def test_a_check_ends_the_plan_by_rule_and_later_steps_never_run(runtime):
+    run, fakes = start(runtime)
+
+    def check(number, result):
+        return "insufficient_balance" if number == 2 else None
+
+    result = asyncio.run(run_plan(run.dispatcher, fund_plan(), queue_limit=5, check=check))
+    run.finish()
+
+    assert result.ended_after == 2 and result.end_reason == "insufficient_balance"
+    assert not result.completed and result.stopped_at is None
+    assert fakes["append_fund_ledger"].calls == []
+    end = controls(records(run.trace_path), "plan_end")[0]
+    assert end["ended_by"] == "rule" and end["end_reason"] == "insufficient_balance"
+    assert end["steps_done"] == 2
+
+
+def test_a_failed_read_is_retried_up_to_its_limit_with_retry_of(runtime):
+    flaky = FlakyRead(failures=1)
+    run, fakes = start(runtime, get_fund_balance=flaky)
+    plan = Plan(
+        RID,
+        "fund_request",
+        "fund",
+        (PlanStep("get_fund_balance", {"employee_id": "E011"}, "Read.", attempts=2),),
+    )
+
+    result = asyncio.run(run_plan(run.dispatcher, plan, queue_limit=5, sleep=_no_sleep))
+    run.finish()
+
+    assert result.completed and flaky.calls == 2
+    proposed = [r for r in records(run.trace_path) if r.get("state") == "proposed"]
+    assert proposed[1]["retry_of"] == proposed[0]["call_id"]
+    assert proposed[1]["attempt"] == 2
+
+
+def test_a_read_that_keeps_failing_stops_the_plan_after_its_limit(runtime):
+    flaky = FlakyRead(failures=5, error_class="timeout")
+    run, fakes = start(runtime, get_fund_balance=flaky)
+    plan = Plan(
+        RID,
+        "fund_request",
+        "fund",
+        (
+            PlanStep("get_fund_balance", {"employee_id": "E011"}, "Read.", attempts=2),
+            PlanStep("append_fund_ledger", {"employee_id": "E011"}, "Write."),
+        ),
+    )
+
+    result = asyncio.run(run_plan(run.dispatcher, plan, queue_limit=5, sleep=_no_sleep))
+    run.finish()
+
+    assert result.stopped_at == 1 and flaky.calls == 2
+    assert result.last[1].error_class == "timeout"
+    assert fakes["append_fund_ledger"].calls == []

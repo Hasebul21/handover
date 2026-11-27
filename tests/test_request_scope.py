@@ -75,3 +75,28 @@ def test_a_message_to_an_address_code_did_not_choose_is_denied(runtime):
     assert ok.ok
     assert other.policy_rule == "EFFECT-02" and wrong_request.policy_rule == "EFFECT-02"
     assert len(tool.calls) == 1
+
+
+def test_a_case_call_for_another_request_or_an_unissued_id_is_denied(runtime):
+    scope = RequestScope()
+    scope.issue_case(REQUEST_ID, "CASE-20261201-0001", "E011")
+    run, tool = run_with(runtime, scope, "save_case")
+    case = {"case_id": "CASE-20261201-0001", "request_id": REQUEST_ID}
+
+    ok = asyncio.run(run.dispatch(tool_call("save_case", {"case": case, "request_id": REQUEST_ID})))
+    other_request = asyncio.run(
+        run.dispatch(tool_call("save_case", {"case": case, "request_id": "req-20261201-0009"}))
+    )
+    unissued = asyncio.run(
+        run.dispatch(
+            tool_call(
+                "save_case",
+                {"case": {**case, "case_id": "CASE-20261201-0002"}, "request_id": REQUEST_ID},
+            )
+        )
+    )
+    run.finish()
+
+    assert ok.ok
+    assert other_request.policy_rule == "ID-02" and unissued.policy_rule == "ID-02"
+    assert len(tool.calls) == 1

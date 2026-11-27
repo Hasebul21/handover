@@ -85,6 +85,11 @@ def recover_run(path: Path, run_id: str) -> Recovered | None:
                     "request_id": request_id,
                     "outcome": "failed",
                     "cause": "crash",
+                    "human_touchpoints": sum(
+                        1
+                        for r in records
+                        if r.get("control") == "approval" and r.get("request_id") == request_id
+                    ),
                 }
             )
         summary = summarize(

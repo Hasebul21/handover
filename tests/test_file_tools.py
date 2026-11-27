@@ -92,7 +92,8 @@ def test_an_address_outside_the_sandbox_is_never_written(tools, tmp_path):
 
 def test_the_outbox_key_is_made_by_code_and_a_different_notice_is_refused(tools, tmp_path):
     send(tools, key="squatted")
-    assert (tmp_path / "outbox" / f"{REF}-reply.json").exists()
+    names = [f.name for f in (tmp_path / "outbox").glob("*.json")]
+    assert len(names) == 1 and names[0].startswith(f"{REF}-reply-")
     with pytest.raises(ToolError):
         send(tools, template="TPL-05")  # same request and purpose, another notice
 

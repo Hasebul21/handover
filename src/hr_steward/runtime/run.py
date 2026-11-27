@@ -117,6 +117,19 @@ class Runtime:
 
 
 REQUEST_OUTCOMES = ("completed", "declined", "escalated", "needs_info", "failed", "cancelled")
+# Every `request_end` carries these. `human_touchpoints` counts the approvals and chat inputs
+# that the request needed after it arrived (T-18). The arrival itself is not one.
+REQUEST_END_FIELDS = (
+    "request_id",
+    "outcome",
+    "rule_ids",
+    "calls",
+    "cost_usd",
+    "duration_ms",
+    "reply_sent",
+    "human_touchpoints",
+)
+TOUCHPOINT_KINDS = ("approval", "chat_input")
 BREAKER_RULE = "BUDGET-06"
 
 
@@ -140,6 +153,7 @@ class Run:
         self._finished = False
         self._clock = clock
         self._open_requests: dict[str, float] = {}
+        self._touchpoints: dict[str, int] = {}
         self._model_unusable: str | None = None
 
     @property
@@ -169,6 +183,7 @@ class Run:
                 cost_usd=0.0,
                 duration_ms=0,
                 reply_sent=False,
+                human_touchpoints=0,
             )
             return False
         if request_id in self._open_requests:
@@ -176,6 +191,14 @@ class Run:
         self._open_requests[request_id] = self._clock()
         self.dispatcher.record_control("request_start", request_id=request_id, **fields)
         return True
+
+    def record_touchpoint(self, request_id: str, kind: str) -> None:
+        """Count a person's input that an open request needed: an approval or a chat reply."""
+        if kind not in TOUCHPOINT_KINDS:
+            raise ValueError(f"unknown touchpoint kind: {kind}")
+        if request_id not in self._open_requests:
+            raise ValueError(f"{request_id} is not open")
+        self._touchpoints[request_id] = self._touchpoints.get(request_id, 0) + 1
 
     def end_request(
         self,
@@ -208,6 +231,7 @@ class Run:
             cost_usd=round(cost, 6),
             duration_ms=max(0, round((self._clock() - began) * 1000)),
             reply_sent=reply_sent,
+            human_touchpoints=self._touchpoints.pop(request_id, 0),
             **fields,
         )
         if fatal and self._model_unusable is None:

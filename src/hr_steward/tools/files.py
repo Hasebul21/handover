@@ -20,7 +20,6 @@ from hr_steward.runtime.tools import ToolError, ToolRegistry, ToolResult
 
 FILE_TOOLS = ("send_message", "read_message", "save_case", "read_case")
 PURPOSES = ("reply", "impersonation", "escalation", "held_field")
-EMPLOYEE_ID = re.compile(r"E\d{3}")
 REQUEST_ID = re.compile(r"req-\d{8}-\d{4}")
 
 
@@ -57,17 +56,17 @@ class FileTools:
         if not isinstance(slots, dict) or not isinstance(template, str):
             raise ToolError("tool_error", "the call has no template or slots")
         purpose = args.get("purpose", "reply")
-        recipient = args.get("recipient_id")
+        address = args.get("address")
         if not isinstance(request_id, str) or not REQUEST_ID.fullmatch(request_id):
             raise ToolError("tool_error", "the call names no request")
         if purpose not in PURPOSES:
             raise ToolError("tool_error", "the purpose is not known")
-        if recipient is not None and not (
-            isinstance(recipient, str) and EMPLOYEE_ID.fullmatch(recipient)
-        ):
-            raise ToolError("tool_error", "the recipient ID is not valid")
-        # The key is made here from the request and purpose, so a call cannot choose it.
-        key = f"{request_id}-{purpose}" + (f"-{recipient}" if recipient else "")
+        if not isinstance(address, str):
+            raise ToolError("tool_error", "the message has no recipient")
+        # The key is made here from the request, the purpose and the recipient address, so a
+        # call cannot choose it. The scope hooks hold the request ID and the address.
+        to_hash = hashlib.sha256(address.lower().encode("utf-8")).hexdigest()[:12]
+        key = f"{request_id}-{purpose}-{to_hash}"
         rendered = render_or_fallback(template, dict(slots), self._rules, request_ref=request_id)
         try:
             path, written = self._outbox.write_once(

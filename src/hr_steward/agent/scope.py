@@ -79,10 +79,17 @@ class RequestScope:
         return None
 
     def _bound_case(self, ctx: CallContext) -> str | Any:
-        if ctx.name not in ("save_case", "read_case"):
+        if ctx.name == "save_case":
+            case = ctx.args.get("case")
+            case_id = case.get("case_id") if isinstance(case, dict) else None
+            if not isinstance(case, dict) or case.get("request_id") != ctx.request_id:
+                return "the case names another request"
+        elif ctx.name == "read_case":
+            case_id = ctx.args.get("case_id")
+        else:
             return SKIP
-        case = ctx.args.get("case")
-        case_id = case.get("case_id") if isinstance(case, dict) else ctx.args.get("case_id")
+        if ctx.args.get("request_id") != ctx.request_id:
+            return "the call names another request"
         issued, _ = self.case_owner(ctx.request_id, case_id)
         if not issued:
             return "the case ID was not issued to this request"
