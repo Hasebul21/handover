@@ -4,7 +4,7 @@ the request, and the commit-then-reply pattern.
 1. `read_fields`: one extraction. A failed model call saves a case for HR. A value the
    sender never wrote escalates (ROUTE-02), because it must not drive any action.
 2. `verify_sender`: ID-01 to ID-03 and the cross-user checks. An unverified sender gets the
-   generic reply, and the owner of a borrowed identity gets the impersonation notice.
+   generic reply, and the employee whose identity was borrowed gets the impersonation notice.
 3. `commit` and `stopped`: a plan of read, write, read back. A step that fails before the
    write ends `failed` with nothing written. A failure at or after the write is uncertain:
    it never claims success, a case goes to HR and the reply says the result is unconfirmed.
