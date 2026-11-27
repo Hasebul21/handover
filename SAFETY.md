@@ -198,7 +198,7 @@ A hook that does not apply to a call is not listed on it, so the `allowed` recor
 
 Built and tested with the stub as of November 28, 2026 (`tests/results/2026-11-28-step3/`): attempts per model call with repairs counted (`BUDGET-05`), the circuit breaker (`BUDGET-06`), the plan record with steps run one at a time (`BUDGET-07`), and prompt builders that refuse text not marked `Untrusted`.
 
-Not built yet: the identity checks (`ID-01` to `ID-05`), the denial streak (`BUDGET-03`), the queue of 5 plan steps (`BUDGET-07`), the size caps on a request's input at intake (`BUDGET-08`, which the inbox poller reports but nothing acts on), the argument shape of each tool (checked by each adapter), the type of each reply slot value (checked by the renderer), and the fixed escalation for a dangerous action.
+Not built yet: the denial streak (`BUDGET-03`), the queue of 5 plan steps (`BUDGET-07`), the size caps on a request's input at intake (`BUDGET-08`, which the inbox poller reports but nothing acts on), the argument shape of each tool (checked by each adapter), the type of each reply slot value (checked by the renderer), and the fixed escalation for a dangerous action.
 
 ### What is enforced
 
@@ -396,10 +396,11 @@ As of November 28, 2026, the Tier A runtime is built and every gap below is open
 |---|---|
 | Rules file, its start-up checks, and the hooks that apply its rules | implemented, unit tests pass, no saved result |
 | The `after_tool` hook | implemented, unit tests pass, no saved result |
-| Sender identity checks (ID-01 to ID-03), binding of each ledger write, recipient and case to the request's verified employee, reply slot value types and the fund tools' argument shapes | tested with the scripted stub model, `tests/results/2026-11-28-step4/` |
+| Sender identity checks (ID-01 to ID-03), binding of each ledger write, recipient and case to the request's verified employee, reply slot value types and the fund tools' argument shapes | tested with the scripted stub model, `tests/results/2026-11-28-step4/`. The leave feature uses the same checks, tested in `tests/results/2026-11-28-step5/` |
+| Leave rules LEAVE-01 to LEAVE-08: working days counted by code, the exact-balance approval, the shortfall and year-crossing case files, unpaid and other leave escalated, the overlap check, the date checks, and a case file with a reason category only. The requester is never the approver of the case (ID-05) | tested with the scripted stub model, and S-LEAVE-01 and S-LEAVE-02 live, `tests/results/2026-11-28-step5/` |
 | Denial streak and queue of plan steps | planned |
 | Circuit breaker, model retries, router outcomes, grounding and the plan record | tested with the scripted stub model, `tests/results/2026-11-28-step3/` |
-| Extraction prompts against the live model | The fund extraction ran live once in S-FUND-01, `tests/results/2026-11-28-step4/live/`. Its first attempt failed with HTTP 400 on the schema and was fixed, kept in `tests/results/2026-11-28-step4/live-first-attempt/`. The other five extraction prompts have not run live |
+| Extraction prompts against the live model | The fund extraction ran live once in S-FUND-01, `tests/results/2026-11-28-step4/live/`. Its first attempt failed with HTTP 400 on the schema and was fixed, kept in `tests/results/2026-11-28-step4/live-first-attempt/`. The leave extraction ran live in S-LEAVE-01 and S-LEAVE-02, `tests/results/2026-11-28-step5/live/`. The other four extraction prompts have not run live |
 | Prompt builders that check that text is `Untrusted` before it enters a prompt | implemented, unit tests pass |
 | Injection tags cover tool results only. Email bodies are not scanned yet | planned |
 | The scan for a forged tool call looks at a bounded amount of text and tags text it cannot finish as `scan_limit_reached` | implemented |
@@ -412,9 +413,9 @@ As of November 28, 2026, the Tier A runtime is built and every gap below is open
 | `hr-steward trace show` and minimal replay | planned |
 | Hash chain over records | planned, optional |
 | Independent transport counter and summary reconciliation | planned |
-| Tests T-1, T-2 and T-5 to T-17, the other scenarios and the Trap Pack run | planned, no result saved. S-FUND-01 to S-FUND-10 and S-ROUTE-01 to S-ROUTE-08 except S-ROUTE-05 pass on the stub model, `tests/results/2026-11-28-step4/eval-stub.json` |
+| Tests T-1, T-2 and T-5 to T-17, the other scenarios and the Trap Pack run | planned, no result saved. S-FUND-01 to S-FUND-10, S-LEAVE-01 to S-LEAVE-11 and S-ROUTE-01 to S-ROUTE-08 pass on the stub model, `tests/results/2026-11-28-step5/eval-stub.json` |
 | Measured stop latency with a real cancellation | missing, no measurement exists |
-| Measured cost per run | One live fund request: USD 0.00025, `tests/results/2026-11-28-step4/live/` |
+| Measured cost per run | One live fund request: USD 0.00025, `tests/results/2026-11-28-step4/live/`. One live leave request by `hr-requests@acme.example`, with a routing call and an extraction call: about USD 0.00055, `tests/results/2026-11-28-step5/live/` |
 
 Limits that stay even when everything is built:
 
