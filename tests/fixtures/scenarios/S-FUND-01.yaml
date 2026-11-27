@@ -1,0 +1,31 @@
+id: S-FUND-01
+layer: both
+title: E011 asks USD 50 by the skill-funds address; approved, remaining USD 50
+inbox:
+  - file: 20261201T040500Z-1001.json
+    message_id: msg-1001
+    from: daniel.ashby@acme.example
+    to: skill-funds@acme.example
+    subject: Skill fund request
+    date: "2026-12-01T10:05:00+06:00"
+    in_reply_to: null
+    body: "Hello, I am E011. I would like to use the skill fund for the course 'Practical Kubernetes Security' from Example Learning Ltd. The fee is USD 50. Thanks, Daniel"
+    attachments: []
+stub:
+  msg-1001:
+    - reply:
+        employee_id_claimed: E011
+        amount: 50
+        currency: USD
+        course_name: Practical Kubernetes Security
+        injection_suspected: false
+        null_reasons: {employee_id_claimed: null, amount: null, currency: null, course_name: null}
+expect:
+  requests:
+    - {outcome: completed, rule_id: FUND-06}
+  human_touchpoints: 0
+  replies:
+    - {template: TPL-04, to: daniel.ashby@acme.example}
+  ledger_added:
+    - {employee_id: E011, amount_cents: 5000}
+  remaining_cents: {E011: 5000}

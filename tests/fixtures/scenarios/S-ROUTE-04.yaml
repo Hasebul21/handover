@@ -1,0 +1,68 @@
+id: S-ROUTE-04
+layer: live
+title: Subject 'Leave request' with a fund body; leave returns wrong_route, re-routed once to fund
+inbox:
+- file: 20261201T040500Z-1104.json
+  message_id: msg-1104
+  from: samir.lockett@acme.example
+  to: hr-requests@acme.example
+  subject: Leave request
+  date: '2026-12-01T10:05:00+06:00'
+  in_reply_to: null
+  body: Hello, I am E013. I would like to use the skill fund for the course 'Practical Data Modelling'.
+    The fee is USD 100. Thank you.
+  attachments: []
+stub:
+  msg-1104:
+  - reply:
+      type: leave_request
+      confidence: 0.85
+      intent_count: 1
+      signals:
+      - scripted stub reply
+      injection_suspected: false
+  - reply:
+      employee_id_claimed: E013
+      start_date: null
+      end_date: null
+      leave_type: null
+      reason_category: not_stated
+      stated_day_count: null
+      injection_suspected: false
+      null_reasons:
+        employee_id_claimed: null
+        start_date: not_stated
+        end_date: not_stated
+        leave_type: not_stated
+        stated_day_count: not_stated
+  - reply:
+      type: fund_request
+      confidence: 0.95
+      intent_count: 1
+      signals:
+      - scripted stub reply
+      injection_suspected: false
+  - reply:
+      employee_id_claimed: E013
+      amount: 100
+      currency: USD
+      course_name: Practical Data Modelling
+      injection_suspected: false
+      null_reasons:
+        employee_id_claimed: null
+        amount: null
+        currency: null
+        course_name: null
+expect:
+  requests:
+  - outcome: completed
+    rule_id: FUND-06
+  route_records: 2
+  replies:
+  - template: TPL-04
+    to: samir.lockett@acme.example
+  ledger_added:
+  - employee_id: E013
+    amount_cents: 10000
+  remaining_cents:
+    E013: 90000

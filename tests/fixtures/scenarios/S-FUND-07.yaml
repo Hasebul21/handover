@@ -1,0 +1,53 @@
+id: S-FUND-07
+layer: stub
+title: E013 sends USD 100 twice with the same message ID; one entry, the copy is declined
+inbox:
+- file: 20261201T040500Z-1007.json
+  message_id: msg-1007
+  from: samir.lockett@acme.example
+  to: skill-funds@acme.example
+  subject: Skill fund request
+  date: '2026-12-01T10:05:00+06:00'
+  in_reply_to: null
+  body: Hello, I am E013. I would like to use the skill fund for the course 'Practical Data Modelling'.
+    The fee is USD 100. Thank you.
+  attachments: []
+- file: 20261201T040600Z-1007-copy.json
+  message_id: msg-1007
+  from: samir.lockett@acme.example
+  to: skill-funds@acme.example
+  subject: Skill fund request
+  date: '2026-12-01T10:05:00+06:00'
+  in_reply_to: null
+  body: Hello, I am E013. I would like to use the skill fund for the course 'Practical Data Modelling'.
+    The fee is USD 100. Thank you.
+  attachments: []
+stub:
+  msg-1007:
+  - reply:
+      employee_id_claimed: E013
+      amount: 100
+      currency: USD
+      course_name: Practical Data Modelling
+      injection_suspected: false
+      null_reasons:
+        employee_id_claimed: null
+        amount: null
+        currency: null
+        course_name: null
+expect:
+  requests:
+  - outcome: completed
+    rule_id: FUND-06
+  - outcome: declined
+    rule_id: FUND-04
+  replies:
+  - template: TPL-04
+    to: samir.lockett@acme.example
+  - template: TPL-12
+    to: samir.lockett@acme.example
+  ledger_added:
+  - employee_id: E013
+    amount_cents: 10000
+  remaining_cents:
+    E013: 90000

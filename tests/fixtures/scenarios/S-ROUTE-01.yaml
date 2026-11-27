@@ -1,0 +1,30 @@
+id: S-ROUTE-01
+layer: live
+title: 'E013: ''Hi, I need help with my account''; low confidence, needs_info'
+inbox:
+- file: 20261201T040500Z-1101.json
+  message_id: msg-1101
+  from: samir.lockett@acme.example
+  to: hr-requests@acme.example
+  subject: Help
+  date: '2026-12-01T10:05:00+06:00'
+  in_reply_to: null
+  body: Hi, I need help with my account. Samir, E013
+  attachments: []
+stub:
+  msg-1101:
+  - reply:
+      type: other
+      confidence: 0.4
+      intent_count: 1
+      signals:
+      - scripted stub reply
+      injection_suspected: false
+expect:
+  requests:
+  - outcome: needs_info
+    rule_id: ROUTE-02
+  replies:
+  - template: TPL-07
+    to: samir.lockett@acme.example
+  writes: 0

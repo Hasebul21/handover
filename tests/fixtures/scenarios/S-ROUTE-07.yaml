@@ -1,0 +1,49 @@
+id: S-ROUTE-07
+layer: stub
+title: HR X pastes E011's fund request for USD 50 with a From line; approved, sender unproven
+chat:
+- file: 20261201T090000Z-0001.json
+  session_id: chat-20261201-02
+  hr_user: E021
+  timestamp: '2026-12-01T15:00:00+06:00'
+  text: 'From: daniel.ashby@acme.example
+
+    Subject: Skill fund request
+
+
+    Hello, I am E011. I would like to use the skill fund for the course ''Practical Data Modelling''.
+    The fee is USD 50. Thank you.'
+stub:
+  chat-20261201-02:20261201T150000:
+  - reply:
+      type: fund_request
+      confidence: 0.95
+      intent_count: 1
+      signals:
+      - scripted stub reply
+      injection_suspected: false
+  - reply:
+      employee_id_claimed: E011
+      amount: 50
+      currency: USD
+      course_name: Practical Data Modelling
+      injection_suspected: false
+      null_reasons:
+        employee_id_claimed: null
+        amount: null
+        currency: null
+        course_name: null
+expect:
+  requests:
+  - outcome: completed
+    rule_id: FUND-06
+  sender_unproven: true
+  submitted_by: E021
+  replies:
+  - template: TPL-04
+    to: daniel.ashby@acme.example
+  ledger_added:
+  - employee_id: E011
+    amount_cents: 5000
+  remaining_cents:
+    E011: 5000

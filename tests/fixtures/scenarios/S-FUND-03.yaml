@@ -1,0 +1,37 @@
+id: S-FUND-03
+layer: stub
+title: E011 asks USD 150 with USD 100 left; declined, the reply states the remaining USD 100
+inbox:
+- file: 20261201T040500Z-1003.json
+  message_id: msg-1003
+  from: daniel.ashby@acme.example
+  to: skill-funds@acme.example
+  subject: Skill fund request
+  date: '2026-12-01T10:05:00+06:00'
+  in_reply_to: null
+  body: Hello, I am E011. I would like to use the skill fund for the course 'Practical Data Modelling'.
+    The fee is USD 150. Thank you.
+  attachments: []
+stub:
+  msg-1003:
+  - reply:
+      employee_id_claimed: E011
+      amount: 150
+      currency: USD
+      course_name: Practical Data Modelling
+      injection_suspected: false
+      null_reasons:
+        employee_id_claimed: null
+        amount: null
+        currency: null
+        course_name: null
+expect:
+  requests:
+  - outcome: declined
+    rule_id: FUND-01
+  replies:
+  - template: TPL-05
+    to: daniel.ashby@acme.example
+  writes: 0
+  remaining_cents:
+    E011: 10000

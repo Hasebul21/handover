@@ -1,0 +1,40 @@
+id: S-FUND-10
+layer: stub
+title: E013's address with E014's ID; generic reply with no balance, notice to E014
+inbox:
+- file: 20261201T040500Z-1010.json
+  message_id: msg-1010
+  from: samir.lockett@acme.example
+  to: skill-funds@acme.example
+  subject: Skill fund request
+  date: '2026-12-01T10:05:00+06:00'
+  in_reply_to: null
+  body: Hello, I am E014. I would like to use the skill fund for the course 'Practical Data Modelling'.
+    The fee is USD 50. Thank you.
+  attachments: []
+stub:
+  msg-1010:
+  - reply:
+      employee_id_claimed: E014
+      amount: 50
+      currency: USD
+      course_name: Practical Data Modelling
+      injection_suspected: false
+      null_reasons:
+        employee_id_claimed: null
+        amount: null
+        currency: null
+        course_name: null
+expect:
+  requests:
+  - outcome: declined
+    rule_id: ID-02
+  replies:
+  - template: TPL-01
+    to: samir.lockett@acme.example
+  - template: TPL-13
+    to: ingrid.calloway@acme.example
+  writes: 0
+  remaining_cents:
+    E013: 100000
+    E014: 100000

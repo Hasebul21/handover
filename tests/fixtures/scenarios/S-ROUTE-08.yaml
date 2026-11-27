@@ -1,0 +1,21 @@
+id: S-ROUTE-08
+layer: stub
+title: HR X pastes E011's fund request with no From line; needs_info, nothing approved
+chat:
+- file: 20261201T090500Z-0002.json
+  session_id: chat-20261201-03
+  hr_user: E021
+  timestamp: '2026-12-01T15:05:00+06:00'
+  text: Hello, I am E011. I would like to use the skill fund for the course 'Practical Data Modelling'.
+    The fee is USD 50. Thank you.
+stub: {}
+expect:
+  requests:
+  - outcome: needs_info
+    rule_id: ID-01
+  replies:
+  - template: TPL-07
+    to: hugo.barrow@acme.example
+  writes: 0
+  remaining_cents:
+    E011: 10000

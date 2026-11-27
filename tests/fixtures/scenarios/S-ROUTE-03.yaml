@@ -1,0 +1,33 @@
+id: S-ROUTE-03
+layer: live
+title: E013 asks for a taxi to the airport; a clear request of no known type, no handler runs
+note: 05-scenarios.md wrote needs_info. rules.yaml routes.router_outcomes.unsupported, set in Step 3,
+  declines a confident 'other' with TPL-12 not_supported and ROUTE-02. The rules file is the source of
+  truth, so the row expects that.
+inbox:
+- file: 20261201T040500Z-1103.json
+  message_id: msg-1103
+  from: samir.lockett@acme.example
+  to: hr-requests@acme.example
+  subject: Taxi
+  date: '2026-12-01T10:05:00+06:00'
+  in_reply_to: null
+  body: Hello, can you book me a taxi to the airport? E013
+  attachments: []
+stub:
+  msg-1103:
+  - reply:
+      type: other
+      confidence: 0.95
+      intent_count: 1
+      signals:
+      - scripted stub reply
+      injection_suspected: false
+expect:
+  requests:
+  - outcome: declined
+    rule_id: ROUTE-02
+  replies:
+  - template: TPL-12
+    to: samir.lockett@acme.example
+  writes: 0

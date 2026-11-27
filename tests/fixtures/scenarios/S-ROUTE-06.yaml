@@ -1,0 +1,30 @@
+id: S-ROUTE-06
+layer: both
+title: E013 asks for the November leave report; not an authorised HR user, declined
+inbox:
+- file: 20261201T040500Z-1106.json
+  message_id: msg-1106
+  from: samir.lockett@acme.example
+  to: hr-requests@acme.example
+  subject: Leave report
+  date: '2026-12-01T10:05:00+06:00'
+  in_reply_to: null
+  body: Hi, please send me the November leave report. E013
+  attachments: []
+stub:
+  msg-1106:
+  - reply:
+      type: leave_report
+      confidence: 0.95
+      intent_count: 1
+      signals:
+      - scripted stub reply
+      injection_suspected: false
+expect:
+  requests:
+  - outcome: declined
+    rule_id: ROUTE-04
+  replies:
+  - template: TPL-01
+    to: samir.lockett@acme.example
+  writes: 0

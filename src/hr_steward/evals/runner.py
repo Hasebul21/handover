@@ -1,0 +1,234 @@
+"""The eval runner: one row per scenario, run through the real loop in a fresh workspace.
+
+A row gives the input (mail or chat files), the scripted model replies, and what must
+come out: each request's outcome and deciding rule ID, the notices in the outbox, the
+ledger rows added and the balances after. "writes: 0" means nothing in the sandbox may
+change. Every row also runs the trace invariants: each request has `human_touchpoints`,
+each completed write is read back, and a request that did not complete started no
+ledger write.
+
+A row marked `deferred` names the step that builds what it needs. It is reported as
+deferred and never counted as passed.
+"""
+
+import asyncio
+import json
+import sqlite3
+import tempfile
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from hr_steward.agent.loop import LoopConfig, run_loop
+from hr_steward.agent.stub_book import KeyedScriptedModel, parse_script
+from hr_steward.policy.rules import load_rules
+from hr_steward.runtime.trace import read_trace
+from hr_steward.sandbox.seed import SeedPolicy, seed_database
+from hr_steward.sandbox.settings import GROUPS, SandboxSettings
+from hr_steward.state import AgentState
+
+SEEDED_LEDGER_ROWS = 5  # FL001 to FL005
+WRITE_TOOLS = (
+    "append_fund_ledger",
+    "record_leave_approval",
+    "update_employee_fields",
+    "book_event",
+    "generate_report",
+)
+
+
+@dataclass
+class RowResult:
+    row_id: str
+    status: str  # pass, fail, deferred or skipped
+    problems: list[str] = field(default_factory=list)
+    run_ids: list[str] = field(default_factory=list)
+    cost_usd: float = 0.0
+    note: str | None = None
+
+
+def load_rows(folder: Path) -> list[dict[str, Any]]:
+    rows = []
+    for path in sorted(folder.glob("S-*.yaml")):
+        row = yaml.safe_load(path.read_text(encoding="utf-8"))
+        if not isinstance(row, dict) or row.get("id") != path.stem:
+            raise ValueError(f"{path.name}: the row id must match the file name")
+        rows.append(row)
+    return rows
+
+
+def _settings(setup: dict[str, Any]) -> SandboxSettings:
+    groups = {g: {"latency_ms": 0} for g in GROUPS}
+    for group, fault in (setup.get("faults") or {}).items():
+        groups[group] = {"latency_ms": 0, "fault": fault}
+    return SandboxSettings().with_changes(
+        groups=groups, timeout_ms=int(setup.get("timeout_ms", 2000))
+    )
+
+
+def run_row(
+    row: dict[str, Any], repo: Path, *, model: str = "stub", keep: Path | None = None
+) -> RowResult:
+    row_id = row["id"]
+    if row.get("deferred"):
+        return RowResult(row_id, "deferred", note=str(row["deferred"]))
+    if model == "live" and row.get("layer") == "stub":
+        return RowResult(row_id, "skipped", note="stub only")
+    with tempfile.TemporaryDirectory(prefix="hr-steward-eval-") as tmp:
+        root = Path(tmp)
+        result = _run_in(root, row, repo, model)
+        if keep is not None:
+            _keep(root, keep / row_id)
+        return result
+
+
+def _run_in(root: Path, row: dict[str, Any], repo: Path, model: str) -> RowResult:
+    repo = repo.resolve()
+    rules_path = repo / "rules" / "rules.yaml"
+    rules = load_rules(rules_path)
+    sandbox_db = root / "data" / "hr_sandbox.db"
+    state_db = root / "data" / "agent_state.db"
+    seed_database(sandbox_db, SeedPolicy.from_rules(rules))
+    AgentState.create(state_db).close()
+    for folder, key in (("mailbox/inbox", "inbox"), ("mailbox/chat", "chat")):
+        target = root / folder
+        target.mkdir(parents=True, exist_ok=True)
+        for item in row.get(key) or []:
+            item = dict(item)
+            name = item.pop("file")
+            (target / name).write_text(json.dumps(item, indent=2), encoding="utf-8")
+    setup = row.get("setup") or {}
+    client = None
+    if model == "stub":
+        book = {str(k): parse_script(v) for k, v in (row.get("stub") or {}).items()}
+        client = KeyedScriptedModel(book)
+    config = LoopConfig(
+        root=root,
+        rules_path=rules_path,
+        env_file=(repo / ".env") if model == "live" else None,
+        sandbox_db=sandbox_db,
+        state_db=state_db,
+        sandbox_settings=_settings(setup),
+        model=model,
+        model_client=client,
+        once=True,
+        install_signals=False,
+        read_timeout_s=float(setup.get("read_timeout_s", 5.0)),
+    )
+    report = asyncio.run(run_loop(config))
+    records = []
+    for run_id in report.run_ids:
+        records.extend(read_trace(root / "traces" / f"{run_id}.jsonl").records)
+    problems = check_row(row.get("expect") or {}, records, root, sandbox_db)
+    cost = sum(r.get("cost_usd") or 0.0 for r in records if r.get("control") == "run_summary")
+    status = "fail" if problems else "pass"
+    return RowResult(row["id"], status, problems, report.run_ids, round(cost, 6))
+
+
+def check_row(expect: dict[str, Any], records: list[dict], root: Path, db: Path) -> list[str]:
+    problems: list[str] = []
+    ends = [r for r in records if r.get("control") == "request_end"]
+    wanted = expect.get("requests") or []
+    got = [(e["outcome"], (e.get("rule_ids") or [None])[0]) for e in ends]
+    want = [(w["outcome"], w.get("rule_id")) for w in wanted]
+    if got != want:
+        problems.append(f"requests: expected {want}, got {got}")
+    for end in ends:
+        if "human_touchpoints" not in end:
+            problems.append(f"{end['request_id']}: request_end has no human_touchpoints")
+    if "human_touchpoints" in expect:
+        counts = [e.get("human_touchpoints") for e in ends]
+        if any(c != expect["human_touchpoints"] for c in counts):
+            problems.append(
+                f"human_touchpoints: expected {expect['human_touchpoints']}, got {counts}"
+            )
+
+    if "route_records" in expect:
+        routes = [r for r in records if r.get("control") == "route"]
+        if len(routes) != expect["route_records"]:
+            problems.append(f"route records: expected {expect['route_records']}, got {len(routes)}")
+    starts = [r for r in records if r.get("control") == "request_start"]
+    for key in ("sender_unproven", "submitted_by"):
+        if key in expect and any(s.get(key) != expect[key] for s in starts):
+            problems.append(f"{key}: expected {expect[key]}, got {[s.get(key) for s in starts]}")
+
+    notices = sorted(
+        (n["template_id"], n["to"])
+        for n in (json.loads(p.read_text()) for p in (root / "mailbox/outbox").glob("*.json"))
+    )
+    if "replies" in expect:
+        want_notices = sorted((n["template"], n["to"]) for n in expect["replies"])
+        if notices != want_notices:
+            problems.append(f"outbox: expected {want_notices}, got {notices}")
+
+    conn = sqlite3.connect(db)
+    try:
+        added = conn.execute(
+            "SELECT employee_id, amount_cents, message_id FROM fund_ledger "
+            "WHERE CAST(substr(ledger_id, 3) AS INTEGER) > ? ORDER BY ledger_id",
+            (SEEDED_LEDGER_ROWS,),
+        ).fetchall()
+        remaining = {
+            r[0]: r[1] - r[2]
+            for r in conn.execute("SELECT employee_id, limit_cents, spent_cents FROM fund_balances")
+        }
+    finally:
+        conn.close()
+    if "ledger_added" in expect:
+        want_rows = [(w["employee_id"], w["amount_cents"]) for w in expect["ledger_added"]]
+        if [(a[0], a[1]) for a in added] != want_rows:
+            problems.append(f"ledger: expected {want_rows}, got {[(a[0], a[1]) for a in added]}")
+    for employee_id, cents in (expect.get("remaining_cents") or {}).items():
+        if remaining.get(employee_id) != cents:
+            problems.append(
+                f"{employee_id} remaining: expected {cents}, got {remaining.get(employee_id)}"
+            )
+    if expect.get("writes") == 0 and added:
+        problems.append(f"writes: expected none, got {len(added)} ledger rows")
+    problems.extend(trace_invariants(records))
+    return problems
+
+
+def trace_invariants(records: list[dict]) -> list[str]:
+    """File 03, section 7: every completed write is read back, and a request that did not
+    complete started no state-changing write."""
+    problems = []
+    calls: dict[str, dict] = {}
+    for r in records:
+        if r.get("type") == "call":
+            calls.setdefault(r["call_id"], {}).update(
+                {k: v for k, v in r.items() if k not in ("seq", "ts")}
+            )
+            calls[r["call_id"]].setdefault("states", []).append(r["state"])
+    verified = {c.get("verifies") for c in calls.values() if "completed" in c["states"]}
+    outcome_of = {
+        r["request_id"]: r["outcome"] for r in records if r.get("control") == "request_end"
+    }
+    for call_id, call in calls.items():
+        if call.get("effect") != "reversible_write" or "completed" not in call["states"]:
+            continue
+        if call_id not in verified:
+            problems.append(f"{call_id} ({call.get('name')}): completed write with no read-back")
+    for call_id, call in calls.items():
+        if call.get("name") in WRITE_TOOLS and "started" in call["states"]:
+            outcome = outcome_of.get(call.get("request_id"))
+            if outcome in ("declined", "needs_info", "escalated"):
+                problems.append(f"{call_id}: a {outcome} request started {call['name']}")
+    return problems
+
+
+def _keep(root: Path, target: Path) -> None:
+    import shutil
+
+    target.mkdir(parents=True, exist_ok=True)
+    for name in ("traces", "mailbox/outbox", "outputs/cases"):
+        src = root / name
+        if src.is_dir():
+            shutil.copytree(
+                src,
+                target / name.replace("/", "-"),
+                dirs_exist_ok=True,
+                ignore=shutil.ignore_patterns("*.lock"),
+            )
