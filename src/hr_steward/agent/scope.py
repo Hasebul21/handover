@@ -1,0 +1,89 @@
+"""The trusted scope of each request, set by code, and the hooks that hold calls to it.
+
+The loop and the handlers record what a request may touch: the verified employee, the
+addresses that may get a notice, and the case IDs issued to it. A tool call is checked
+against the scope of the request the dispatcher says it belongs to, never against what its
+arguments claim. So a call for one request cannot write another employee's ledger, send to
+an address nobody chose, or file a case under an ID it was not given.
+"""
+
+from collections import defaultdict
+from typing import Any
+
+from hr_steward.runtime.hooks import BEFORE_TOOL, SKIP, CallContext, Hook
+
+BALANCE_TOOLS = frozenset({"append_fund_ledger", "record_leave_approval"})
+SCOPED_TOOLS = frozenset({"send_message", "save_case", "read_case"})
+
+
+class RequestScope:
+    def __init__(self) -> None:
+        self._employee: dict[str, str] = {}
+        self._recipients: dict[str, set[str]] = defaultdict(set)
+        self._cases: dict[str, dict[str, str | None]] = defaultdict(dict)
+
+    def bind_employee(self, request_id: str, employee_id: str) -> None:
+        bound = self._employee.get(request_id)
+        if bound is not None and bound != employee_id:
+            raise ValueError("a request is bound to one employee only")
+        self._employee[request_id] = employee_id
+
+    def employee(self, request_id: str) -> str | None:
+        return self._employee.get(request_id)
+
+    def allow_recipient(self, request_id: str, address: str) -> None:
+        self._recipients[request_id].add(address.lower())
+
+    def recipient_allowed(self, request_id: str, address: Any) -> bool:
+        return isinstance(address, str) and address.lower() in self._recipients[request_id]
+
+    def issue_case(self, request_id: str, case_id: str, owner: str | None) -> None:
+        self._cases[request_id][case_id] = owner
+
+    def case_owner(self, request_id: str, case_id: Any) -> tuple[bool, str | None]:
+        """(issued, owner). `owner` is the verified employee, or None for `unknown/`."""
+        cases = self._cases[request_id]
+        if not isinstance(case_id, str) or case_id not in cases:
+            return False, None
+        return True, cases[case_id]
+
+    def close(self, request_id: str) -> None:
+        self._employee.pop(request_id, None)
+        self._recipients.pop(request_id, None)
+        self._cases.pop(request_id, None)
+
+    def hooks(self) -> list[Hook]:
+        return [
+            Hook("ID-02", BEFORE_TOOL, self._bound_employee),
+            Hook("EFFECT-02", BEFORE_TOOL, self._bound_recipient),
+            Hook("ID-02", BEFORE_TOOL, self._bound_case),
+        ]
+
+    def _bound_employee(self, ctx: CallContext) -> str | Any:
+        if ctx.name not in BALANCE_TOOLS:
+            return SKIP
+        bound = self.employee(ctx.request_id)
+        if bound is None:
+            return "the request has no verified employee"
+        if ctx.args.get("employee_id") != bound:
+            return "the write names an employee other than the verified sender"
+        return None
+
+    def _bound_recipient(self, ctx: CallContext) -> str | Any:
+        if ctx.name != "send_message":
+            return SKIP
+        if ctx.args.get("request_id") != ctx.request_id:
+            return "the message names another request"
+        if not self.recipient_allowed(ctx.request_id, ctx.args.get("address")):
+            return "the recipient was not chosen by code for this request"
+        return None
+
+    def _bound_case(self, ctx: CallContext) -> str | Any:
+        if ctx.name not in ("save_case", "read_case"):
+            return SKIP
+        case = ctx.args.get("case")
+        case_id = case.get("case_id") if isinstance(case, dict) else ctx.args.get("case_id")
+        issued, _ = self.case_owner(ctx.request_id, case_id)
+        if not issued:
+            return "the case ID was not issued to this request"
+        return None

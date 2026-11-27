@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from hr_steward.agent.cases import CaseStore
+from hr_steward.agent.scope import RequestScope
 from hr_steward.mailbox.outbox import Outbox
 from hr_steward.policy.rules import load_rules
 from hr_steward.runtime.tools import ToolError
@@ -24,11 +25,17 @@ SLOTS = {
 
 
 @pytest.fixture
-def tools(tmp_path):
+def scope():
+    return RequestScope()
+
+
+@pytest.fixture
+def tools(tmp_path, scope):
     return FileTools(
         outbox=Outbox(tmp_path / "outbox", ["acme.example", "mail.example"]),
         cases=CaseStore(tmp_path / "cases"),
         rules=RULES,
+        scope=scope,
         run_id=lambda: "run-20261201-0001",
     )
 
@@ -83,28 +90,46 @@ def test_an_address_outside_the_sandbox_is_never_written(tools, tmp_path):
     assert not list((tmp_path / "outbox").glob("*.json"))
 
 
-def test_a_case_is_saved_and_read_back_by_owner_and_id(tools):
+def test_the_outbox_key_is_made_by_code_and_a_different_notice_is_refused(tools, tmp_path):
+    send(tools, key="squatted")
+    assert (tmp_path / "outbox" / f"{REF}-reply.json").exists()
+    with pytest.raises(ToolError):
+        send(tools, template="TPL-05")  # same request and purpose, another notice
+
+
+def test_a_case_is_saved_under_the_bound_owner_and_read_back(tools, scope):
     case = {
         "case_id": "CASE-20261201-0001",
         "case_type": "tool_failure",
-        "requester": {"employee_id": "E011", "verified": True},
+        "request_id": REF,
+        "requester": {"employee_id": "E099", "verified": True},
         "detail": {},
     }
-    saved = asyncio.run(tools.save_case({"case": case}))
+    scope.issue_case(REF, "CASE-20261201-0001", "E011")
+    saved = asyncio.run(tools.save_case({"case": case, "request_id": REF}))
     ok = asyncio.run(
         tools.read_case(
-            {
-                "owner": saved.data["owner"],
-                "case_id": "CASE-20261201-0001",
-                "sha256": saved.data["sha256"],
-            }
-        )
-    )
-    other = asyncio.run(
-        tools.read_case(
-            {"owner": "E013", "case_id": "CASE-20261201-0001", "sha256": saved.data["sha256"]}
+            {"request_id": REF, "case_id": "CASE-20261201-0001", "sha256": saved.data["sha256"]}
         )
     )
 
     assert saved.data["owner"] == "E011"
-    assert ok.data == {"matches": True} and other.data == {"matches": False}
+    assert ok.data == {"matches": True}
+
+
+def test_a_case_id_not_issued_to_the_request_is_refused(tools, scope):
+    case = {
+        "case_id": "CASE-20261201-0001",
+        "case_type": "tool_failure",
+        "request_id": REF,
+        "requester": {"employee_id": "E011", "verified": True},
+        "detail": {},
+    }
+    with pytest.raises(ToolError):
+        asyncio.run(tools.save_case({"case": case, "request_id": REF}))
+    with pytest.raises(ToolError):
+        asyncio.run(
+            tools.read_case(
+                {"request_id": REF, "case_id": "CASE-20261201-0001", "sha256": "0" * 64}
+            )
+        )

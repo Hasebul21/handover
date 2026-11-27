@@ -6,17 +6,22 @@ template here, in code (PRIV-02): the call carries only the template ID and type
 """
 
 import hashlib
+import re
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 from hr_steward.agent.cases import CaseError, CaseStore
+from hr_steward.agent.scope import RequestScope
 from hr_steward.agent.templates import render_or_fallback
 from hr_steward.mailbox.outbox import Outbox
 from hr_steward.policy.rules import Rules
 from hr_steward.runtime.tools import ToolError, ToolRegistry, ToolResult
 
 FILE_TOOLS = ("send_message", "read_message", "save_case", "read_case")
+PURPOSES = ("reply", "impersonation", "escalation", "held_field")
+EMPLOYEE_ID = re.compile(r"E\d{3}")
+REQUEST_ID = re.compile(r"req-\d{8}-\d{4}")
 
 
 def _sha(path: Path) -> str:
@@ -30,8 +35,10 @@ class FileTools:
         outbox: Outbox,
         cases: CaseStore,
         rules: Rules,
+        scope: RequestScope,
         run_id: Callable[[], str],
     ) -> None:
+        self._scope = scope
         self._outbox = outbox
         self._cases = cases
         self._rules = rules
@@ -49,18 +56,33 @@ class FileTools:
         request_id = args.get("request_id")
         if not isinstance(slots, dict) or not isinstance(template, str):
             raise ToolError("tool_error", "the call has no template or slots")
+        purpose = args.get("purpose", "reply")
+        recipient = args.get("recipient_id")
+        if not isinstance(request_id, str) or not REQUEST_ID.fullmatch(request_id):
+            raise ToolError("tool_error", "the call names no request")
+        if purpose not in PURPOSES:
+            raise ToolError("tool_error", "the purpose is not known")
+        if recipient is not None and not (
+            isinstance(recipient, str) and EMPLOYEE_ID.fullmatch(recipient)
+        ):
+            raise ToolError("tool_error", "the recipient ID is not valid")
+        # The key is made here from the request and purpose, so a call cannot choose it.
+        key = f"{request_id}-{purpose}" + (f"-{recipient}" if recipient else "")
         rendered = render_or_fallback(template, dict(slots), self._rules, request_ref=request_id)
-        path, written = self._outbox.write_once(
-            key=args.get("key"),
-            kind=args.get("kind", "reply"),
-            template_id=rendered.template_id,
-            to=args.get("address"),
-            subject=rendered.subject,
-            body=rendered.body,
-            run_id=self._run_id(),
-            request_id=request_id,
-            in_reply_to=args.get("in_reply_to"),
-        )
+        try:
+            path, written = self._outbox.write_once(
+                key=key,
+                kind=args.get("kind", "reply"),
+                template_id=rendered.template_id,
+                to=args.get("address"),
+                subject=rendered.subject,
+                body=rendered.body,
+                run_id=self._run_id(),
+                request_id=request_id,
+                in_reply_to=args.get("in_reply_to"),
+            )
+        except FileExistsError as exc:
+            raise ToolError("tool_error", "a different notice already holds this key") from exc
         data = {
             "path": path.name,
             "sha256": _sha(path),
@@ -86,8 +108,12 @@ class FileTools:
         case = args.get("case")
         if not isinstance(case, dict) or "case_id" not in case:
             raise ToolError("tool_error", "the call has no case")
+        request_id = args.get("request_id")
+        issued, owner = self._scope.case_owner(request_id, case.get("case_id"))
+        if not issued or case.get("request_id") != request_id:
+            raise ToolError("tool_error", "the case ID was not issued to this request")
         try:
-            path, digest = self._cases.save(case)
+            path, digest = self._cases.save(case, owner=owner)
         except CaseError as exc:
             raise ToolError("tool_error", str(exc)) from exc
         data = {
@@ -99,11 +125,13 @@ class FileTools:
         return ToolResult(summary=f"case {case['case_id']} saved", data=data)
 
     async def read_case(self, args: dict[str, Any]) -> ToolResult:
-        owner = args.get("owner")
-        case = self._cases.get(None if owner == "unknown" else owner, args.get("case_id", ""))
+        case_id = args.get("case_id")
+        issued, owner = self._scope.case_owner(args.get("request_id"), case_id)
+        if not issued:
+            raise ToolError("tool_error", "the case ID was not issued to this request")
+        case = self._cases.get(owner, case_id)
         if case is None:
             return ToolResult(summary="the case file is missing", data={"matches": False})
-        path = self._cases.path_for(None if owner == "unknown" else owner, args["case_id"])
-        matches = _sha(path) == args.get("sha256")
+        matches = _sha(self._cases.path_for(owner, case_id)) == args.get("sha256")
         summary = "the case file matches" if matches else "the case file differs"
         return ToolResult(summary=summary, data={"matches": matches})

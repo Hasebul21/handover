@@ -17,6 +17,7 @@ from typing import Any
 CASE_ID = re.compile(r"CASE-\d{8}-\d{4}")
 EMPLOYEE_ID = re.compile(r"E\d{3}")
 UNKNOWN = "unknown"
+SAME_CASE_KEYS = ("case_id", "case_type", "request_id")
 
 
 class CaseError(ValueError):
@@ -40,11 +41,15 @@ class CaseStore:
             raise CaseError("the case ID is not valid")
         return self.root / owner_folder(employee_id) / f"{case_id}.json"
 
-    def save(self, case: dict[str, Any]) -> tuple[Path, str]:
-        """Write the case and return its path and the sha256 of its bytes."""
-        employee_id = (case.get("requester") or {}).get("employee_id")
-        verified = bool((case.get("requester") or {}).get("verified"))
-        path = self.path_for(employee_id if verified else None, case["case_id"])
+    def save(self, case: dict[str, Any], *, owner: str | None) -> tuple[Path, str]:
+        """Write the case under `owner`, the verified employee that trusted code bound to the
+        request, or under `unknown/` when there is none. Returns the path and the sha256.
+
+        The case's own `requester` field never decides where it is filed. Saving again under
+        the same key keeps the first file only when it is the same case of the same request;
+        anything else is refused.
+        """
+        path = self.path_for(owner, case.get("case_id"))
         text = json.dumps(case, indent=2, ensure_ascii=False, sort_keys=True) + "\n"
         data = text.encode("utf-8")
         digest = hashlib.sha256(data).hexdigest()
@@ -57,6 +62,9 @@ class CaseStore:
         try:
             os.link(hidden, path)
         except FileExistsError:
+            first = json.loads(path.read_text(encoding="utf-8"))
+            if any(first.get(k) != case.get(k) for k in SAME_CASE_KEYS):
+                raise CaseError("a different case already holds this case ID") from None
             # A resumed request saves the same case again. The first file stands.
             digest = hashlib.sha256(path.read_bytes()).hexdigest()
         finally:

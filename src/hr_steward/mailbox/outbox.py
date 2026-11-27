@@ -116,7 +116,7 @@ class Outbox:
             raise RecipientDenied
         final = self.folder / f"{key}.json"
         if final.exists():
-            return final, False
+            return self._same_notice(final, to, template_id, request_id), False
         moment = self._clock()
         record = {
             "kind": kind,
@@ -140,10 +140,19 @@ class Outbox:
         try:
             os.link(hidden, final)
         except FileExistsError:
-            return final, False
+            return self._same_notice(final, to, template_id, request_id), False
         finally:
             hidden.unlink(missing_ok=True)
         return final, True
+
+    @staticmethod
+    def _same_notice(path: Path, to: str, template_id: str, request_id: str) -> Path:
+        """The existing file under a key, when it is the same notice. Otherwise refuse."""
+        first = json.loads(path.read_text(encoding="utf-8"))
+        same = (first.get("to"), first.get("template_id"), first.get("request_id"))
+        if same != (to, template_id, request_id):
+            raise FileExistsError("a different notice already holds this key")
+        return path
 
     def _check(
         self,
