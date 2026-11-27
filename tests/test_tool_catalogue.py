@@ -21,6 +21,9 @@ READS = [
     "find_common_slot",
     "get_event",
     "read_report",
+    # Step 4: the read-backs of a sent message and a saved case.
+    "read_message",
+    "read_case",
 ]
 WRITES = [
     "append_fund_ledger",
@@ -33,9 +36,9 @@ WRITES = [
 ]
 
 
-def test_the_catalogue_holds_exactly_the_19_tools_of_the_design():
+def test_the_catalogue_holds_exactly_the_21_tools_of_the_design():
     assert sorted(CATALOGUE) == sorted(READS + WRITES)
-    assert len(CATALOGUE) == 19
+    assert len(CATALOGUE) == 21
 
 
 def test_effect_classes_match_the_design():

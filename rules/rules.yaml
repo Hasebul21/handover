@@ -252,6 +252,8 @@ tool_registry:
     find_common_slot: read
     get_event: read
     read_report: read
+    read_message: read
+    read_case: read
     append_fund_ledger: reversible_write
     record_leave_approval: reversible_write
     update_employee_fields: reversible_write
@@ -261,13 +263,13 @@ tool_registry:
     send_message: reversible_write
 
 feature_tool_allowlists:
-  leave_request: [find_employee, get_leave_balance, get_leave_records, record_leave_approval, save_case, send_message]
-  fund_request: [find_employee, get_fund_balance, append_fund_ledger, send_message]
+  leave_request: [find_employee, get_leave_balance, get_leave_records, record_leave_approval, save_case, send_message, read_message, read_case]
+  fund_request: [find_employee, get_fund_balance, append_fund_ledger, save_case, send_message, read_message, read_case]
   info_update: [find_employee, check_mobile_unique, update_employee_fields, send_message]
   meeting_request: [find_team_members, get_leave_records, read_calendar, find_common_slot, book_event, get_event, save_case, send_message]
   leave_report: [list_employees, read_attendance, get_leave_records, generate_report, read_report, send_message]
   dangerous_action: [find_employee, save_case, send_message]   # find_employee: the route needs a verified employee, and TPL-09 needs first_name from the record
-  other: [find_employee, send_message]
+  other: [find_employee, save_case, send_message, read_message, read_case]
 
 recipients:
   mode: allowlist
@@ -341,7 +343,7 @@ templates:
     slot_list: { type: slot_list, source: computed }
     flags: { type: flag_list, source: computed }
     blockers: { type: blocker_list, source: computed }
-    result_phrase: { type: enum, values: [recorded, declined, passed_to_hr, not_read, already_processed, not_supported], source: computed }
+    result_phrase: { type: enum, values: [recorded, declined, passed_to_hr, not_read, already_processed, not_supported, unconfirmed], source: computed }
   TPL-01:
     when: "unverified sender. Generic reply to the sender's own address"
     slots: [request_ref]
@@ -406,6 +408,7 @@ templates:
       not_read: "We could not read your request. HR has a copy and will follow up."
       already_processed: "We already processed this request. Nothing more was done."
       not_supported: "This service cannot handle this kind of request. Please contact HR directly. Nothing was done."
+      unconfirmed: "We could not confirm the result of your request. HR will check it and follow up."
   TPL-13:
     when: "unverified sender, notice to the official address on record"
     slots: [first_name, request_ref]

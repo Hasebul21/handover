@@ -33,6 +33,8 @@ CATALOGUE: Mapping[str, Effect] = MappingProxyType(
         "find_common_slot": Effect.READ,
         "get_event": Effect.READ,
         "read_report": Effect.READ,
+        "read_message": Effect.READ,
+        "read_case": Effect.READ,
         "append_fund_ledger": Effect.REVERSIBLE_WRITE,
         "record_leave_approval": Effect.REVERSIBLE_WRITE,
         "update_employee_fields": Effect.REVERSIBLE_WRITE,
