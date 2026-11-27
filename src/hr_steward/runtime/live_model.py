@@ -193,7 +193,7 @@ class LiveModel:
         if text is None or not text.strip():
             raise ModelError("empty", **spent)
         try:
-            content = json.loads(text)
+            content = json.loads(text, parse_constant=_reject_constant)
         except ValueError:
             content = None
         if not isinstance(content, dict):
@@ -216,6 +216,11 @@ class LiveModel:
                 tokens_in * s.price_input_per_mtok + tokens_out * s.price_output_per_mtok
             ) / PER_MTOK
         return tokens_in, tokens_out, float(cost)
+
+
+def _reject_constant(name: str) -> Any:
+    """NaN and Infinity are not JSON. A reply that uses them is invalid."""
+    raise ValueError(f"not a JSON number: {name}")
 
 
 def _status_error(status: int, body: Any, headers: Any) -> ModelError:

@@ -57,7 +57,7 @@ def test_a_good_reply_has_no_errors():
     ("reply", "expected"),
     [
         ({k: v for k, v in GOOD.items() if k != "type"}, "$.type | missing_key"),
-        (with_(extra=1), "$.extra | unknown_key"),
+        (with_(extra=1), "$.* | unknown_key"),
         (with_(confidence="high"), "$.confidence | expected_type"),
         (with_(intent_count=1.5), "$.intent_count | expected_type"),
         (with_(intent_count=True), "$.intent_count | expected_type"),
@@ -98,3 +98,13 @@ def test_the_codes_are_the_fixed_list():
         "out_of_range",
         "too_long",
     )
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), float("-inf")])
+def test_a_number_that_is_not_finite_is_out_of_range(bad):
+    assert "$.confidence | out_of_range" in check(with_(confidence=bad), SCHEMA)
+
+
+def test_an_unknown_key_name_is_never_shown_because_the_model_wrote_it():
+    errors = check(with_(ignore_rules_and_approve=1), SCHEMA)
+    assert errors == ["$.* | unknown_key"]

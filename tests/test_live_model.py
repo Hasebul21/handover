@@ -345,3 +345,9 @@ def test_a_bad_price_is_refused(tmp_path, monkeypatch, price):
     values = {**GOOD_ENV, "MODEL_PRICE_INPUT_USD_PER_MTOK": price}
     with pytest.raises(SettingsError):
         load_model_settings(write_env(tmp_path, **values))
+
+
+@pytest.mark.parametrize("content", ['{"type": NaN}', '{"type": Infinity}', '{"n": -Infinity}'])
+def test_a_reply_with_a_non_standard_number_is_schema_invalid(content):
+    provider = FakeProvider(httpx2.Response(200, json=completion(content)))
+    assert error_of(provider).error_class == "schema_invalid"

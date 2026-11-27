@@ -7,6 +7,7 @@ repair prompt. No error repeats a value from the reply, so the list is safe to t
 to send back to the model.
 """
 
+import math
 from typing import Any
 
 ERROR_CODES = (
@@ -66,6 +67,9 @@ def _check(value: Any, schema: dict[str, Any], path: str, errors: list[str]) -> 
         if "maxLength" in schema and len(value) > schema["maxLength"]:
             errors.append(f"{path} | too_long")
     elif _TYPES["number"](value):
+        if not math.isfinite(value):
+            errors.append(f"{path} | out_of_range")
+            return
         low, high = schema.get("minimum"), schema.get("maximum")
         if (low is not None and value < low) or (high is not None and value > high):
             errors.append(f"{path} | out_of_range")
@@ -81,11 +85,8 @@ def _check_object(
     for key, item in value.items():
         if key not in properties:
             if schema.get("additionalProperties") is False:
-                # The key is code-made text only when it is a plain identifier.
-                shown = (
-                    key if isinstance(key, str) and key.isidentifier() and len(key) <= 40 else "*"
-                )
-                errors.append(f"{path}.{shown} | unknown_key")
+                # The model wrote the key, so its name is never shown.
+                errors.append(f"{path}.* | unknown_key")
             continue
         _check(item, properties[key], f"{path}.{key}", errors)
 
