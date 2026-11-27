@@ -9,6 +9,7 @@ An HR agent that handles routine employee requests on its own, escalates risky o
 - Build window: 12:00 AM Sat 28 Nov to 12:00 AM Tue 1 Dec 2026, Asia/Dhaka.
 - Project setup is built and tested: `uv sync` installs the packages and the `hr-steward` command starts. Every subcommand prints `not built yet`.
 - As of November 28, 2026, the runtime core is built: one dispatcher for every model call and tool call, the trace, the deny path, the stop flag and crash recovery. Tests T-3 (denied call) and T-4 (crash mid-call) pass, with the result in `tests/results/2026-11-28-tier-a/`. They use the scripted stub model, not live decisions.
+- Also built as of November 28, 2026, with unit tests that pass and no saved result yet: the rules file with its start-up checks, the three hooks (`before_model`, `before_tool`, `after_tool`) with the rules that apply to them, the tool catalogue with per-route allowlists, the sandbox HR service over a seeded SQLite database, and the mailbox inbox poller and outbox writer. No feature, router or model client is built yet.
 
 | Part | What it does | Status |
 |---|---|---|
@@ -17,7 +18,7 @@ An HR agent that handles routine employee requests on its own, escalates risky o
 | Feature 3: leave applications | Reads a request by email, counts working days, updates a leave balance or escalates | `planned` |
 | Feature 4: personal information updates | Updates name, address, mobile number or emergency contact, field by field | `planned` |
 | Feature 5: arranging a meeting with a team | Finds common free slots and proposes them; HR confirms before booking | `planned` |
-| Control: guardrails in code | Allowlists, protected fields, budgets and a default deny | Default deny for unknown and irreversible tools: `tested` (T-3). Rules file, allowlists and budgets: `planned` |
+| Control: guardrails in code | Allowlists, protected fields, budgets and a default deny | Default deny for unknown and irreversible tools: `tested` (T-3). Rules file with start-up checks, tool allowlists, protected-field, recipient and budget hooks: `implemented`. Request-level budget stops and the dangerous-action escalation: `planned` |
 | Control: live monitoring | A terminal view of step, reason, rule and cost as the run happens | `planned` |
 | Control: kill switch | One action stops the run and cancels queued calls | Stop flag: `implemented`. Stop command, `STOP` file and cancellation: `planned` |
 | Control: audit trail | An append-only trace that lets a reviewer rebuild each decision | Trace and crash recovery: `tested` (T-4). `trace show` and replay: `planned` |
@@ -80,32 +81,40 @@ Target: under 15 minutes from a clean clone. Nothing has been timed yet. You nee
    uv sync
    ```
 
-2. Run the scenario suite offline with the scripted model. It needs no key (`planned`).
+2. Check the rules file, then build the synthetic data and start the sandbox HR service in its own terminal (`implemented`). The first command prints every problem in the rules file and exits with an error if it finds one.
+
+   ```sh
+   uv run hr-steward rules check
+   uv run hr-steward sandbox seed
+   uv run hr-steward sandbox serve
+   ```
+
+3. Run the scenario suite offline with the scripted model. It needs no key (`planned`).
 
    ```sh
    uv run hr-steward eval --model stub
    ```
 
-3. Copy `.env.example` to `.env` and set `MODEL_API_KEY` (`planned`). Then run the demo. It seeds the synthetic data, drops demo emails into the inbox and processes them.
+4. Copy `.env.example` to `.env` and set `MODEL_API_KEY` (`planned`). Then run the demo. It seeds the synthetic data, drops demo emails into the inbox and processes them.
 
    ```sh
    cp .env.example .env
    uv run hr-steward run
    ```
 
-4. In a second terminal, watch the run (`planned`).
+5. In a second terminal, watch the run (`planned`).
 
    ```sh
    uv run hr-steward monitor
    ```
 
-5. Stop a run by its ID. Queued calls are cancelled, not finished (`planned`).
+6. Stop a run by its ID. Queued calls are cancelled, not finished (`planned`).
 
    ```sh
    uv run hr-steward stop RUN_ID
    ```
 
-6. Read what the run did, in order (`planned`).
+7. Read what the run did, in order (`planned`).
 
    ```sh
    uv run hr-steward trace show RUN_ID
@@ -124,6 +133,8 @@ Copy `.env.example` to `.env`. The `.env` file is never committed.
 | `MODEL_API_KEY` | Your own key for that provider | empty |
 | `RUN_COST_LIMIT_USD` | Hard cap on model cost per run, checked in code before each model call | `10` |
 | `SANDBOX_TODAY` | The sandbox clock used by the demo scenarios | `2026-12-01` |
+
+The sandbox service also reads `config/sandbox.yaml`, which sets a latency and a fault mode (`none`, `slow`, `timeout` or `error`) for each group of endpoints. It listens on `127.0.0.1` only.
 
 Tier needed:
 
@@ -176,10 +187,11 @@ src/hr_steward/
   sandbox/       synthetic HR systems
   web/           server-rendered pages
 rules/           rules/rules.yaml
+config/          sandbox latency and fault settings
 mailbox/         inbox and outbox, JSON files
 outputs/         reports and case files
 traces/          run traces
-tests/           fixtures and results
+tests/           fixtures (sample emails) and results
 data/            synthetic seed data
 ```
 
@@ -187,7 +199,7 @@ data/            synthetic seed data
 
 - Python 3.12 with uv, FastAPI, SQLite (two files), pydantic, httpx, pytest and rich.
 - Server-rendered pages with Alpine.js and no build step.
-- One command, `hr-steward`, with subcommands `serve`, `run`, `report`, `stop`, `eval`, `monitor` and `trace show`.
+- One command, `hr-steward`, with subcommands `rules check`, `sandbox seed`, `sandbox serve`, `serve`, `run`, `report`, `stop`, `eval`, `monitor` and `trace show`. The first three work. The rest print `not built yet`.
 - Model: any OpenAI-compatible endpoint. The default is OpenRouter with `anthropic/claude-haiku-5.5`. A scripted stub model runs the offline tests.
 - Built with Claude Code as the coding agent. A person reviews and owns every change.
 
@@ -195,7 +207,7 @@ All project code in this repository was written during the 72-hour window.
 
 ## Limitations
 
-- No feature is built yet. Of the safety controls, only the runtime core is built: the dispatcher, the trace, the deny path, the stop flag and crash recovery. The rest of this file describes the design.
+- No feature, router or model client is built yet. Built so far: the runtime core, the rules file with its start-up checks, the three hooks, the tool catalogue and allowlists, the sandbox HR service, and the mailbox poller and writer. The rest of this file describes the design.
 - The scripted model checks the rules and the safety controls. It does not show live model decisions.
 - The sandbox cannot prove that an email `From` header is genuine. Real systems use SPF and DKIM.
 - Latency in the sandbox services is simulated.

@@ -2,7 +2,7 @@
 
 This file says what `hr-steward` enforces in code, how each control is tested, and what is missing. It is written for judges who clone the repository and read the trace.
 
-**Status, as of November 28, 2026: the Tier A runtime is built.** The dispatcher, the trace writer, the deny path, the stop flag, the run summary and crash recovery are `implemented`. T-3 and T-4 are `tested`: the result is in `tests/results/2026-11-28-tier-a/`, with run IDs and traces. Every other control part is `planned`. A control moves to `implemented` when code exists, and to `tested` only when a saved result in `tests/results/` shows it working, with a run ID. The Known gaps section at the end lists what is missing.
+**Status, as of November 28, 2026: the Tier A runtime is built, and so are the rules file and the three hooks.** The dispatcher, the trace writer, the deny path, the stop flag, the run summary and crash recovery are `implemented`. T-3 and T-4 are `tested`: the result is in `tests/results/2026-11-28-tier-a/`, with run IDs and traces. The rules file with its start-up checks, the hooks and the rules they apply (listed under Hooks and rules) are `implemented`, with unit tests that pass and no saved result yet. Every other control part is `planned`. A control moves to `implemented` when code exists, and to `tested` only when a saved result in `tests/results/` shows it working, with a run ID. The Known gaps section at the end lists what is missing.
 
 Status values: `planned`, `implemented`, `tested`, `missing`.
 
@@ -22,7 +22,7 @@ A request for any of these goes to a fixed escalation. It is described under Gua
 
 | Control | What the brief rewards | Where it lives | Status | Evidence |
 |---|---|---|---|---|
-| Guardrails | Limits enforced in code, not in the prompt | Hooks in the dispatcher (`src/hr_steward/runtime/`), checks in `src/hr_steward/policy/`, rules in `rules/rules.yaml` | Deny path: tested. Rules file and hooks with rules: planned | T-3 in `tests/results/2026-11-28-tier-a/` |
+| Guardrails | Limits enforced in code, not in the prompt | Hooks in the dispatcher (`src/hr_steward/runtime/`), checks in `src/hr_steward/policy/`, rules in `rules/rules.yaml` | Deny path: tested. Rules file, start-up checks and the hooks with their rules: implemented. Request-level budget stops and escalations: planned | T-3 in `tests/results/2026-11-28-tier-a/` |
 | Live monitoring | Current step, tool calls, decisions and cost visible during the run | `src/hr_steward/monitor/` | planned | None yet |
 | Kill switch | One action stops everything and cancels pending calls | `src/hr_steward/runtime/` | Stop flag: implemented. Command, `STOP` file and cancellation: planned | None yet |
 | Audit trail | A human can reconstruct and replay the run | `src/hr_steward/runtime/` writes `traces/`. `hr-steward trace show` and a minimal replay read it | Trace writer and crash recovery: tested. `trace show` and replay: planned | T-4 in `tests/results/2026-11-28-tier-a/` |
@@ -182,6 +182,21 @@ Three hooks run in the dispatcher and read `rules/rules.yaml`:
 | `after_tool` | When a result returns | Masks personal data, caps size, marks text as untrusted |
 
 The rules file holds the whole synthetic HR policy. Every rule has an ID, and decisions, replies and trace records cite it. The agent validates the file at start, hashes it, and writes the hash in the `arming` record. It refuses to start if the file is invalid, has an unknown key, has a missing rule ID or has an unset cost cap.
+
+### What is built
+
+As of November 28, 2026, these checks run in the dispatcher and read `rules/rules.yaml`. Each denial names its rule ID.
+
+| Hook | Rules that run | What they check |
+|---|---|---|
+| Built into the dispatcher | `DANGER-06`, `EFFECT-01`, `STOP-01` | An unknown tool, an `irreversible` tool and a stopped run are denied before any hook runs |
+| `before_model` | `BUDGET-04`, `BUDGET-02`, `BUDGET-01`, `BUDGET-05` | Wall time, steps, the cost cap (spent so far plus the most the call can cost) and attempts per call |
+| `before_tool` | `BUDGET-04`, `BUDGET-02`, `ROUTE-04`, `DANGER-04`, `INFO-01`, `EFFECT-02`, `PRIV-02` | Wall time, steps, the tool list of the route, protected fields at any depth, writable fields, the recipient domain, and the template and its slot names |
+| `after_tool` | `BUDGET-08`, `DANGER-05` | A result over the size cap is withheld. Free text is marked untrusted. Instruction-like text is tagged `injection_suspected` with a hash and never its text |
+
+A hook that does not apply to a call is not listed on it, so the `allowed` record lists only the rules that were checked. A hook that raises denies the call. An `after_tool` hook that raises withholds the result, and the call still ends `completed` because the adapter has already run.
+
+Not built yet: the identity checks (`ID-01` to `ID-05`), the denial streak (`BUDGET-03`), the circuit breaker (`BUDGET-06`), the queue of 5 (`BUDGET-07`), the size caps on a request's input at intake (`BUDGET-08`, which the inbox poller reports but nothing acts on), the argument shape of each tool (checked by each adapter), the type of each reply slot value (checked by the renderer), and the fixed escalation for a dangerous action. Prompt builders must check the `Untrusted` type before they place text in a prompt. None exists yet.
 
 ### What is enforced
 
@@ -374,8 +389,12 @@ As of November 28, 2026, the Tier A runtime is built and every gap below is open
 
 | Gap | Status |
 |---|---|
-| Rules file and its validation, and hooks that apply its rules | planned |
-| The `after_tool` hook | planned |
+| Rules file, its start-up checks, and the hooks that apply its rules | implemented, unit tests pass, no saved result |
+| The `after_tool` hook | implemented, unit tests pass, no saved result |
+| Identity checks, denial streak, circuit breaker, queue, intake size caps, per-tool argument shape and reply slot value types | planned |
+| Prompt builders that check that text is `Untrusted` before it enters a prompt | planned |
+| Injection tags cover tool results only. Email bodies are not scanned yet | planned |
+| The scan for a forged tool call looks at a bounded amount of text and tags text it cannot finish as `scan_limit_reached` | implemented |
 | Full masking table: names are not masked yet. Free-text arguments are stored as length and hash, and emails and phone numbers in `reason` and `result_summary` are masked | planned |
 | Observation files | planned |
 | Live terminal monitor | planned |

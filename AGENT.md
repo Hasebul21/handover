@@ -2,7 +2,7 @@
 
 An HR agent that handles routine employee requests on its own, escalates risky ones to a person, and traces every decision.
 
-**Status: planned.** Nothing here is built or tested yet. Every part below is a design, and no result is claimed.
+**Status, as of November 28, 2026: partly built.** The runtime core, the rules file with its start-up checks, the three hooks, the tool catalogue with allowlists, the sandbox HR service and the mailbox poller and writer are built, with unit tests that pass. No feature, router or model client is built. Every other part below is a design, and no result is claimed. [SAFETY.md](SAFETY.md) lists what is built and what is not.
 
 All data is synthetic. The company, Acme Synthetic Ltd, is invented. Addresses use `acme.example` (official) and `mail.example` (personal).
 
@@ -153,8 +153,8 @@ The target is under 15 minutes from a clean clone, in a sandbox. Nobody needs a 
 
 1. Install Python 3.12 and `uv`, then sync the project.
 2. Copy `.env.example` to `.env`. For the offline path, leave `MODEL_API_KEY` empty and use the scripted stub.
-3. Seed the sandbox from a fixed seed. This builds both SQLite files, which are never committed.
-4. Start the sandbox HR service, then run `hr-steward`.
+3. Check the rules file with `hr-steward rules check`. Then seed the sandbox from a fixed seed with `hr-steward sandbox seed`. This builds both SQLite files, which are never committed, and prints a digest that two builds share.
+4. Start the sandbox HR service with `hr-steward sandbox serve`. It runs as its own process and listens on `127.0.0.1` only. Then run `hr-steward`.
 
 Setup time is not measured yet.
 
