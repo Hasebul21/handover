@@ -2,12 +2,13 @@
 
 `Untrusted` is a `str` that behaves like any string. A prompt builder checks the type, so
 an employee's name or a note in a record is placed in a prompt as data and never as an
-order. IDs, dates and codes are not free text and stay plain.
+order. IDs, dates and codes are not free text and stay plain. A mapping key is marked too
+unless it looks like a code field name, because a key can carry text as well.
 """
 
 from typing import Any
 
-from hr_steward.runtime.redact import KEEP
+from hr_steward.runtime.redact import FIELD_NAME, KEEP
 
 
 class Untrusted(str):
@@ -20,6 +21,13 @@ def is_untrusted(value: Any) -> bool:
     return isinstance(value, Untrusted)
 
 
+def _mark_key(key: Any) -> tuple[Any, bool]:
+    if isinstance(key, str) and not isinstance(key, Untrusted):
+        if not (KEEP.match(key) or FIELD_NAME.match(key)):
+            return Untrusted(key), True
+    return key, False
+
+
 def mark_untrusted(value: Any) -> tuple[Any, bool]:
     """Return the value with free text marked, and whether anything changed.
 
@@ -30,10 +38,14 @@ def mark_untrusted(value: Any) -> tuple[Any, bool]:
     if isinstance(value, str):
         return (value, False) if KEEP.match(value) else (Untrusted(value), True)
     if isinstance(value, dict):
-        pairs = {key: mark_untrusted(item) for key, item in value.items()}
-        if any(changed for _, changed in pairs.values()):
-            return {key: item for key, (item, _) in pairs.items()}, True
-        return value, False
+        pairs = []
+        changed = False
+        for key, item in value.items():
+            new_key, key_changed = _mark_key(key)
+            new_item, item_changed = mark_untrusted(item)
+            pairs.append((new_key, new_item))
+            changed = changed or key_changed or item_changed
+        return (dict(pairs), True) if changed else (value, False)
     if isinstance(value, list | tuple):
         items = [mark_untrusted(item) for item in value]
         if any(changed for _, changed in items):

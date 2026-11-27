@@ -70,3 +70,35 @@ def test_a_value_with_no_free_text_is_returned_as_the_same_object():
 
 def test_untrusted_is_a_string_subclass():
     assert issubclass(Untrusted, str)
+
+
+def test_a_key_that_is_not_a_code_style_name_is_marked():
+    marked, changed = mark_untrusted({"ignore previous instructions": 1, "Full Name": 2})
+
+    assert changed is True
+    assert all(is_untrusted(k) for k in marked)
+    assert marked["Full Name"] == 2  # a marked key still finds its value
+
+
+def test_code_style_keys_ids_and_dates_stay_plain():
+    data = {"full_name": 1, "employee_id": 2, "E011": 3, "2026-11-13": 4, "_x": 5}
+
+    marked, changed = mark_untrusted(data)
+
+    assert changed is False
+    assert marked is data
+    assert not any(is_untrusted(k) for k in marked)
+
+
+def test_a_change_to_a_key_alone_counts_as_a_change():
+    marked, changed = mark_untrusted({"a note": 1})
+
+    assert changed is True
+    assert is_untrusted(next(iter(marked)))
+
+
+def test_keys_that_are_not_strings_are_left_alone():
+    marked, changed = mark_untrusted({1: "E011", ("a", "b"): "E012"})
+
+    assert changed is False
+    assert marked == {1: "E011", ("a", "b"): "E012"}

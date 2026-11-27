@@ -11,7 +11,6 @@ by the renderer, and each tool's own argument shape is checked by its adapter.
 """
 
 import hashlib
-import itertools
 import json
 import re
 from collections.abc import Iterator
@@ -38,8 +37,11 @@ UPDATE_TOOL = "update_employee_fields"
 SEND_TOOL = "send_message"
 UPDATE_ARGS = frozenset({"employee_id", "message_id", "fields"})
 MAX_TAGS_PER_RESULT = 10  # a hostile source cannot flood the trace with tags
-MAX_OBJECT_STARTS = 50
+# Only `{` followed by a quote or `}` can start a JSON object. Other braces cost nothing.
+OBJECT_START = re.compile(r'\{\s*["}]')
+MAX_DECODE_WORK = 1_000_000  # characters the shape scan may read in one string
 SHAPE_FORGED_CALL = "forged_tool_call_json"
+SCAN_LIMIT_REACHED = "scan_limit_reached"
 CALL_NAME_KEYS = frozenset({"name", "tool", "tool_name", "function", "tool_call"})
 CALL_ARGUMENT_KEYS = frozenset({"arguments", "args", "parameters", "input"})
 COST_EPSILON = 1e-9  # so that adding floats cannot push a call that lands on the cap over it
@@ -256,8 +258,12 @@ def _text_is_data(injection: Any) -> AfterCheck:
         for phrase, wanted in phrases:
             if wanted in squashed:
                 return phrase
-        if look_for_calls and _has_forged_call(text):
-            return SHAPE_FORGED_CALL
+        if look_for_calls:
+            found = _forged_call(text)
+            if found:
+                return SHAPE_FORGED_CALL
+            if found is None:
+                return SCAN_LIMIT_REACHED
         return None
 
     def check(ctx: ResultContext) -> ToolResult | None:
@@ -291,31 +297,58 @@ def _squash(text: str) -> str:
 
 
 def _free_text(node: Any) -> Iterator[str]:
+    """Every marked string in a result: values, and keys that were marked."""
     if isinstance(node, Untrusted):
         yield str(node)
     elif isinstance(node, dict):
-        for value in node.values():
+        for key, value in node.items():
+            if isinstance(key, Untrusted):
+                yield str(key)
             yield from _free_text(value)
     elif isinstance(node, list | tuple):
         for item in node:
             yield from _free_text(item)
 
 
-def _has_forged_call(text: str) -> bool:
-    """True when the text holds a JSON object shaped like a tool call.
+def _forged_call(text: str) -> bool | None:
+    """True when the text holds a JSON object shaped like a tool call, and False when not.
 
-    Every `{` is tried as the start of an object, so a call nested inside another object or a
-    list is found on its own. Only the first few starts are tried, to bound the work, and
-    text that nests too deeply to decode is skipped instead of failing the scan.
+    None means the scan hit its work limit before it could tell. A decoded object is scanned
+    whole and then skipped, so the work stays near the length of the text. A failed start
+    costs the rest of the text, so many of them add up to the limit.
     """
     decoder = json.JSONDecoder()
-    for match in itertools.islice(re.finditer(r"\{", text), MAX_OBJECT_STARTS):
+    work = 0
+    position = 0
+    while True:
+        match = OBJECT_START.search(text, position)
+        if match is None:
+            return False
+        start = match.start()
+        work += len(text) - start
+        if work > MAX_DECODE_WORK:
+            return None
         try:
-            found, _ = decoder.raw_decode(text, match.start())
+            found, end = decoder.raw_decode(text, start)
         except (ValueError, RecursionError):
+            position = start + 1
             continue
-        if isinstance(found, dict):
-            keys = {str(k).lower() for k in found}
+        if _has_call_shape(found):
+            return True
+        position = end
+
+
+def _has_call_shape(root: Any) -> bool:
+    """True when any object inside the value has a tool name and arguments. It does not recurse,
+    because a decoded value can be nested deeper than the interpreter allows."""
+    stack = [root]
+    while stack:
+        node = stack.pop()
+        if isinstance(node, dict):
+            keys = {str(k).lower() for k in node}
             if keys & CALL_NAME_KEYS and keys & CALL_ARGUMENT_KEYS:
                 return True
+            stack.extend(node.values())
+        elif isinstance(node, list):
+            stack.extend(node)
     return False
