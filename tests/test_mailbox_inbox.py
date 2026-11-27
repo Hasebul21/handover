@@ -155,7 +155,7 @@ def test_a_z_suffix_date_is_read_as_utc(folder, state, config):
     ("to", "channel"),
     [
         ("skill-funds@acme.example", FUNDS),
-        ("Skill-Funds@ACME.example", FUNDS),
+        ("skill-funds@acme.example".upper(), FUNDS),
         ("hr-requests@acme.example", HR),
         ("someone.else@acme.example", HR),  # any other value gives no hint
         ("skill-funds@mail.example", HR),
