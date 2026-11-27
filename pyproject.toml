@@ -2,9 +2,6 @@
 name = "hr-steward"
 version = "0.1.0"
 description = "An HR agent with a router, five features and four safety controls, on synthetic data."
-authors = [
-    { name = "Hasebul", email = "hasebulhassan21@gmail.com" }
-]
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.165.0",
