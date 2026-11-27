@@ -29,6 +29,8 @@ class FakeTool:
         self.on_enter = on_enter
         self.calls: list[dict[str, Any]] = []
         self.entered = threading.Event()
+        self.was_cancelled = False
+        self.finished = False
         self._release = threading.Event()
 
     def release(self) -> None:
@@ -41,8 +43,13 @@ class FakeTool:
         if self.on_enter is not None:
             self.on_enter()
         if self.block:
-            while not self._release.is_set():
-                await asyncio.sleep(0.005)
+            try:
+                while not self._release.is_set():
+                    await asyncio.sleep(0.005)
+            except asyncio.CancelledError:
+                self.was_cancelled = True
+                raise
+        self.finished = True
         if self.fail:
             raise FakeToolError("fake tool failure")
         return ToolResult(summary=self.summary, data={"args": dict(args)})

@@ -68,7 +68,9 @@ def test_a_stopped_run_acknowledges_the_stop_and_ends_stopped(runtime):
     recs = records(run.trace_path)
     ack = controls(recs, "stop_acknowledged")
     assert len(ack) == 1
-    assert ack[0]["seq"] == summary["seq"] - 1
+    # Nothing was active or queued, so the stop is acknowledged at once, before the summary.
+    stop_seq = controls(recs, "stop_requested")[0]["seq"]
+    assert stop_seq < ack[0]["seq"] < summary["seq"]
     assert (summary["outcome"], summary["cause"], summary["rule_ids"]) == (
         "stopped",
         "stop",

@@ -12,7 +12,7 @@ withdrawal ends a queued call where it waits: it is never dispatched.
 import asyncio
 import hashlib
 import time
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Literal
@@ -102,6 +102,23 @@ class _Waiter:
     result: "CallResult | None" = None
 
 
+@dataclass
+class _Active:
+    """A started call. A stop cancels its task, or waits for it if it cannot be cancelled."""
+
+    loop: asyncio.AbstractEventLoop
+    cancellable: bool
+    stopped: asyncio.Event
+    task: "asyncio.Future[Any] | None" = None
+    cancel_now: bool = False
+
+
+class _EndedByStop(Exception):
+    def __init__(self, result: "CallResult") -> None:
+        super().__init__(result.state.value)
+        self.result = result
+
+
 @dataclass(frozen=True)
 class Ticket:
     """A proposed call. `ended` is set when the call was denied before it was queued."""
@@ -136,6 +153,7 @@ class Dispatcher:
         hooks: HookSet | None = None,
         max_attempts: int = 3,
         clock: Callable[[], float] = time.monotonic,
+        cancel_grace_s: float = 1.0,
     ) -> None:
         self._writer = writer
         self._model = model
@@ -158,6 +176,10 @@ class Dispatcher:
         self._slot_loop: asyncio.AbstractEventLoop | None = None
         self._stop: StopRequest | None = None
         self._waiting: dict[str, _Waiter] = {}
+        self._active: dict[str, _Active] = {}
+        self._cancel_grace_s = cancel_grace_s
+        self._acknowledged: dict[str, Any] | None = None
+        self._orphans: set[asyncio.Future[Any]] = set()  # writes still running after a stop
 
     @property
     def writer(self) -> TraceWriter:
@@ -252,7 +274,8 @@ class Dispatcher:
         try:
             # Policy is checked again when the call leaves the queue, outside the lock.
             recheck = self._decide(proposal, spec, check_stop=False)
-            ended = self._start_gate(call_id, recheck, waiter)
+            cancellable = proposal.kind == "model" or (spec is not None and spec.cancellable)
+            ended = self._start_gate(call_id, recheck, waiter, cancellable)
             if ended is not None:
                 return ended
             started = self._clock()
@@ -360,9 +383,73 @@ class Dispatcher:
                     policy_rule=STOP_RULE,
                     rule_ids=[STOP_RULE],
                 )
+            # Every active call is asked to stop. Only the adapter's answer ends it.
+            for call_id in sorted(self._active):
+                entry = self._active[call_id]
+                self._record(
+                    call_id,
+                    State.CANCEL_REQUESTED,
+                    stop=True,
+                    policy_rule=STOP_RULE,
+                    result_summary=(
+                        "cancel requested" if entry.cancellable
+                        else "cannot be cancelled, waiting for it to finish"
+                    ),
+                )
+                _call_threadsafe(entry.loop, entry.stopped.set)
+                if entry.cancellable:
+                    if entry.task is not None:
+                        _call_threadsafe(entry.loop, entry.task.cancel)
+                    else:
+                        entry.cancel_now = True
+            self._maybe_acknowledge()
             return True
 
-    def _start_gate(self, call_id: str, recheck: Decision, waiter: _Waiter) -> CallResult | None:
+    @property
+    def acknowledgement(self) -> dict[str, Any] | None:
+        return self._acknowledged
+
+    def acknowledge_stop(self) -> dict[str, Any] | None:
+        """Write `stop_acknowledged` now if a stop was requested and it is not written yet."""
+        with self._writer.lock:
+            if self._stop is not None and self._acknowledged is None:
+                self._write_acknowledgement()
+            return self._acknowledged
+
+    def _maybe_acknowledge(self) -> None:
+        """Write `stop_acknowledged` once every call the stop listed has a final state."""
+        if self._stop is None or self._acknowledged is not None:
+            return
+        listed = [*self._stop.active_call_ids, *self._stop.queued_call_ids]
+        if all(self._states.get(c) in FINAL_STATES for c in listed):
+            self._write_acknowledgement()
+
+    def _write_acknowledgement(self) -> None:
+        assert self._stop is not None
+        listed = [*self._stop.active_call_ids, *self._stop.queued_call_ids]
+        latency_ms = round((utc_now() - self._stop.requested_at).total_seconds() * 1000)
+        unconfirmed = sorted(
+            c for c in self._stop.active_call_ids if self._states.get(c) is not State.CANCELLED
+        )
+        final_states: dict[str, int] = {}
+        for c in listed:
+            state = self._states[c].value
+            final_states[state] = final_states.get(state, 0) + 1
+        self._acknowledged = self._writer.append(
+            {
+                "type": "control",
+                "control": "stop_acknowledged",
+                "latency_ms": latency_ms,
+                "final_states": final_states,
+                "unconfirmed": unconfirmed,
+                "rule_ids": [STOP_RULE],
+            },
+            fsync=True,
+        )
+
+    def _start_gate(
+        self, call_id: str, recheck: Decision, waiter: _Waiter, cancellable: bool = True
+    ) -> CallResult | None:
         """The stop check and the `started` write, under one lock.
 
         A call cannot pass the stop check and then write `started` after a stop.
@@ -385,6 +472,7 @@ class Dispatcher:
             if not recheck.allowed:
                 return self._deny(call_id, recheck)
             self._record(call_id, State.STARTED, fsync=True)
+            self._active[call_id] = _Active(waiter.loop, cancellable, asyncio.Event())
             return None
 
     def close_open_calls(self, summary: str) -> list[str]:
@@ -511,11 +599,82 @@ class Dispatcher:
             call_id, State.DENIED, policy_rule=decision.policy_rule, stop=decision.stop
         )
 
+    async def _run_active(
+        self, call_id: str, work: Awaitable[Any], cancelled_fields: dict[str, Any] | None = None
+    ) -> Any:
+        """Run a started call as a task. A stop cancels it, or waits for it if it cannot be
+        cancelled. Returns its value, raises its error, or raises `_EndedByStop` after
+        recording the final state a stop left it in."""
+        task = asyncio.ensure_future(work)
+        with self._writer.lock:
+            entry = self._active[call_id]
+            entry.task = task
+            if entry.cancel_now:
+                task.cancel()
+        stopped = asyncio.ensure_future(entry.stopped.wait())
+        try:
+            await asyncio.wait({task, stopped}, return_when=asyncio.FIRST_COMPLETED)
+            if not task.done():
+                if entry.cancellable:
+                    await asyncio.wait({task})
+                else:
+                    await asyncio.wait({task}, timeout=self._cancel_grace_s)
+        except asyncio.CancelledError:
+            task.cancel()
+            raise
+        finally:
+            stopped.cancel()
+        with self._writer.lock:
+            # Once the call leaves `_active`, a stop no longer touches it.
+            del self._active[call_id]
+            if self._states[call_id] is not State.CANCEL_REQUESTED:
+                return task.result()
+            if not task.done():
+                # A write that may still be running. It is never called cancelled.
+                self._orphans.add(task)
+                task.add_done_callback(self._orphans.discard)
+                self._record(
+                    call_id,
+                    State.UNKNOWN,
+                    fsync=True,
+                    stop=True,
+                    result_summary="still running when the stop grace ended, a read-back checks it",
+                )
+                raise _EndedByStop(CallResult(call_id, State.UNKNOWN, stop=True))
+            if task.cancelled():
+                raise _EndedByStop(self._stop_cancelled(call_id, **(cancelled_fields or {})))
+            error = task.exception()
+            if error is not None:
+                self._record(
+                    call_id,
+                    State.UNKNOWN,
+                    fsync=True,
+                    stop=True,
+                    error_class=getattr(error, "error_class", "tool_error"),
+                    result_summary="failed after the stop request, the outcome is not known",
+                )
+                raise _EndedByStop(CallResult(call_id, State.UNKNOWN, stop=True))
+            return task.result()
+
+    def _stop_cancelled(self, call_id: str, **fields: Any) -> CallResult:
+        self._record(
+            call_id,
+            State.CANCELLED,
+            stop=True,
+            policy_rule=STOP_RULE,
+            rule_ids=[STOP_RULE],
+            result_summary="cancelled while running, the adapter stopped",
+            **fields,
+        )
+        return CallResult(call_id, State.CANCELLED, policy_rule=STOP_RULE, stop=True)
+
     async def _run_tool(
         self, call_id: str, proposal: Proposal, spec: ToolSpec | None, started: float
     ) -> CallResult:
         if spec is None:
             # Fail closed if a call to a missing tool ever gets this far.
+            with self._writer.lock:
+                self._active.pop(call_id, None)
             self._record(
                 call_id,
                 State.FAILED,
@@ -526,9 +685,9 @@ class Dispatcher:
             return CallResult(call_id, State.FAILED, error_class="tool_error")
         durable = spec.effect in WRITE_EFFECTS
         try:
-            result = await spec.adapter(dict(proposal.args))
-        except asyncio.CancelledError:
-            raise
+            result = await self._run_active(call_id, spec.adapter(dict(proposal.args)))
+        except _EndedByStop as ended:
+            return ended.result
         except ToolError as exc:
             self._record(
                 call_id,
@@ -540,6 +699,8 @@ class Dispatcher:
                 duration_ms=self._elapsed_ms(started),
             )
             return CallResult(call_id, State.FAILED, error_class=exc.error_class)
+        except asyncio.CancelledError:
+            raise
         except Exception as exc:
             self._record(
                 call_id,
@@ -564,8 +725,19 @@ class Dispatcher:
 
     async def _run_model(self, call_id: str, proposal: Proposal, started: float) -> CallResult:
         assert proposal.request is not None
+        # The provider may bill a call it had started, so a cancelled call is charged the
+        # most it can cost, marked estimated.
+        bound = self._model.max_cost_usd(proposal.request)
         try:
-            reply = await self._model.complete(proposal.request)
+            reply = await self._run_active(
+                call_id,
+                self._model.complete(proposal.request),
+                {"cost_usd": round(bound, 6), "cost_estimated": True},
+            )
+        except _EndedByStop as ended:
+            if ended.result.state is State.CANCELLED:
+                self._add_cost(proposal.request_id, bound)
+            return ended.result
         except ModelError as exc:
             self._record(
                 call_id,
@@ -661,6 +833,8 @@ class Dispatcher:
             if fields.get("stop"):
                 request_id = self._request_ids[call_id]
                 self._stopped[request_id] = self._stopped.get(request_id, 0) + 1
+            if state in FINAL_STATES:
+                self._maybe_acknowledge()
             return record
 
     def _new_call_id(self, request_id: str) -> str:
@@ -679,3 +853,10 @@ class Dispatcher:
 
     def _elapsed_ms(self, started: float) -> int:
         return round((self._clock() - started) * 1000)
+
+
+def _call_threadsafe(loop: asyncio.AbstractEventLoop, callback: Callable[[], Any]) -> None:
+    try:
+        loop.call_soon_threadsafe(callback)
+    except RuntimeError:
+        pass  # the loop is closed: nothing waits any more

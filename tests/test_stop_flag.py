@@ -1,6 +1,6 @@
-"""The stop flag. After `stop_requested`, no call starts (T-10's core, in Tier A form).
+"""The stop flag. After `stop_requested`, no call starts (T-10's core).
 
-Tier A has no active-call cancellation: an active call runs to its end. Tier B adds it.
+An active read is cancelled. Tier B's full cancel sequence is in tests/test_t8_t10_stop.py.
 """
 
 import asyncio
@@ -9,7 +9,7 @@ import time
 
 import pytest
 
-from hr_steward.runtime.dispatcher import STOP_RULE, Dispatcher
+from hr_steward.runtime.dispatcher import STOP_RULE, Dispatcher, _Active
 from hr_steward.runtime.lifecycle import State
 from hr_steward.runtime.stub_model import Reply
 from hr_steward.runtime.tools import Effect
@@ -103,8 +103,9 @@ def test_a_stop_from_another_thread_lands_during_an_active_call(runtime):
     cancelled = record_in_state(recs, second.call_id, "cancelled")
     assert (cancelled["stop"], cancelled["policy_rule"]) == (True, STOP_RULE)
     assert waiting.calls == []
-    # Tier A cannot cancel an active call, so it ends on its own.
-    assert first.state is State.COMPLETED
+    # Tier B cancels an active read: cancel_requested, then cancelled once the task ended.
+    assert first.state is State.CANCELLED
+    assert states(recs, first.call_id)[-2:] == ["cancel_requested", "cancelled"]
     check_no_start_after_stop(recs)
 
 
@@ -138,13 +139,14 @@ def test_a_stop_between_the_stop_check_and_the_started_write_waits_for_the_lock(
 def test_check_no_start_after_stop_fails_without_the_gate_lock(runtime, monkeypatch):
     """The check above can fail: remove the lock from the gate and the race shows."""
 
-    def gate_without_lock(self, call_id, recheck, waiter):
+    def gate_without_lock(self, call_id, recheck, waiter, cancellable=True):
         self._waiting.pop(call_id, None)
         if self._stop is not None:
             raise AssertionError("not reached in this test")
         in_window.set()
         time.sleep(0.2)
         self._record(call_id, State.STARTED, fsync=True)
+        self._active[call_id] = _Active(waiter.loop, cancellable, asyncio.Event())
 
     tool = FakeTool()
     run = make_run(runtime, {"get_leave_balance": (Effect.READ, tool)})

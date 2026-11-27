@@ -2,7 +2,6 @@
 
 import re
 import time
-from collections import Counter
 from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -80,8 +79,15 @@ class Runtime:
             fsync=True,
         )
         attempts = rules.data.budgets.model_attempts_per_call if rules is not None else 3
+        grace_ms = rules.data.stop.cancel_grace_ms if rules is not None else 1000
         dispatcher = Dispatcher(
-            writer, model=model, tools=tools, hooks=hooks, max_attempts=attempts, clock=self.clock
+            writer,
+            model=model,
+            tools=tools,
+            hooks=hooks,
+            max_attempts=attempts,
+            clock=self.clock,
+            cancel_grace_s=grace_ms / 1000,
         )
         threshold = rules.data.budgets.circuit_breaker_failed_requests if rules is not None else 3
         return Run(
@@ -279,21 +285,12 @@ class Run:
             self._finished = True
             self.dispatcher.close_open_calls("no final state when the run ended")
             latency_ms = None
-            stop = self.dispatcher.stop
-            if stop is not None:
+            if self.dispatcher.stop is not None:
                 outcome, cause, rule_ids = "stopped", "stop", [STOP_RULE]
-                latency_ms = round((utc_now() - stop.requested_at).total_seconds() * 1000)
-                states = self.dispatcher.states()
-                listed = [*stop.active_call_ids, *stop.queued_call_ids]
-                self.writer.append(
-                    {
-                        "type": "control",
-                        "control": "stop_acknowledged",
-                        "latency_ms": latency_ms,
-                        "final_states": dict(Counter(states[c].value for c in listed)),
-                    },
-                    fsync=True,
-                )
+                # Written by the dispatcher when the last stopped call ended, or here.
+                acknowledged = self.dispatcher.acknowledge_stop()
+                assert acknowledged is not None
+                latency_ms = acknowledged["latency_ms"]
             summary = summarize(
                 read_trace(self.trace_path).records,
                 outcome=outcome,

@@ -78,6 +78,12 @@ class ToolSpec:
     effect: Effect
     adapter: Adapter
 
+    @property
+    def cancellable(self) -> bool:
+        """A read can be cancelled mid-call. A write cannot: the remote side may have taken
+        it, so a stop waits for it and records what the evidence supports."""
+        return self.effect is Effect.READ
+
 
 class ToolRegistry:
     def __init__(self) -> None:
