@@ -135,7 +135,7 @@ Two independent signals trigger the escalation: the router's `dangerous_action` 
 - **Tool calls:** retry only reads. After a failed or `unknown` write, run a verification read. Never repeat a write blindly.
 - **Circuit breaker:** after 3 consecutive failed requests, the run stops. Unprocessed emails stay unmarked for the next run.
 - **Denial streak:** 3 consecutive denials end the run with an escalation.
-- **Cost cap:** checked before each model call, against the call's maximum tokens times the provider's price. The value is `RUN_COST_LIMIT_USD`. The agent will not start without one.
+- **Cost cap:** checked before each model call, against the call's maximum tokens times the provider's price. The cap in force is the lower of `budgets.cost_cap_usd_per_run` in `rules/rules.yaml` and `RUN_COST_LIMIT_USD` in `.env`. The rules file is the ceiling: the agent refuses to start when `RUN_COST_LIMIT_USD` is higher, and it starts with the rules value when `.env` sets none.
 
 ## Model failure handling
 

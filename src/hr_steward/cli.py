@@ -9,7 +9,9 @@ import uvicorn
 
 from hr_steward import __version__
 from hr_steward.dbfile import holds_something_else
+from hr_steward.env import DEFAULT_ENV_FILE
 from hr_steward.policy.rules import RulesError, load_rules
+from hr_steward.policy.startup import StartupError, load_startup
 from hr_steward.sandbox.schema import TABLES
 from hr_steward.sandbox.seed import SeedError, SeedPolicy, seed_database
 from hr_steward.sandbox.service import create_app
@@ -42,9 +44,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     rules = sub.add_parser("rules", help="work with the rules file")
     rules_sub = rules.add_subparsers(dest="rules_command", metavar="ACTION", required=True)
-    check = rules_sub.add_parser("check", help="run the start-up checks on the rules file")
+    check = rules_sub.add_parser(
+        "check", help="run the start-up checks on the rules file and the cost limit in .env"
+    )
     check.add_argument(
         "--file", default=str(DEFAULT_RULES), help="the rules file (default: rules/rules.yaml)"
+    )
+    check.add_argument(
+        "--env-file", default=str(DEFAULT_ENV_FILE), help="the env file (default: .env)"
     )
 
     sandbox = sub.add_parser("sandbox", help="the sandbox HR systems")
@@ -73,15 +80,25 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def check_rules(path: Path) -> int:
-    """Run the start-up checks. Print every problem and return 1, or return 0 when none."""
+def check_rules(path: Path, env_file: Path) -> int:
+    """Run the start-up checks. Print every problem and return 1, or return 0 when none.
+
+    The rules file and the cost limit in .env are checked together. The cost cap in force is
+    the lower of the two, and a limit above the rules file stops the start.
+    """
     try:
-        rules = load_rules(path)
-    except RulesError as exc:
-        print(exc, file=sys.stderr)
-        print("hr-steward: refusing to start", file=sys.stderr)
-        return 1
+        startup = load_startup(path, env_file)
+    except StartupError as exc:
+        return _refuse_to_start(exc)
+    rules = startup.rules
+    ceiling = rules.data.budgets.cost_cap_usd_per_run
+    limit = startup.env_cost_limit_usd
+    shown = f"{limit:g}" if limit is not None else "not set"
     print(f"rules ok: version {rules.version}, sha256 {rules.sha256}")
+    print(
+        f"cost cap: {startup.cost_cap_usd:g} USD per run "
+        f"(rules file {ceiling:g}, RUN_COST_LIMIT_USD {shown})"
+    )
     return 0
 
 
@@ -149,7 +166,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.print_help()
         return 0
     if args.command == "rules":
-        return check_rules(Path(args.file))
+        return check_rules(Path(args.file), Path(args.env_file))
     if args.command == "sandbox":
         if args.sandbox_command == "seed":
             return sandbox_seed(Path(args.db), Path(args.state), Path(args.rules))

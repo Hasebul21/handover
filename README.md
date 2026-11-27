@@ -131,7 +131,7 @@ Copy `.env.example` to `.env`. The `.env` file is never committed.
 | `MODEL_BASE_URL` | Any OpenAI-compatible endpoint | OpenRouter |
 | `MODEL_NAME` | The model to call | `anthropic/claude-haiku-5.5` |
 | `MODEL_API_KEY` | Your own key for that provider | empty |
-| `RUN_COST_LIMIT_USD` | Hard cap on model cost per run, checked in code before each model call | `10` |
+| `RUN_COST_LIMIT_USD` | Cap on model cost per run, checked in code before each model call. The cap in force is the lower of this and `budgets.cost_cap_usd_per_run` in `rules/rules.yaml`. A value above the rules file stops the start | `2.0` |
 | `SANDBOX_TODAY` | The sandbox clock used by the demo scenarios | `2026-12-01` |
 
 The sandbox service also reads `config/sandbox.yaml`, which sets a latency and a fault mode (`none`, `slow`, `timeout` or `error`) for each group of endpoints. It listens on `127.0.0.1` only.
