@@ -73,6 +73,9 @@ def test_unknown_types_are_not_written():
         ("Mobile 01000000047", "Mobile *********47"),
         ("Leave 2026-12-23 to 2026-12-30", "Leave 2026-12-23 to 2026-12-30"),
         ("E011 spent 900, remaining 100", "E011 spent 900, remaining 100"),
+        ("Call (555) 123-4567.", "Call (***) ***-**67."),
+        ("USD 150.00 of 1,000 used", "USD 150.00 of 1,000 used"),
+        ("leave 2026-12-23.", "leave 2026-12-23."),
         ("Request req-20261201-0012 at 2026-12-01T09:58", None),
     ],
 )
@@ -100,6 +103,10 @@ def test_an_email_at_the_cut_is_still_masked():
         ("write to émaria@acme.example", "maria"),
         ("write to " + "m" * 100 + "x@acme.example", "mmmmmmmm"),
         ("ask maria@localhost", "aria@"),
+        ("call (555) 123-4567 now", "123-45"),
+        ("call 555 1234 now", "555 12"),
+        ("call 555.123.4567 now", "555.123"),
+        ("call 555/123/4567 now", "555/123"),
     ],
 )
 def test_masking_does_not_fail_open(text, private):

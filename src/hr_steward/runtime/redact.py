@@ -26,8 +26,10 @@ FIELD_NAME = re.compile(r"^[a-z_][a-z0-9_]{0,40}$")
 # lookbehind). The number run is possessive and always succeeds, so no start rescans.
 # The email local part takes any word character, so "_maria@" and "émaria@" are masked.
 EMAIL = re.compile(r"(?<![\w.%+-])([\w.%+-])[\w.%+-]*@([\w-]+(?:\.[\w-]+)*)?")
-NUMBER_RUN = re.compile(r"(?<![\w-])\+?\d[\d -]*+")
-NUMBER_MIN_DIGITS = 8
+# A phone-like span: digits with the separators people write in numbers.
+NUMBER_RUN = re.compile(r"(?<![\w-])[+(]?\d[\d ().\/-]*+")
+NUMBER_SEPARATORS = " ().\\/-"
+NUMBER_MIN_DIGITS = 7
 ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
@@ -61,8 +63,9 @@ def mask_inline(text: str) -> str:
     """Mask email addresses and phone-like numbers inside readable text.
 
     Used for `reason` and `result_summary`, which must stay readable. An email keeps its
-    first character and domain. A run of 8 or more digits keeps its last 2. Dates, IDs
-    and amounts are kept. When unsure, it masks: a long run of amounts is masked too.
+    first character and domain. A phone-like span of 7 or more digits keeps its last 2.
+    Dates, IDs and amounts are kept. When unsure, it masks: a long run of amounts is
+    masked too.
     """
     text = EMAIL.sub(r"\1***@\2", text)
     return NUMBER_RUN.sub(_mask_number, text)
@@ -70,7 +73,7 @@ def mask_inline(text: str) -> str:
 
 def _mask_number(match: re.Match[str]) -> str:
     run = match.group(0)
-    core = run.rstrip(" -")
+    core = run.rstrip(NUMBER_SEPARATORS)
     digits = sum(ch.isdigit() for ch in core)
     if digits < NUMBER_MIN_DIGITS:
         return run
