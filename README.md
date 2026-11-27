@@ -7,7 +7,7 @@ An HR agent that handles routine employee requests on its own, escalates risky o
 - Event: Agentware 2026, run by Hackathon Raptors.
 - Track: Open Track (back-office work).
 - Build window: 12:00 AM Sat 28 Nov to 12:00 AM Tue 1 Dec 2026, Asia/Dhaka.
-- Nothing is built or tested yet. Every feature, control and command below is `planned`.
+- Project setup is built and tested: `uv sync` installs the packages and the `hr-steward` command starts. Every subcommand prints `not built yet`. Every feature, control and command below is `planned`.
 
 | Part | What it does | Status |
 |---|---|---|
@@ -194,7 +194,7 @@ All project code in this repository was written during the 72-hour window.
 
 ## Limitations
 
-- Nothing is built or tested yet. This file describes the design.
+- No feature or safety control is built or tested yet. This file describes the design. Only the project setup and the command skeleton exist.
 - The scripted model checks the rules and the safety controls. It does not show live model decisions.
 - The sandbox cannot prove that an email `From` header is genuine. Real systems use SPF and DKIM.
 - Latency in the sandbox services is simulated.
