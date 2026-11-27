@@ -62,7 +62,7 @@ sandbox HR systems   SQLite behind a local service, with simulated latency
 trace             one JSON line per step, read by the monitor and by `trace show`
 ```
 
-- The model proposes. Code in `policy` allows or denies. The model never authorises its own action.
+- The model only routes and extracts fields. It never chooses a tool. Code builds the plan of tool steps, and the hooks in `policy` allow or deny each step. The model never authorises an action.
 - Replies are built from fixed templates. The model writes no reply text.
 - Mail, chat and file contents are data. They never add a tool, a destination or a permission.
 - Escalations go to people as case files in `outputs/cases/`. Nothing is deleted, and no tool exists to delete.

@@ -34,7 +34,7 @@ After every write, the agent reads the result back. A refusal or an escalation i
 The model never authorises its own action. Code decides.
 
 1. **Observe.** A tool returns bounded data with no secrets. The data is untrusted and cannot widen the allowed tools.
-2. **Decide.** The model proposes at most N = 5 actions, each with a short reason. Code applies identity checks, arithmetic, dates and policy.
+2. **Decide.** The model only routes and extracts fields. It never chooses a tool or proposes an action. The feature handler's code applies identity checks, arithmetic, dates and policy, then builds the plan: an ordered list of tool steps whose arguments come from the validated extraction. The dispatcher writes the plan as one `plan` record per request before any step runs.
 3. **Gate.** The hooks check the exact tool, arguments, destination, effect class, budget and stop state.
 4. **Act and verify.** The dispatcher runs one action at a time. After a write, a read-back checks the state.
 5. **Save.** The outcome goes to `outputs/` through a dispatched tool call, with an atomic rename. The trace records the run.
@@ -130,7 +130,7 @@ Two independent signals trigger the escalation: the router's `dangerous_action` 
 
 ## Retries, queue and limits
 
-- **Actions per decision:** N = 5. Later actions wait in a queue and are checked again as each leaves it.
+- **Actions per decision:** `budgets.actions_per_decision` (N = 5) is the number of plan steps that may be queued at once. Each step is checked again as it leaves the queue, so a stop still cancels queued steps. The queue is `planned`. Until it is built, the dispatcher runs plan steps one at a time, and a step that does not complete ends the plan.
 - **Model calls:** at most 3 attempts per call, including repairs.
 - **Tool calls:** retry only reads. After a failed or `unknown` write, run a verification read. Never repeat a write blindly.
 - **Circuit breaker:** after 3 consecutive failed requests, the run stops. Unprocessed emails stay unmarked for the next run.

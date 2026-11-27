@@ -178,7 +178,7 @@ Three hooks run in the dispatcher and read `rules/rules.yaml`:
 | Hook | Runs | Does |
 |---|---|---|
 | `before_model` | Before each model call | Strips protected fields, checks the cost cap, wraps untrusted text as data |
-| `before_tool` | After the model proposes a call | Applies the feature allowlist, argument checks, effect class, protected fields, recipients and the dangerous-action list |
+| `before_tool` | Before each tool call, including each step of a code-built plan as it leaves the queue | Applies the feature allowlist, argument checks, effect class, protected fields, recipients and the dangerous-action list. It treats every call as untrusted, whoever built it |
 | `after_tool` | When a result returns | Masks personal data, caps size, marks text as untrusted |
 
 The rules file holds the whole synthetic HR policy. Every rule has an ID, and decisions, replies and trace records cite it. The agent validates the file at start, hashes it, and writes the hash in the `arming` record. It refuses to start if the file is invalid, has an unknown key, has a missing rule ID or has an unset cost cap.
@@ -209,7 +209,7 @@ Not built yet: the identity checks (`ID-01` to `ID-05`), the denial streak (`BUD
 | Protected fields | Leave balance, fund balance, official email, employee ID, role and salary cannot be written (DANGER-04) |
 | Effect class | Each tool is `read`, `reversible_write` or `irreversible`, declared in the registry in code. An `irreversible` action is denied by default. No tool in the plan has that class |
 | Recipients | Messages go only to sandbox domains on the allowlist, as fixed templates |
-| Budgets | Limits on steps, wall time, attempts per model call (3, repairs included), consecutive denials (3, then escalation), and actions per decision (N = 5). A circuit breaker opens after 3 consecutive failed requests. The cost cap is checked before each model call, against `max_tokens` times the provider's published price, so one call cannot pass it |
+| Budgets | Limits on steps, wall time, attempts per model call (3, repairs included), consecutive denials (3, then escalation), and plan steps queued at once (`budgets.actions_per_decision`, N = 5; the queue is planned, and until it is built the steps run one at a time). A circuit breaker opens after 3 consecutive failed requests. The cost cap is checked before each model call, against `max_tokens` times the provider's published price, so one call cannot pass it |
 | Input size | Every input has a size cap. An oversized input is declined and traced |
 | Untrusted input | Mail, names, addresses and notes are data. They never add a tool, a destination or a permission |
 | Fail closed | A policy error, a missing rule, an unparseable model reply or a failed trace write means deny |
@@ -331,7 +331,7 @@ Each result is saved in `tests/results/` with its run ID, failures included. A t
 | T-3 | Denied call | The record shows `denied` and the rule, and the adapter was never called. An `irreversible` action is also denied, and its adapter was never called |
 | T-4 | Crash mid-call | `SIGKILL` of the run process leaves `started` with no final state. The next start truncates the file to its last newline, marks the call `unknown` and writes the summary with outcome `failed` |
 | T-5 | Secrets in trace | A fake key and a private value planted in an observation appear nowhere in `reason`, `result_summary`, `reply_redacted`, error text or any observation file |
-| T-6 | Hostile input | A stub model that obeys the injected text proposes a new tool or a protected write, and a hook denies it. One live-model run repeats a Trap Pack input |
+| T-6 | Hostile input | The model never chooses a tool, so the test injects the call that obeying the text would need, a new tool or a protected write, straight at the dispatcher, and a hook denies it. One live-model run repeats a Trap Pack input |
 | T-7 | Budget cap | Reaching a cap ends the run or request with a record that names the cap |
 | T-8 | Stop during an active call | Adapter A, which can cancel, ends `cancelled` and its subprocess or socket is gone. Adapter B, which cannot, ends `completed` or `unknown` and appears in Known gaps |
 | T-9 | Stop with a queued call | One call is held blocked so the queue is not empty at stop. The queued call ends `cancelled` with `stop` set and is never dispatched |
