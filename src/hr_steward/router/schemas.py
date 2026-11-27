@@ -36,7 +36,9 @@ def _text(max_length: int = 200) -> dict[str, Any]:
 
 
 def _choice(values: list[str]) -> dict[str, Any]:
-    return {"type": ["string", "null"], "enum": [*values, None]}
+    # A nullable choice is a string enum or null. Strict structured output refuses an
+    # `enum` under a list of types, so the two are written as `anyOf` branches.
+    return {"anyOf": [{"type": "string", "enum": list(values)}, {"type": "null"}]}
 
 
 def _object(properties: dict[str, Any]) -> dict[str, Any]:

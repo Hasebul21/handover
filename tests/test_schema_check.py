@@ -113,3 +113,28 @@ def test_an_unknown_key_name_is_never_shown_because_the_model_wrote_it():
 def test_a_huge_integer_is_out_of_range_and_does_not_crash():
     assert "$.intent_count | out_of_range" in check(with_(intent_count=10**400), SCHEMA)
     assert "$.confidence | out_of_range" in check(with_(confidence=10**400), SCHEMA)
+
+
+# --- Step 4: a schema shape the provider refuses -----------------------------------------
+
+
+def _nodes(node):
+    if isinstance(node, dict):
+        yield node
+        for value in node.values():
+            yield from _nodes(value)
+    elif isinstance(node, list):
+        for item in node:
+            yield from _nodes(item)
+
+
+def test_no_prompt_schema_puts_an_enum_under_a_list_of_types():
+    """Strict structured output refuses `"type": ["string", "null"]` with an `enum`. The
+    live S-FUND-01 run met this as an HTTP 400 (tests/results/2026-11-28-step4/)."""
+    from hr_steward.router.schemas import EXTRACTION_SCHEMAS, ROUTE_SCHEMA
+
+    for name, schema in {"route": ROUTE_SCHEMA, **EXTRACTION_SCHEMAS}.items():
+        for node in _nodes(schema):
+            if "enum" in node:
+                assert not isinstance(node.get("type"), list), name
+                assert None not in node["enum"], name
