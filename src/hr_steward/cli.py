@@ -8,10 +8,13 @@ from pathlib import Path
 import uvicorn
 
 from hr_steward import __version__
+from hr_steward.audit.replay import PREFIX, replay
+from hr_steward.audit.trace_show import show
 from hr_steward.dbfile import holds_something_else
 from hr_steward.env import DEFAULT_ENV_FILE
 from hr_steward.policy.rules import RulesError, load_rules
 from hr_steward.policy.startup import StartupError, load_startup
+from hr_steward.runtime.stopfile import RUN_ID
 from hr_steward.sandbox.schema import TABLES
 from hr_steward.sandbox.seed import SeedError, SeedPolicy, seed_database
 from hr_steward.sandbox.service import create_app
@@ -120,6 +123,14 @@ def build_parser() -> argparse.ArgumentParser:
     trace_sub = trace.add_subparsers(dest="trace_command", metavar="ACTION", required=True)
     show = trace_sub.add_parser("show", help="print a run, request by request")
     show.add_argument("run_id", metavar="RUN_ID")
+    show.add_argument("--traces", default=str(DEFAULT_TRACES), help="the traces folder")
+
+    replay = sub.add_parser(
+        "replay", help="check a saved run's decisions with the scripted model, not live"
+    )
+    replay.add_argument("run_id", metavar="RUN_ID")
+    replay.add_argument("--traces", default=str(DEFAULT_TRACES), help="the traces folder")
+    replay.add_argument("--rules", default=str(DEFAULT_RULES), help="the rules file")
 
     return parser
 
@@ -289,6 +300,34 @@ def eval_command(args: argparse.Namespace) -> int:
     return 1 if counts["fail"] else 0
 
 
+def _trace_file(traces: Path, run_id: str) -> Path | None:
+    if not RUN_ID.match(run_id):
+        print(f"{run_id!r} is not a run ID, such as run-20261128-0001")
+        return None
+    path = traces / f"{run_id}.jsonl"
+    if not path.exists():
+        print(f"no trace for {run_id} in {traces}")
+        return None
+    return path
+
+
+def trace_show_command(traces: Path, run_id: str) -> int:
+    path = _trace_file(traces, run_id)
+    return 2 if path is None else show(path)
+
+
+def replay_command(traces: Path, run_id: str, rules_path: Path) -> int:
+    path = _trace_file(traces, run_id)
+    if path is None:
+        return 2
+    try:
+        rules = load_rules(rules_path)
+    except RulesError as exc:
+        print(f"{PREFIX} the rules file is not valid: {exc}")
+        return 2
+    return 0 if replay(path, rules).ok else 1
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -305,6 +344,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return run_command(args)
     if args.command == "eval":
         return eval_command(args)
+    if args.command == "trace":
+        return trace_show_command(Path(args.traces), args.run_id)
+    if args.command == "replay":
+        return replay_command(Path(args.traces), args.run_id, Path(args.rules))
     if args.command == "stop":
         return stop_command(Path(args.traces), args.run_id, wait_s=args.wait)
     name = f"{args.command} {args.trace_command}" if args.command == "trace" else args.command

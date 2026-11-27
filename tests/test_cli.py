@@ -10,7 +10,6 @@ STUB_COMMANDS = [
     (["serve"], "serve"),
     (["report"], "report"),
     (["monitor"], "monitor"),
-    (["trace", "show", "RUN-1"], "trace show"),
 ]
 
 
