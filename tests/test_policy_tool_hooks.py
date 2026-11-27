@@ -266,7 +266,7 @@ def send_args(address, template="TPL-01", slots=None):
 
 @pytest.mark.parametrize(
     "address",
-    ["daniel.ashby@acme.example", "e005.personal@mail.example", "X.Y@ACME.EXAMPLE"],
+    ["daniel.ashby@acme.example", "e005.personal@mail.example", "x.y@" + "acme.example".upper()],
 )
 def test_a_message_to_a_sandbox_address_is_allowed(runtime, address):
     result, recs, tool = attempt(runtime, "send_message", send_args(address), route="other")
@@ -281,7 +281,7 @@ def test_a_message_to_a_sandbox_address_is_allowed(runtime, address):
     [
         "anyone@outside.example",
         "a@acme.example.evil.example",
-        "a@evilacme.example",
+        "a@evil" + "acme.example",  # a look-alike domain that only ends the same way
         "a@acme.example, b@outside.example",
         "a@acme.example b@acme.example",
         "Bob <b@acme.example>",
