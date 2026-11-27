@@ -4,15 +4,14 @@ Channel first, then the router model (ROUTE-01). A request the router cannot rou
 its fixed reply (ROUTE-02, ROUTE-03). A handler that finds the request is not of its type
 returns `wrong_route`: it is routed once more with that label excluded, then escalated
 (ROUTE-05). A route with no handler yet is checked against the route table (ROUTE-04) and
-escalated to HR. The fund handler is the first feature. Leave is a stand-in that only
-recognises a request that is not about leave; Step 5 replaces it.
+escalated to HR. Fund requests and leave applications have their handlers.
 """
 
 from hr_steward.agent.common import fail_unreadable
 from hr_steward.agent.fund import handle_fund
+from hr_steward.agent.leave import handle_leave
 from hr_steward.agent.request import Identity, Outcome
 from hr_steward.agent.request import RequestContext as Ctx
-from hr_steward.router.extract import extract
 from hr_steward.router.router import RouteDecision, route_message
 
 GENERIC = "other"  # the route whose tool list covers identity and replies
@@ -91,7 +90,7 @@ async def after_route(ctx: Ctx, decision: RouteDecision, excluded: str | None) -
     if route == "fund_request":
         outcome = await handle_fund(ctx)
     elif route == "leave_request":
-        outcome = await leave_stand_in(ctx)
+        outcome = await handle_leave(ctx)
     else:
         outcome = await not_built(ctx, route)
     if not outcome.wrong_route:
@@ -181,40 +180,6 @@ async def not_built(ctx: Ctx, route: str) -> Outcome:
     return await escalate(
         ctx, identity, ["ROUTE-04"], {"reason": "handler_not_built", "route": route}
     )
-
-
-async def leave_stand_in(ctx: Ctx) -> Outcome:
-    """Until Step 5: a leave request with no dates is not a leave request (ROUTE-05)."""
-    route = "leave_request"
-    extraction = await extract(
-        ctx.dispatcher,
-        route,
-        ctx.incoming.message(),
-        request_id=ctx.request_id,
-        step=ctx.next_step(),
-    )
-    if extraction.kind in ("failed", "cancelled"):
-        identity = await ctx.identify(None, GENERIC, scan=False)
-        return await fail_unreadable(
-            ctx,
-            identity,
-            extraction.cause,
-            extraction.rule_ids,
-            cancelled=extraction.kind == "cancelled",
-            fatal=extraction.fatal,
-            route=GENERIC,
-        )
-    fields = extraction.fields or {}
-    if (
-        extraction.kind == "ok"
-        and fields.get("start_date") is None
-        and fields.get("end_date") is None
-    ):
-        ctx.dispatcher.record_control(
-            "wrong_route", request_id=ctx.request_id, route=route, rule_ids=["ROUTE-05"]
-        )
-        return Outcome("escalated", ["ROUTE-05"], wrong_route=True)
-    return await escalate(ctx, None, ["ROUTE-04"], {"reason": "handler_not_built", "route": route})
 
 
 def _employee(identity: Identity) -> str | None:
