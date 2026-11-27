@@ -3,8 +3,8 @@
 The model only routes and extracts. After routing, the handler's code builds an ordered
 list of tool steps from the validated extraction. The dispatcher writes one `plan` control
 record per request, then runs the steps one at a time. Each step is checked by the hooks
-as it leaves the queue. The queue of N = 5 is planned for Step 6: until then a plan runs
-sequentially, so at most one step is queued at a time.
+as it leaves the queue. Up to N = 5 steps are queued ahead, and they still run one at a
+time, in order.
 """
 
 import asyncio
@@ -18,7 +18,7 @@ from hr_steward.runtime.tools import Effect
 
 from support.builders import make_run
 from support.fakes import FakeTool
-from support.traces import call_records, controls, records
+from support.traces import call_records, controls, record_in_state, records, states
 
 SHIPPED = Path(__file__).resolve().parents[1] / "rules" / "rules.yaml"
 RID = "req-20261201-0001"
@@ -89,7 +89,7 @@ def test_the_plan_is_one_record_before_any_step(runtime):
     assert plan["steps"][3]["verifies"] == 3
     assert (plan["queue_limit"], plan["queue_mode"], plan["decided_by"]) == (
         5,
-        "sequential",
+        "queued",
         "code",
     )
     assert result.completed and len(result.results) == 4
@@ -111,9 +111,9 @@ def test_steps_run_in_order_through_the_dispatcher(runtime):
     assert all(p["route"] == "fund_request" and p["feature"] == "fund" for p in proposed)
     assert proposed[3]["verifies"] == ids[2]  # the read-back names the write's call ID
     assert [call_records(recs, i)[-1]["state"] for i in ids] == ["completed"] * 4
-    # Sequential until Step 6: each step ends before the next is proposed.
+    # Queued ahead, but run in order: each step ends before the next one starts.
     ends = [call_records(recs, i)[-1]["seq"] for i in ids]
-    starts = [call_records(recs, i)[0]["seq"] for i in ids]
+    starts = [record_in_state(recs, i, "started")["seq"] for i in ids]
     assert all(ends[k] < starts[k + 1] for k in range(3))
     end = controls(recs, "plan_end")[0]
     assert (end["steps_done"], end["steps_total"]) == (4, 4)
@@ -158,7 +158,7 @@ def test_a_step_outside_the_route_allowlist_is_denied_as_it_leaves_the_queue(run
     assert fakes["append_fund_ledger"].calls == []
 
 
-def test_a_stop_during_the_plan_denies_the_next_step_and_runs_nothing_after(runtime):
+def test_a_stop_during_the_plan_cancels_the_queued_steps_and_runs_nothing_after(runtime):
     holder = {}
 
     def stop_now():
@@ -172,7 +172,11 @@ def test_a_stop_during_the_plan_denies_the_next_step_and_runs_nothing_after(runt
     assert result.stopped_at == 3
     assert result.results[-1].policy_rule == "STOP-01"
     assert fakes["append_fund_ledger"].calls == []
-    assert controls(recs, "plan_end")[0]["state"] == "denied"
+    assert controls(recs, "plan_end")[0]["state"] == "cancelled"
+    # The steps queued behind the stop were never dispatched.
+    for later in tool_ids(recs)[2:]:
+        assert states(recs, later)[-1] == "cancelled"
+        assert record_in_state(recs, later, "cancelled")["stop"] is True
 
 
 def test_one_plan_per_request(runtime):

@@ -7,9 +7,11 @@ then runs the steps through the one dispatch path, so every step is checked by t
 as it leaves the queue.
 
 `budgets.actions_per_decision` (BUDGET-07) is the queue limit: how many plan steps may be
-queued at once. The queue is planned for Step 6. Until it exists, a plan runs sequentially:
-one step is proposed, checked, run and finished before the next is proposed, so at most one
-step is queued. A step that does not complete ends the plan, and later steps never run.
+in the queue at once. Up to that many steps are proposed and queued ahead. Each waits for
+the step before it to finish and pass its check, then for its turn, and the policy is
+checked again as it leaves the queue. A step that does not complete ends the plan: the
+steps still queued are withdrawn, `cancelled` and never dispatched. A stop cancels them
+where they wait.
 """
 
 import asyncio
@@ -18,11 +20,12 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from hr_steward.runtime.dispatcher import CallResult, Dispatcher, Proposal
+from hr_steward.runtime.dispatcher import CallResult, Dispatcher, Proposal, Ticket
 from hr_steward.runtime.redact import redact, safe_name
 from hr_steward.runtime.tools import Effect
 
-QUEUE_MODE = "sequential"  # becomes "queued" when Step 6 builds the queue
+QUEUE_MODE = "queued"
+WITHDRAWN = "cancelled: an earlier step did not complete, never dispatched"
 # A read that failed for one of these reasons may be tried again, up to its step's limit.
 RETRYABLE = frozenset({"timeout", "network", "provider_5xx"})
 RETRY_BACKOFF_MS = 200
@@ -112,48 +115,91 @@ async def run_plan(
     stopped_at: int | None = None
     ended_after: int | None = None
     end_reason: str | None = None
-    for number, step in enumerate(plan.steps, start=1):
-        result = None
-        # Only a read is ever tried again. A write runs once, whatever the step says.
-        attempts = step.attempts if dispatcher.effect_of(step.tool) is Effect.READ else 1
-        for attempt in range(1, attempts + 1):
-            backoff = RETRY_BACKOFF_MS * (attempt - 1)
-            if backoff:
-                await sleep(backoff / 1000)
-            result = await dispatcher.dispatch(
-                Proposal.tool(
-                    step.tool,
-                    step.args,
-                    reason=step.reason,
-                    request_id=plan.request_id,
-                    step=number,
-                    feature=plan.feature,
-                    route=plan.route,
-                    verifies=call_ids.get(step.verifies) if step.verifies is not None else None,
-                    retry_of=result.call_id if result is not None else None,
-                    attempt=attempt,
-                    backoff_ms=backoff or None,
-                )
-            )
+    gates: dict[int, asyncio.Event] = {}
+    tickets: dict[int, Ticket] = {}
+    tasks: dict[int, asyncio.Task[CallResult]] = {}
+    total = len(plan.steps)
+    proposed = 0  # the highest step number proposed so far
+    blocked = False  # a step was denied when proposed, so no later step is proposed
+    opened = 1  # the highest step whose gate is open: the steps before it are done
+
+    def proposal(number: int, **fields: Any) -> Proposal:
+        step = plan.steps[number - 1]
+        return Proposal.tool(
+            step.tool,
+            step.args,
+            reason=step.reason,
+            request_id=plan.request_id,
+            step=number,
+            feature=plan.feature,
+            route=plan.route,
+            verifies=call_ids.get(step.verifies) if step.verifies is not None else None,
+            **fields,
+        )
+
+    def fill(current: int) -> None:
+        """Propose and queue steps until `queue_limit` steps are in the window."""
+        nonlocal proposed, blocked
+        while not blocked and proposed < total and proposed - current + 1 < queue_limit:
+            number = proposed + 1
+            ticket = dispatcher.propose(proposal(number))
+            proposed = number
+            tickets[number] = ticket
+            call_ids[number] = ticket.call_id
+            if ticket.ended is not None:
+                blocked = True
+                continue
+            gate = gates[number] = asyncio.Event()
+            if number <= opened:
+                gate.set()
+            tasks[number] = asyncio.ensure_future(dispatcher.run_ticket(ticket, gate=gate))
+
+    try:
+        for number, step in enumerate(plan.steps, start=1):
+            fill(number)
+            first = tickets[number]
+            result = first.ended if first.ended is not None else await tasks[number]
             results.append(result)
-            if result.ok or result.error_class not in RETRYABLE or result.stop:
+            # Only a read is ever tried again. A write runs once, whatever the step says.
+            attempts = step.attempts if dispatcher.effect_of(step.tool) is Effect.READ else 1
+            for attempt in range(2, attempts + 1):
+                if result.ok or result.error_class not in RETRYABLE or result.stop:
+                    break
+                backoff = RETRY_BACKOFF_MS * (attempt - 1)
+                await sleep(backoff / 1000)
+                result = await dispatcher.dispatch(
+                    proposal(
+                        number,
+                        retry_of=result.call_id,
+                        attempt=attempt,
+                        backoff_ms=backoff,
+                    )
+                )
+                results.append(result)
+            last[number] = result
+            call_ids[number] = result.call_id
+            if not result.ok:
+                stopped_at = number
                 break
-        assert result is not None
-        last[number] = result
-        call_ids[number] = result.call_id
-        if not result.ok:
-            stopped_at = number
-            break
-        data[number] = result.value
-        if check is not None:
-            reason = check(number, result)
-            if inspect.isawaitable(reason):
-                reason = await reason
-            if reason is not None:
-                # Recorded even after the last step, so a plan never counts as completed
-                # when a rule said no.
-                ended_after, end_reason = number, reason
-                break
+            data[number] = result.value
+            if check is not None:
+                reason = check(number, result)
+                if inspect.isawaitable(reason):
+                    reason = await reason
+                if reason is not None:
+                    # Recorded even after the last step, so a plan never counts as completed
+                    # when a rule said no.
+                    ended_after, end_reason = number, reason
+                    break
+            opened = number + 1
+            if opened in gates:
+                gates[opened].set()
+    finally:
+        waiting = [tickets[n].call_id for n in sorted(tasks) if not tasks[n].done()]
+        withdrawn = dispatcher.withdraw(waiting, WITHDRAWN)
+        pending = [task for task in tasks.values() if not task.done()]
+        if pending:
+            await asyncio.gather(*pending, return_exceptions=True)
     done = len(last) - (1 if stopped_at is not None else 0)
     dispatcher.record_control(
         "plan_end",
@@ -164,6 +210,7 @@ async def run_plan(
         state=last[stopped_at].state.value if stopped_at is not None else None,
         ended_by="rule" if ended_after is not None else None,
         end_reason=end_reason,
+        withdrawn=withdrawn or None,
     )
     return PlanResult(
         results=tuple(results),

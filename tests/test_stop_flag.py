@@ -138,7 +138,8 @@ def test_a_stop_between_the_stop_check_and_the_started_write_waits_for_the_lock(
 def test_check_no_start_after_stop_fails_without_the_gate_lock(runtime, monkeypatch):
     """The check above can fail: remove the lock from the gate and the race shows."""
 
-    def gate_without_lock(self, call_id, recheck):
+    def gate_without_lock(self, call_id, recheck, waiter):
+        self._waiting.pop(call_id, None)
         if self._stop is not None:
             raise AssertionError("not reached in this test")
         in_window.set()

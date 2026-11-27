@@ -2,7 +2,11 @@
 
 Each call moves through the lifecycle states, and every state change is one trace record.
 The trace lock covers only the stop check and the `started` write with its fsync. It is
-released before the call runs. Calls run one at a time.
+released before the call runs. Calls run one at a time, in the order they were queued.
+
+A call is proposed and queued at once (`propose`), then waits for its turn (`run_ticket`).
+A queued call can wait on a gate too, such as the plan step before it. A stop or a
+withdrawal ends a queued call where it waits: it is never dispatched.
 """
 
 import asyncio
@@ -89,6 +93,25 @@ class Proposal:
         return cls(kind="model", request=request, **fields)
 
 
+@dataclass
+class _Waiter:
+    """A queued call. Its event is set when a stop or a withdrawal ends it in the queue."""
+
+    loop: asyncio.AbstractEventLoop
+    event: asyncio.Event
+    result: "CallResult | None" = None
+
+
+@dataclass(frozen=True)
+class Ticket:
+    """A proposed call. `ended` is set when the call was denied before it was queued."""
+
+    call_id: str
+    proposal: Proposal
+    spec: ToolSpec | None
+    ended: "CallResult | None" = None
+
+
 @dataclass(frozen=True)
 class CallResult:
     call_id: str
@@ -134,6 +157,7 @@ class Dispatcher:
         self._slot: asyncio.Lock | None = None
         self._slot_loop: asyncio.AbstractEventLoop | None = None
         self._stop: StopRequest | None = None
+        self._waiting: dict[str, _Waiter] = {}
 
     @property
     def writer(self) -> TraceWriter:
@@ -188,6 +212,13 @@ class Dispatcher:
             return dict(self._states)
 
     async def dispatch(self, proposal: Proposal) -> CallResult:
+        return await self.run_ticket(self.propose(proposal))
+
+    def propose(self, proposal: Proposal) -> Ticket:
+        """Write `proposed`, check the policy, and queue the call. Runs nothing.
+
+        Must be called inside the event loop that will run the call.
+        """
         call_id = self._new_call_id(proposal.request_id)
         spec = self._tools.get(proposal.name) if proposal.kind == "tool" else None
 
@@ -196,20 +227,96 @@ class Dispatcher:
 
         decision = self._decide(proposal, spec)
         if not decision.allowed:
-            return self._deny(call_id, decision)
+            return Ticket(call_id, proposal, spec, ended=self._deny(call_id, decision))
         self._record(call_id, State.ALLOWED, hook=decision.hook, rule_ids=list(decision.rule_ids))
-        self._record(call_id, State.QUEUED)
+        loop = asyncio.get_running_loop()
+        with self._writer.lock:
+            self._record(call_id, State.QUEUED)
+            self._waiting[call_id] = _Waiter(loop, asyncio.Event())
+        return Ticket(call_id, proposal, spec)
 
-        async with self._run_slot():
+    async def run_ticket(self, ticket: Ticket, *, gate: asyncio.Event | None = None) -> CallResult:
+        """Wait for the gate, if any, then for the call's turn, then run it."""
+        if ticket.ended is not None:
+            return ticket.ended
+        call_id, proposal, spec = ticket.call_id, ticket.proposal, ticket.spec
+        with self._writer.lock:
+            waiter = self._waiting.get(call_id)
+        if waiter is None:
+            raise ValueError(f"{call_id} is not queued")
+        if gate is not None and not await self._wait_queued(gate.wait(), waiter):
+            return self._queued_end(waiter)
+        slot = self._run_slot()
+        if not await self._wait_queued(slot.acquire(), waiter, undo=slot.release):
+            return self._queued_end(waiter)
+        try:
             # Policy is checked again when the call leaves the queue, outside the lock.
             recheck = self._decide(proposal, spec, check_stop=False)
-            ended = self._start_gate(call_id, recheck)
+            ended = self._start_gate(call_id, recheck, waiter)
             if ended is not None:
                 return ended
             started = self._clock()
             if proposal.kind == "model":
                 return await self._run_model(call_id, proposal, started)
             return await self._run_tool(call_id, proposal, spec, started)
+        finally:
+            slot.release()
+
+    def withdraw(self, call_ids: list[str], summary: str) -> list[str]:
+        """End calls that are still queued as `cancelled`, without a stop. Returns them."""
+        ended: list[str] = []
+        with self._writer.lock:
+            for call_id in call_ids:
+                if call_id in self._waiting:
+                    self._end_queued(call_id, CallResult(call_id, State.CANCELLED), summary)
+                    ended.append(call_id)
+        return ended
+
+    def queued_calls(self) -> list[str]:
+        with self._writer.lock:
+            return sorted(self._waiting)
+
+    async def _wait_queued(
+        self,
+        awaitable: Any,
+        waiter: _Waiter,
+        undo: Callable[[], None] | None = None,
+    ) -> bool:
+        """Wait for `awaitable` unless the call is ended in the queue first. True if it won."""
+        wanted = asyncio.ensure_future(awaitable)
+        ended = asyncio.ensure_future(waiter.event.wait())
+        try:
+            await asyncio.wait({wanted, ended}, return_when=asyncio.FIRST_COMPLETED)
+        except asyncio.CancelledError:
+            wanted.cancel()
+            ended.cancel()
+            raise
+        ended.cancel()
+        if wanted.done() and not wanted.cancelled() and not waiter.event.is_set():
+            return True
+        wanted.cancel()
+        try:
+            await wanted
+        except asyncio.CancelledError:
+            pass
+        else:
+            if undo is not None:
+                undo()  # it got the turn after all, so give it back
+        return False
+
+    def _queued_end(self, waiter: _Waiter) -> CallResult:
+        assert waiter.result is not None
+        return waiter.result
+
+    def _end_queued(self, call_id: str, result: CallResult, summary: str, **fields: Any) -> None:
+        """Record the end of a queued call and wake it where it waits. Holds the lock."""
+        waiter = self._waiting.pop(call_id)
+        self._record(call_id, result.state, result_summary=summary, **fields)
+        waiter.result = result
+        try:
+            waiter.loop.call_soon_threadsafe(waiter.event.set)
+        except RuntimeError:
+            pass  # the loop is closed: nothing waits any more
 
     @property
     def stop(self) -> StopRequest | None:
@@ -243,15 +350,28 @@ class Dispatcher:
                 },
                 fsync=True,
             )
+            # Every queued call ends now, where it waits. It is never dispatched.
+            for call_id in sorted(self._waiting):
+                self._end_queued(
+                    call_id,
+                    CallResult(call_id, State.CANCELLED, policy_rule=STOP_RULE, stop=True),
+                    "cancelled while queued, never dispatched",
+                    stop=True,
+                    policy_rule=STOP_RULE,
+                    rule_ids=[STOP_RULE],
+                )
             return True
 
-    def _start_gate(self, call_id: str, recheck: Decision) -> CallResult | None:
+    def _start_gate(self, call_id: str, recheck: Decision, waiter: _Waiter) -> CallResult | None:
         """The stop check and the `started` write, under one lock.
 
         A call cannot pass the stop check and then write `started` after a stop.
         Returns the final result if the call ends here, or None if it started.
         """
         with self._writer.lock:
+            if self._waiting.get(call_id) is not waiter:
+                return self._queued_end(waiter)  # a stop or a withdrawal ended it
+            del self._waiting[call_id]
             if self._stop is not None:
                 self._record(
                     call_id,

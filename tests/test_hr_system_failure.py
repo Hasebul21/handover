@@ -40,13 +40,17 @@ def test_a_failing_balance_read_retries_writes_nothing_and_saves_a_case(tmp_path
     assert result.status == "pass", result.problems
 
     records, notices, cases, paths = kept(tmp_path, f"X-HR-{fault}")
-    reads = [x for x in records if x.get("name") == "get_fund_balance" and x["state"] == "proposed"]
+    ran = {x["call_id"] for x in records if x.get("state") == "started"}
+    proposed = [x for x in records if x.get("type") == "call" and x["state"] == "proposed"]
+    reads = [x for x in proposed if x["name"] == "get_fund_balance" and x["call_id"] in ran]
     failed = [x for x in records if x.get("type") == "call" and x["state"] == "failed"]
     assert len(reads) == ATTEMPTS
     assert reads[1]["retry_of"] == reads[0]["call_id"] and reads[1]["attempt"] == 2
     expected_class = "provider_5xx" if fault == "503" else "timeout"
     assert [x["error_class"] for x in failed] == [expected_class] * ATTEMPTS
-    assert not any(x.get("name") == "append_fund_ledger" for x in records)
+    # The write was queued behind the read, then withdrawn: it never started.
+    writes = [x for x in proposed if x["name"] == "append_fund_ledger"]
+    assert writes and not any(x["call_id"] in ran for x in writes)
 
     end = next(x for x in records if x.get("control") == "request_end")
     assert end["cause"] == "tool_error" and end["stage"] == "balance_read"

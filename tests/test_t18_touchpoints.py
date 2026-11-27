@@ -45,12 +45,12 @@ def test_t18_s_fund_01_has_zero_touchpoints_and_every_write_is_read_back(tmp_pat
         ]
         assert readers, f"{calls[write]['name']} has no read-back"
         assert calls[readers[0]]["effect"] == "read"
-        # The read-back comes after the write completed.
+        # The read-back starts after the write completed. It may be queued before.
         done = next(
             r["seq"] for r in records if r.get("call_id") == write and r["state"] == "completed"
         )
         read = next(
-            r["seq"] for r in records if r.get("call_id") == readers[0] and r["state"] == "proposed"
+            r["seq"] for r in records if r.get("call_id") == readers[0] and r["state"] == "started"
         )
         assert read > done
 
