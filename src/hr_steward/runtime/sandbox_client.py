@@ -25,6 +25,7 @@ from hr_steward.sandbox.settings import SandboxSettings
 
 EMPLOYEE_ID = re.compile(r"E\d{3}")
 MESSAGE_KEY = re.compile(r"[A-Za-z0-9@:._+-]{1,64}")
+REQUEST_ID = re.compile(r"req-\d{8}-\d{4}")
 READ_TIMEOUT_S = 5.0
 WRITE_TIMEOUT_S = 10.0
 SANDBOX_TOOLS = ("find_employee", "get_fund_balance", "append_fund_ledger")
@@ -233,6 +234,8 @@ class SandboxClient:
                     "amount_cents": entry["amount_cents"],
                     "currency": entry["currency"],
                     "course": entry["course"],
+                    "request_id": entry.get("request_id"),
+                    "balance_after_cents": entry.get("balance_after_cents"),
                 }
                 summary += f"; ledger row {entry['ledger_id']} found"
         return ToolResult(summary=summary, data=data)
@@ -251,8 +254,14 @@ class SandboxClient:
             raise ToolError("tool_error", "the amount must be a positive number of cents")
         if not isinstance(course, str) or not 1 <= len(course) <= 200:
             raise ToolError("tool_error", "the course must be text of 1 to 200 characters")
+        request_id = args.get("request_id")
+        if request_id is not None and not (
+            isinstance(request_id, str) and REQUEST_ID.fullmatch(request_id)
+        ):
+            raise ToolError("tool_error", "the request ID is not valid")
         body = {
             "message_id": message_id,
+            "request_id": request_id,
             "employee_id": employee_id,
             "amount_cents": amount,
             "currency": args.get("currency"),

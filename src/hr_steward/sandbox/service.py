@@ -75,6 +75,7 @@ class BookBody(StrictBody):
 
 class SpendBody(StrictBody):
     message_id: str = Field(min_length=1, max_length=64)
+    request_id: str | None = Field(default=None, pattern=r"^req-\d{8}-\d{4}$")
     employee_id: str
     amount_cents: int = Field(gt=0)
     currency: str
@@ -736,8 +737,11 @@ def create_app(
                 "FROM fund_ledger"
             ).fetchone()[0]
             ledger_id = f"FL{number:03d}"
+            spent = balance["spent_cents"] + body.amount_cents
             conn.execute(
-                "INSERT INTO fund_ledger VALUES (?, ?, ?, ?, 'USD', ?, ?)",
+                "INSERT INTO fund_ledger (ledger_id, employee_id, message_id, amount_cents, "
+                "currency, course, approved_at, request_id, balance_after_cents) "
+                "VALUES (?, ?, ?, ?, 'USD', ?, ?, ?, ?)",
                 (
                     ledger_id,
                     body.employee_id,
@@ -745,9 +749,10 @@ def create_app(
                     body.amount_cents,
                     body.course,
                     stamp(),
+                    body.request_id,
+                    balance["limit_cents"] - spent,
                 ),
             )
-            spent = balance["spent_cents"] + body.amount_cents
             conn.execute(
                 "UPDATE fund_balances SET spent_cents = ? WHERE employee_id = ? AND fund_year = ?",
                 (spent, body.employee_id, year),

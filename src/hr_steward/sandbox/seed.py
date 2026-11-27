@@ -234,13 +234,19 @@ def _leave_remaining(employee_id: str, kind: str, policy: SeedPolicy) -> int:
 
 
 def _fill_fund(conn: sqlite3.Connection, policy: SeedPolicy) -> None:
-    conn.executemany(
-        "INSERT INTO fund_ledger VALUES (?, ?, ?, ?, 'USD', ?, ?)",
-        [(i, e, m, a, c, f"{d}T10:00:00{OFFSET}") for i, e, m, a, c, d in FUND_LEDGER],
-    )
     spent: dict[str, int] = {}
-    for _, employee_id, _, amount, _, _ in FUND_LEDGER:
+    rows = []
+    for ledger_id, employee_id, message_id, amount, course, day in FUND_LEDGER:
         spent[employee_id] = spent.get(employee_id, 0) + amount
+        after = policy.fund_limit_cents - spent[employee_id]
+        stamp = f"{day}T10:00:00{OFFSET}"
+        rows.append((ledger_id, employee_id, message_id, amount, course, stamp, None, after))
+    conn.executemany(
+        "INSERT INTO fund_ledger (ledger_id, employee_id, message_id, amount_cents, currency, "
+        "course, approved_at, request_id, balance_after_cents) "
+        "VALUES (?, ?, ?, ?, 'USD', ?, ?, ?, ?)",
+        rows,
+    )
     conn.executemany(
         "INSERT INTO fund_balances VALUES (?, ?, ?, ?)",
         [

@@ -180,7 +180,8 @@ def check_row(expect: dict[str, Any], records: list[dict], root: Path, db: Path)
     conn = sqlite3.connect(db)
     try:
         added = conn.execute(
-            "SELECT employee_id, amount_cents, message_id FROM fund_ledger "
+            "SELECT employee_id, amount_cents, message_id, request_id, balance_after_cents "
+            "FROM fund_ledger "
             "WHERE CAST(substr(ledger_id, 3) AS INTEGER) > ? ORDER BY ledger_id",
             (SEEDED_LEDGER_ROWS,),
         ).fetchall()
@@ -198,6 +199,19 @@ def check_row(expect: dict[str, Any], records: list[dict], root: Path, db: Path)
         if remaining.get(employee_id) != cents:
             problems.append(
                 f"{employee_id} remaining: expected {cents}, got {remaining.get(employee_id)}"
+            )
+    started = {r["request_id"] for r in records if r.get("control") == "request_start"}
+    last_after: dict[str, int] = {}
+    for employee_id, _, message_id, request_id, after in added:
+        # Decision 31: an entry names the request that wrote it and the balance after it.
+        if request_id not in started:
+            problems.append(f"ledger row for {message_id} has no request ID from this run")
+        last_after[employee_id] = after
+    for employee_id, after in last_after.items():
+        if after != remaining.get(employee_id):
+            problems.append(
+                f"{employee_id}: the last entry's balance after is {after}, "
+                f"the balance is {remaining.get(employee_id)}"
             )
     if expect.get("writes") == 0 and added:
         problems.append(f"writes: expected none, got {len(added)} ledger rows")

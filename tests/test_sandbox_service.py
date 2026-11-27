@@ -17,7 +17,7 @@ from hr_steward.sandbox.seed import seed_database, table_digest
 from hr_steward.sandbox.service import create_app
 from hr_steward.sandbox.settings import GROUPS, SandboxSettings
 
-SEED_DIGEST = "82b836d7010debf810a230331c48fbe9298b630343937ab8ea3ac5c975093f6f"
+SEED_DIGEST = "43d4d27165d1da8c43379603bac7fe88f331a4d4b391bf978e26e86814311ac1"
 MOMENT = datetime(2026, 12, 1, 4, 30, 0, tzinfo=UTC)  # 10:30 in Dhaka
 
 
@@ -908,6 +908,8 @@ def test_a_spend_appends_a_ledger_row_and_raises_spent_together(box):
         "currency": "USD",
         "course": "Practical Kubernetes Security",
         "approved_at": "2026-12-01T10:30:00+06:00",
+        "request_id": None,
+        "balance_after_cents": 92000,
     }
 
 
@@ -1129,3 +1131,48 @@ def test_a_read_never_changes_the_digest(box):
     box.get("/v1/attendance", employee_id="E001", start="2026-11-02", end="2026-11-03")
 
     assert box.digest() == SEED_DIGEST
+
+
+# --- Step 4, decision 31: a ledger entry carries its request ID and the balance after it
+
+
+def test_a_ledger_entry_keeps_its_request_id_and_the_balance_after(box):
+    body = {
+        "message_id": "msg-0410",
+        "request_id": "req-20261201-0042",
+        "employee_id": "E011",
+        "amount_cents": 2500,
+        "currency": "USD",
+        "course": "Test course",
+    }
+    assert box.post("/v1/fund/spend", body).status_code == 201
+
+    row = box.get("/v1/fund/ledger", message_id="msg-0410").json()
+    assert row["request_id"] == "req-20261201-0042"
+    assert row["balance_after_cents"] == 7500
+    assert box.get("/v1/fund/E011").json()["remaining_cents"] == 7500
+
+
+def test_the_seeded_entries_carry_the_balance_after_each_one(box):
+    rows = box.sql(
+        "SELECT ledger_id, request_id, balance_after_cents FROM fund_ledger ORDER BY ledger_id"
+    )
+    assert rows == [
+        ("FL001", None, 70000),
+        ("FL002", None, 30000),
+        ("FL003", None, 10000),
+        ("FL004", None, 50000),
+        ("FL005", None, 0),
+    ]
+
+
+def test_a_request_id_that_is_not_one_is_refused(box):
+    body = {
+        "message_id": "msg-0411",
+        "request_id": "anything",
+        "employee_id": "E011",
+        "amount_cents": 100,
+        "currency": "USD",
+        "course": "Test course",
+    }
+    assert box.post("/v1/fund/spend", body).status_code == 422

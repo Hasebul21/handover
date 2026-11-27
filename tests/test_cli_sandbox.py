@@ -22,7 +22,7 @@ from hr_steward.state import AgentState
 
 ROOT = Path(__file__).resolve().parents[1]
 SHIPPED = ROOT / "rules" / "rules.yaml"
-SEED_DIGEST = "82b836d7010debf810a230331c48fbe9298b630343937ab8ea3ac5c975093f6f"
+SEED_DIGEST = "43d4d27165d1da8c43379603bac7fe88f331a4d4b391bf978e26e86814311ac1"
 
 
 @pytest.fixture(autouse=True)

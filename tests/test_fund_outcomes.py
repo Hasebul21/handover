@@ -43,6 +43,8 @@ ROW = {
     "currency": "USD",
     "course": COURSE,
     "ledger_id": "FL006",
+    "request_id": RID,
+    "balance_after_cents": 5000,
 }
 
 

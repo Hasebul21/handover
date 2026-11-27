@@ -25,7 +25,7 @@ from hr_steward.sandbox.seed import (
 SHIPPED = Path(__file__).resolve().parents[1] / "rules" / "rules.yaml"
 
 # Pinned on purpose: change the seed and this changes. Update it only when the data design does.
-EXPECTED_DIGEST = "82b836d7010debf810a230331c48fbe9298b630343937ab8ea3ac5c975093f6f"
+EXPECTED_DIGEST = "43d4d27165d1da8c43379603bac7fe88f331a4d4b391bf978e26e86814311ac1"
 
 
 @pytest.fixture(scope="module")
@@ -380,7 +380,7 @@ def test_the_ledger_is_append_only(db):
 
 
 def test_the_ledger_takes_only_dollars_and_positive_amounts(db):
-    base = "INSERT INTO fund_ledger VALUES ('FL900', 'E013', 'msg-9900', {amount}, '{cur}', 'x', '2026-12-01T10:00:00+06:00')"
+    base = "INSERT INTO fund_ledger VALUES ('FL900', 'E013', 'msg-9900', {amount}, '{cur}', 'x', '2026-12-01T10:00:00+06:00', NULL, 0)"
     with pytest.raises(sqlite3.IntegrityError):
         db.execute(base.format(amount=100, cur="EUR"))
     with pytest.raises(sqlite3.IntegrityError):
@@ -390,7 +390,7 @@ def test_the_ledger_takes_only_dollars_and_positive_amounts(db):
 def test_a_message_id_can_be_in_the_ledger_only_once(db):
     with pytest.raises(sqlite3.IntegrityError):
         db.execute(
-            "INSERT INTO fund_ledger VALUES ('FL901', 'E013', 'msg-9001', 100, 'USD', 'x', '2026-12-01T10:00:00+06:00')"
+            "INSERT INTO fund_ledger VALUES ('FL901', 'E013', 'msg-9001', 100, 'USD', 'x', '2026-12-01T10:00:00+06:00', NULL, 0)"
         )
 
 

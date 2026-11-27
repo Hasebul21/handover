@@ -145,6 +145,7 @@ async def handle_fund(ctx: Ctx) -> Outcome:
     reads = rules.budgets.tool_read_attempts
     write_args = {
         "message_id": key,
+        "request_id": ctx.request_id,
         "employee_id": employee_id,
         "amount_cents": cents,
         "currency": "USD",
@@ -178,6 +179,7 @@ async def handle_fund(ctx: Ctx) -> Outcome:
             and row.get("amount_cents") == cents
             and row.get("currency") == "USD"
             and row.get("course") == course_text
+            and row.get("request_id") == ctx.request_id
         )
 
     def check(number: int, result: Any) -> str | None:

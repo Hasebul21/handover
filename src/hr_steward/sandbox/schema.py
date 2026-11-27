@@ -148,7 +148,11 @@ CREATE TABLE fund_ledger (
     amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
     currency TEXT NOT NULL CHECK (currency = 'USD'),
     course TEXT NOT NULL,
-    approved_at TEXT NOT NULL
+    approved_at TEXT NOT NULL,
+    -- The agent request that wrote the entry (null for a seeded entry), and the
+    -- employee's remaining balance right after it, for the portal's Fund page.
+    request_id TEXT,
+    balance_after_cents INTEGER NOT NULL
 );
 CREATE TRIGGER fund_ledger_no_update BEFORE UPDATE ON fund_ledger
 BEGIN SELECT RAISE(ABORT, 'fund_ledger is append only'); END;
