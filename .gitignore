@@ -19,3 +19,9 @@ data/
 *.raw
 raw/
 .scratch/
+
+# Mailbox files are made at run time. The folders stay, the files do not.
+mailbox/inbox/*
+mailbox/outbox/*
+!mailbox/inbox/.gitkeep
+!mailbox/outbox/.gitkeep
