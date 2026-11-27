@@ -4,9 +4,9 @@
 ID and checks values in code. A hook returns SKIP when its rule does not apply to the call,
 so the trace lists only the rules that were actually checked.
 
-Built here: the tool allowlist, protected and writable fields, recipients and template
-shape. Reply slot values are checked by the renderer, and each tool's own argument shape
-is checked by its adapter.
+Built here: the budgets (cost cap, steps, wall time, attempts), the tool allowlist,
+protected and writable fields, recipients and template shape. Reply slot values are checked
+by the renderer, and each tool's own argument shape is checked by its adapter.
 """
 
 import re
@@ -15,6 +15,7 @@ from typing import Any
 
 from hr_steward.policy.rules import Rules
 from hr_steward.runtime.hooks import (
+    BEFORE_MODEL,
     BEFORE_TOOL,
     SKIP,
     CallContext,
@@ -27,14 +28,25 @@ from hr_steward.runtime.hooks import (
 UPDATE_TOOL = "update_employee_fields"
 SEND_TOOL = "send_message"
 UPDATE_ARGS = frozenset({"employee_id", "message_id", "fields"})
+COST_EPSILON = 1e-9  # so that adding floats cannot push a call that lands on the cap over it
 ADDRESS = re.compile(r"[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)")
 
 
 def build_hooks(rules: Rules) -> HookSet:
     """The hooks for one rules file, in the order they run."""
     data = rules.data
+    budgets = data.budgets
+    # A budget stop comes first: a run past a limit does nothing more, whatever the call is.
+    wall_time = _wall_time(budgets.wall_time_seconds_per_run)
+    steps = _steps(budgets.max_steps_per_run)
     return HookSet.of(
         [
+            Hook("BUDGET-04", BEFORE_MODEL, wall_time),
+            Hook("BUDGET-04", BEFORE_TOOL, wall_time),
+            Hook("BUDGET-02", BEFORE_MODEL, steps),
+            Hook("BUDGET-02", BEFORE_TOOL, steps),
+            Hook("BUDGET-01", BEFORE_MODEL, _cost_cap(budgets.cost_cap_usd_per_run)),
+            Hook("BUDGET-05", BEFORE_MODEL, _attempts(budgets.model_attempts_per_call)),
             Hook("ROUTE-04", BEFORE_TOOL, _allowlist(data)),
             Hook("DANGER-04", BEFORE_TOOL, _protected_fields(data)),
             Hook("INFO-01", BEFORE_TOOL, _writable_fields(data)),
@@ -42,6 +54,44 @@ def build_hooks(rules: Rules) -> HookSet:
             Hook("PRIV-02", BEFORE_TOOL, _template_shape(data)),
         ]
     )
+
+
+def _wall_time(limit_s: int) -> HookCheck:
+    def check(ctx: CallContext) -> str | None:
+        if ctx.run.elapsed_s >= limit_s:
+            return f"the wall-time limit of {limit_s} s is reached"
+        return None
+
+    return check
+
+
+def _steps(limit: int) -> HookCheck:
+    def check(ctx: CallContext) -> str | None:
+        # `steps` counts the call being decided, so the call after the limit is the first denied.
+        if ctx.run.steps > limit:
+            return f"the step limit of {limit} is reached"
+        return None
+
+    return check
+
+
+def _cost_cap(cap_usd: float) -> HookCheck:
+    def check(ctx: CallContext) -> str | None:
+        # The call can cost up to `max_cost_usd`. Landing exactly on the cap is allowed.
+        if ctx.run.cost_usd + ctx.max_cost_usd > cap_usd + COST_EPSILON:
+            return f"the call could pass the cost cap of {cap_usd:g} USD"
+        return None
+
+    return check
+
+
+def _attempts(limit: int) -> HookCheck:
+    def check(ctx: CallContext) -> str | None:
+        if ctx.attempt > limit:
+            return f"attempt {ctx.attempt} is past the limit of {limit} attempts for one call"
+        return None
+
+    return check
 
 
 def _name(key: Any) -> str:
