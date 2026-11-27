@@ -15,12 +15,15 @@ class Reply:
     content: dict[str, Any]
     tokens_in: int = 100
     tokens_out: int = 20
+    cost_usd: float = 0.0  # the stub is free; a test may script a cost to check sums
 
 
 @dataclass(frozen=True)
 class Fail:
     error_class: str
     http_status: int | None = None
+    tokens_in: int = 0
+    cost_usd: float = 0.0
 
     def __post_init__(self) -> None:
         if self.error_class not in ERROR_CLASSES:
@@ -54,10 +57,15 @@ class ScriptedModel:
             raise ScriptExhausted(f"call {index + 1} has no scripted step")
         step = self._script[index]
         if isinstance(step, Fail):
-            raise ModelError(step.error_class, http_status=step.http_status)
+            raise ModelError(
+                step.error_class,
+                http_status=step.http_status,
+                tokens_in=step.tokens_in,
+                cost_usd=step.cost_usd,
+            )
         return ModelReply(
             content=dict(step.content),
             tokens_in=step.tokens_in,
             tokens_out=step.tokens_out,
-            cost_usd=0.0,
+            cost_usd=step.cost_usd,
         )

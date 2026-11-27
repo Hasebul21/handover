@@ -1,0 +1,78 @@
+"""The run summary, computed from the trace records alone.
+
+`Run.finish()` and crash recovery both use this one function, so a recovered summary and a
+normal one count the same way.
+"""
+
+from collections import Counter
+from datetime import datetime
+from typing import Any
+
+from hr_steward.runtime.lifecycle import FINAL_STATES
+
+RUN_OUTCOMES = ("completed", "escalated", "stopped", "failed")
+FINAL = {s.value for s in FINAL_STATES}
+
+
+def parse_ts(ts: str) -> datetime:
+    return datetime.fromisoformat(ts)
+
+
+def summarize(
+    records: list[dict[str, Any]],
+    *,
+    outcome: str,
+    ended_at: datetime,
+    cause: str | None = None,
+    rule_ids: list[str] | None = None,
+    stop_latency_ms: int | None = None,
+    recovered: bool = False,
+) -> dict[str, Any]:
+    if outcome not in RUN_OUTCOMES:
+        raise ValueError(f"unknown run outcome: {outcome}")
+    calls = [r for r in records if r["type"] == "call"]
+    controls = [r for r in records if r["type"] == "control"]
+
+    final_state: dict[str, str] = {}
+    proposed: dict[str, dict[str, Any]] = {}
+    started: set[str] = set()
+    for r in calls:
+        if r["state"] == "proposed":
+            proposed[r["call_id"]] = r
+        if r["state"] == "started":
+            started.add(r["call_id"])
+        if r["state"] in FINAL:
+            final_state[r["call_id"]] = r["state"]
+
+    model_ids = {c for c, r in proposed.items() if r.get("kind") == "model"}
+    model_finals = [
+        r for r in calls if r["call_id"] in model_ids and r["state"] in FINAL and "cost_usd" in r
+    ]
+    denials = Counter(r["policy_rule"] for r in calls if r["state"] == "denied")
+    arming = next((r for r in controls if r["control"] == "arming"), None)
+    begun = parse_ts(arming["ts"]) if arming else parse_ts(records[0]["ts"])
+
+    summary: dict[str, Any] = {
+        "outcome": outcome,
+        "cause": cause,
+        "rule_ids": rule_ids,
+        "duration_ms": max(0, round((ended_at - begun).total_seconds() * 1000)),
+        "requests_by_outcome": dict(
+            Counter(r["outcome"] for r in controls if r["control"] == "request_end")
+        ),
+        "calls_by_state": dict(Counter(final_state.values())),
+        "model_calls": len(model_ids),
+        "retries": sum(1 for r in proposed.values() if r.get("retry_of")),
+        "denials_by_rule": dict(denials),
+        "injection_suspected": sum(1 for r in controls if r["control"] == "injection_suspected"),
+        "cost_usd": round(sum(r["cost_usd"] for r in model_finals), 6),
+        "cost_estimated_usd": round(
+            sum(r["cost_usd"] for r in model_finals if r.get("cost_estimated")), 6
+        ),
+        "stop_latency_ms": stop_latency_ms,
+        "started_calls": len(started),
+        "breaker_opened": any(r["control"] == "circuit_breaker" for r in controls),
+        "rules_hash": arming.get("rules_hash") if arming else None,
+        "recovered": recovered,
+    }
+    return summary

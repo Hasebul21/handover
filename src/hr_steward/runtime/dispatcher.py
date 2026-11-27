@@ -14,7 +14,7 @@ from datetime import datetime
 from typing import Any, Literal
 
 from hr_steward.runtime.hooks import BEFORE_MODEL, BEFORE_TOOL, CallContext, Decision, HookSet
-from hr_steward.runtime.lifecycle import State, check_transition
+from hr_steward.runtime.lifecycle import FINAL_STATES, State, check_transition
 from hr_steward.runtime.model import ModelClient, ModelError, ModelRequest
 from hr_steward.runtime.redact import readable, redact, safe_name
 from hr_steward.runtime.tools import WRITE_EFFECTS, Effect, ToolRegistry, ToolSpec
@@ -29,6 +29,8 @@ STOP_SOURCES = ("command", "stop_file", "sigint")
 class StopRequest:
     source: str
     requested_at: datetime
+    active_call_ids: tuple[str, ...]
+    queued_call_ids: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -151,17 +153,21 @@ class Dispatcher:
         with self._writer.lock:
             if self._stop is not None:
                 return False
-            at = requested_at or utc_now()
             # The flag is set before the write, so a failed write still stops the run.
-            self._stop = StopRequest(source=source, requested_at=at)
+            self._stop = StopRequest(
+                source=source,
+                requested_at=requested_at or utc_now(),
+                active_call_ids=self._calls_in(State.STARTED, State.CANCEL_REQUESTED),
+                queued_call_ids=self._calls_in(State.QUEUED),
+            )
             self._writer.append(
                 {
                     "type": "control",
                     "control": "stop_requested",
                     "source": source,
-                    "requested_at": format_ts(at),
-                    "active_call_ids": self._calls_in(State.STARTED, State.CANCEL_REQUESTED),
-                    "queued_call_ids": self._calls_in(State.QUEUED),
+                    "requested_at": format_ts(self._stop.requested_at),
+                    "active_call_ids": list(self._stop.active_call_ids),
+                    "queued_call_ids": list(self._stop.queued_call_ids),
                 },
                 fsync=True,
             )
@@ -189,8 +195,16 @@ class Dispatcher:
             self._record(call_id, State.STARTED, fsync=True)
             return None
 
-    def _calls_in(self, *wanted: State) -> list[str]:
-        return sorted(c for c, s in self._states.items() if s in wanted)
+    def close_open_calls(self, summary: str) -> list[str]:
+        """Mark every call that has no final state `unknown`. Used when the run ends."""
+        with self._writer.lock:
+            open_calls = sorted(c for c, s in self._states.items() if s not in FINAL_STATES)
+            for call_id in open_calls:
+                self._record(call_id, State.UNKNOWN, result_summary=summary)
+            return open_calls
+
+    def _calls_in(self, *wanted: State) -> tuple[str, ...]:
+        return tuple(sorted(c for c, s in self._states.items() if s in wanted))
 
     def _decide(
         self, proposal: Proposal, spec: ToolSpec | None, *, check_stop: bool = True

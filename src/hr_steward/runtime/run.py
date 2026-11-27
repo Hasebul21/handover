@@ -1,15 +1,17 @@
 """Starting a run: allocate its ID, open its trace and write the arming record."""
 
 import re
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from hr_steward.runtime.dispatcher import CallResult, Dispatcher, Proposal
+from hr_steward.runtime.dispatcher import STOP_RULE, CallResult, Dispatcher, Proposal
 from hr_steward.runtime.hooks import HookSet
 from hr_steward.runtime.model import ModelClient
+from hr_steward.runtime.summary import RUN_OUTCOMES, summarize
 from hr_steward.runtime.tools import ToolRegistry
-from hr_steward.runtime.trace import TraceWriter
+from hr_steward.runtime.trace import TraceWriter, read_trace, utc_now
 
 COMPANY_TZ = timezone(timedelta(hours=6))  # Asia/Dhaka, no daylight saving
 RUN_FILE = re.compile(r"^run-(\d{8})-(\d{4})\.jsonl$")
@@ -70,6 +72,7 @@ class Run:
         self.trace_path = trace_path
         self.dispatcher = dispatcher
         self.writer = dispatcher.writer
+        self._finished = False
 
     async def dispatch(self, proposal: Proposal) -> CallResult:
         return await self.dispatcher.dispatch(proposal)
@@ -77,6 +80,54 @@ class Run:
     def request_stop(self, source: str = "command") -> bool:
         """Stop the run. No call starts after this. Safe from any thread."""
         return self.dispatcher.request_stop(source)
+
+    def finish(
+        self,
+        outcome: str = "completed",
+        cause: str | None = None,
+        rule_ids: list[str] | None = None,
+    ) -> dict[str, Any]:
+        """End the run and write `run_summary`, its last record.
+
+        Calls with no final state become `unknown`. A stopped run ends `stopped`, after a
+        `stop_acknowledged` record with the measured latency.
+        """
+        if outcome not in RUN_OUTCOMES:
+            raise ValueError(f"unknown run outcome: {outcome}")
+        with self.writer.lock:
+            if self._finished:
+                raise RuntimeError(f"{self.run_id} has already finished")
+            self._finished = True
+            self.dispatcher.close_open_calls("no final state when the run ended")
+            latency_ms = None
+            stop = self.dispatcher.stop
+            if stop is not None:
+                outcome, cause, rule_ids = "stopped", "stop", [STOP_RULE]
+                latency_ms = round((utc_now() - stop.requested_at).total_seconds() * 1000)
+                states = self.dispatcher.states()
+                listed = [*stop.active_call_ids, *stop.queued_call_ids]
+                self.writer.append(
+                    {
+                        "type": "control",
+                        "control": "stop_acknowledged",
+                        "latency_ms": latency_ms,
+                        "final_states": dict(Counter(states[c].value for c in listed)),
+                    },
+                    fsync=True,
+                )
+            summary = summarize(
+                read_trace(self.trace_path).records,
+                outcome=outcome,
+                cause=cause,
+                rule_ids=rule_ids,
+                ended_at=utc_now(),
+                stop_latency_ms=latency_ms,
+            )
+            written = self.writer.append(
+                {"type": "control", "control": "run_summary", **summary}, fsync=True
+            )
+        self.close()
+        return written
 
     def close(self) -> None:
         self.writer.close()
