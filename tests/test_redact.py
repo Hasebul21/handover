@@ -1,6 +1,6 @@
 import pytest
 
-from hr_steward.runtime.redact import cap, mask_text, redact, safe_name
+from hr_steward.runtime.redact import cap, mask_inline, mask_text, readable, redact, safe_name
 
 
 @pytest.mark.parametrize(
@@ -61,6 +61,26 @@ def test_tool_names_that_do_not_look_like_code_are_masked():
 
 def test_unknown_types_are_not_written():
     assert redact(object()) == "[redacted type=object]"
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Reply to maria.rahman@acme.example now", "Reply to m***@acme.example now"),
+        ("Call +880 1000 000 047 today", "Call +*** **** *** *47 today"),
+        ("Mobile 01000000047", "Mobile *********47"),
+        ("Leave 2026-12-23 to 2026-12-30", "Leave 2026-12-23 to 2026-12-30"),
+        ("E011 spent 900, remaining 100", "E011 spent 900, remaining 100"),
+        ("Request req-20261201-0012 at 2026-12-01T09:58", None),
+    ],
+)
+def test_inline_masking_hides_emails_and_numbers_and_keeps_dates(text, expected):
+    assert mask_inline(text) == (text if expected is None else expected)
+
+
+def test_readable_masks_then_caps():
+    assert readable("x@mail.example " + "y" * 300).startswith("x***@mail.example ")
+    assert len(readable("y" * 300)) == 200
 
 
 def test_cap_limits_length():

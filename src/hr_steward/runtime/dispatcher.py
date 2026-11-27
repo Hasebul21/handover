@@ -15,9 +15,11 @@ from typing import Any, Literal
 from hr_steward.runtime.hooks import BEFORE_MODEL, BEFORE_TOOL, CallContext, Decision, HookSet
 from hr_steward.runtime.lifecycle import State, check_transition
 from hr_steward.runtime.model import ModelClient, ModelError, ModelRequest
-from hr_steward.runtime.redact import cap, redact, safe_name
+from hr_steward.runtime.redact import readable, redact, safe_name
 from hr_steward.runtime.tools import WRITE_EFFECTS, Effect, ToolRegistry, ToolSpec
 from hr_steward.runtime.trace import TraceWriter
+
+READABLE_FIELDS = ("reason", "result_summary")
 
 
 @dataclass(frozen=True)
@@ -212,7 +214,7 @@ class Dispatcher:
             call_id,
             State.COMPLETED,
             fsync=durable,
-            result_summary=cap(result.summary),
+            result_summary=result.summary,
             duration_ms=self._elapsed_ms(started),
         )
         return CallResult(call_id, State.COMPLETED, value=result.data)
@@ -253,7 +255,7 @@ class Dispatcher:
             "step": proposal.step,
             "feature": proposal.feature,
             "route": proposal.route,
-            "reason": cap(proposal.reason),
+            "reason": proposal.reason,
             "parent_call_id": proposal.parent_call_id,
             "retry_of": proposal.retry_of,
             "verifies": proposal.verifies,
@@ -275,6 +277,10 @@ class Dispatcher:
     def _record(
         self, call_id: str, state: State, *, fsync: bool = False, **fields: Any
     ) -> dict[str, Any]:
+        # Free text stays readable but is masked before every write.
+        for key in READABLE_FIELDS:
+            if isinstance(fields.get(key), str):
+                fields[key] = readable(fields[key])
         with self._writer.lock:
             check_transition(call_id, self._states.get(call_id), state)
             record = self._writer.append(

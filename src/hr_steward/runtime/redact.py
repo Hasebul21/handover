@@ -21,6 +21,11 @@ KEEP = re.compile(
     r")$"
 )
 FIELD_NAME = re.compile(r"^[a-z_][a-z0-9_]{0,40}$")
+EMAIL = re.compile(
+    r"([A-Za-z0-9])[A-Za-z0-9._%+-]*@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})"
+)
+NUMBER_RUN = re.compile(r"(?<![\w-])\+?\d[\d -]{6,}\d(?!\w)")
+ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
 def mask_text(text: str) -> str:
@@ -47,6 +52,37 @@ def safe_name(text: str) -> str:
 
 def _key(key: Any) -> str:
     return safe_name(str(key))
+
+
+def mask_inline(text: str) -> str:
+    """Mask email addresses and phone-like numbers inside readable text.
+
+    Used for `reason` and `result_summary`, which must stay readable. An email keeps its
+    first letter and domain. A number keeps its last 2 digits. Dates are kept.
+    """
+    text = EMAIL.sub(r"\1***@\2", text)
+    return NUMBER_RUN.sub(_mask_number, text)
+
+
+def _mask_number(match: re.Match[str]) -> str:
+    run = match.group(0)
+    if ISO_DATE.fullmatch(run):
+        return run
+    digits = sum(ch.isdigit() for ch in run)
+    seen = 0
+    out = []
+    for ch in run:
+        if ch.isdigit():
+            seen += 1
+            out.append(ch if seen > digits - 2 else "*")
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
+def readable(text: str, limit: int = 200) -> str:
+    """Text that stays readable in the trace: masked inline, then capped."""
+    return cap(mask_inline(text), limit)
 
 
 def cap(text: str, limit: int = 200) -> str:

@@ -129,6 +129,25 @@ def test_args_are_masked_before_the_write(runtime):
     assert b"Cloud basics" not in run.trace_path.read_bytes()
 
 
+def test_reason_and_result_summary_are_masked_before_the_write(runtime):
+    tool = FakeTool("found m.rahman@mail.example with mobile +880 1000 000 047")
+    run = make_run(runtime, {"find_employee": (Effect.READ, tool)})
+    proposal = tool_call(
+        "find_employee",
+        {"employee_id": "E005"},
+        reason="Look up e005.personal@mail.example, mobile +880 1000 000 047.",
+    )
+    result = asyncio.run(run.dispatch(proposal))
+    run.close()
+
+    raw = run.trace_path.read_bytes()
+    for private in (b"e005.personal", b"m.rahman", b"1000 000 047"):
+        assert private not in raw
+    recs = records(run.trace_path)
+    assert "e***@mail.example" in record_in_state(recs, result.call_id, "proposed")["reason"]
+    assert "*47" in record_in_state(recs, result.call_id, "completed")["result_summary"]
+
+
 def test_started_is_fsynced_before_the_adapter_runs(runtime):
     events = []
     tool = FakeTool(on_enter=lambda: events.append("adapter"))
