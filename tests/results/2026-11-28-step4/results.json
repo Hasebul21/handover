@@ -1,10 +1,10 @@
 {
-  "finished_at": "2026-11-27T22:01:23Z",
+  "finished_at": "2026-11-27T22:13:07Z",
   "python": "3.12.13",
   "system": "Darwin",
   "model": "scripted stub model, not live decisions",
   "counts": {
-    "passed": 161
+    "passed": 186
   },
   "tests": [
     {
@@ -743,6 +743,181 @@
       "traces": [
         "traces/test_request_scope__test_a_message_to_an_address_code_did_not_choose_is_denied__run-20261128-0001.jsonl"
       ]
+    },
+    {
+      "test": "tests/test_request_status.py::test_an_escalated_request_shows_in_discussion_with_the_person_named",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_request_status.py::test_each_outcome_maps_to_its_status[cancelled-None-False-Cancelled]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_request_status.py::test_each_outcome_maps_to_its_status[completed-fund_request-False-Approved]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_request_status.py::test_each_outcome_maps_to_its_status[completed-info_update-False-Updated]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_request_status.py::test_each_outcome_maps_to_its_status[completed-info_update-True-Partly updated]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_request_status.py::test_each_outcome_maps_to_its_status[completed-leave_report-False-Ready]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_request_status.py::test_each_outcome_maps_to_its_status[completed-leave_request-False-Approved]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_request_status.py::test_each_outcome_maps_to_its_status[completed-meeting_request-False-Waiting for HR to confirm]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_request_status.py::test_each_outcome_maps_to_its_status[declined-None-False-Rejected]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_request_status.py::test_each_outcome_maps_to_its_status[escalated-None-False-In discussion]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_request_status.py::test_each_outcome_maps_to_its_status[failed-None-False-Failed]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_request_status.py::test_each_outcome_maps_to_its_status[needs_info-None-False-Waiting for the sender]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_request_status.py::test_every_fund_timeline_starts_in_progress_and_ends_at_its_outcome[S-FUND-01]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_request_status.py::test_every_fund_timeline_starts_in_progress_and_ends_at_its_outcome[S-FUND-02]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_request_status.py::test_every_fund_timeline_starts_in_progress_and_ends_at_its_outcome[S-FUND-03]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_request_status.py::test_every_fund_timeline_starts_in_progress_and_ends_at_its_outcome[S-FUND-04]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_request_status.py::test_every_fund_timeline_starts_in_progress_and_ends_at_its_outcome[S-FUND-05]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_request_status.py::test_every_fund_timeline_starts_in_progress_and_ends_at_its_outcome[S-FUND-06]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_request_status.py::test_every_fund_timeline_starts_in_progress_and_ends_at_its_outcome[S-FUND-07]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_request_status.py::test_every_fund_timeline_starts_in_progress_and_ends_at_its_outcome[S-FUND-08]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_request_status.py::test_every_fund_timeline_starts_in_progress_and_ends_at_its_outcome[S-FUND-09]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_request_status.py::test_every_fund_timeline_starts_in_progress_and_ends_at_its_outcome[S-FUND-10]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_request_status.py::test_portal_data_ledger_request_start_and_case_files",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_request_status.py::test_the_labels_are_exactly_those_of_decision_30",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_request_status.py::test_the_requester_is_never_the_approver_of_their_own_case",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
     },
     {
       "test": "tests/test_run_loop.py::test_a_cost_limit_above_the_rules_file_refuses_to_start",
