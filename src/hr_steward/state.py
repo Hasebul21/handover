@@ -1,0 +1,202 @@
+"""The agent's own database: message keys, requests, cases, approvals and runs.
+
+It holds IDs, rule IDs and masked values only (PRIV-01). The agent never opens the HR
+database. A message ID is claimed before its request starts, so a repeat can never be
+processed twice. `inbox_files` records each inbox file the agent has finished with: a file
+that cannot be read has no trusted message ID, so it needs a record of its own.
+"""
+
+import os
+import sqlite3
+from datetime import UTC, datetime
+from pathlib import Path
+from types import TracebackType
+from typing import Any
+
+from hr_steward.dbfile import holds_something_else, is_folder
+from hr_steward.policy import contract
+
+
+class StateError(RuntimeError):
+    """The state file cannot be created where it was asked for."""
+
+
+def _quoted(values: Any) -> str:
+    return ", ".join(f"'{v}'" for v in sorted(values))
+
+
+SCHEMA = f"""
+CREATE TABLE IF NOT EXISTS processed_messages (
+    message_id TEXT PRIMARY KEY,
+    channel TEXT NOT NULL CHECK (channel IN ({_quoted(contract.CHANNELS)})),
+    received_at TEXT NOT NULL,
+    run_id TEXT NOT NULL,
+    request_id TEXT NOT NULL,
+    outcome TEXT
+);
+
+CREATE TABLE IF NOT EXISTS runs (
+    run_id TEXT PRIMARY KEY,
+    kind TEXT NOT NULL CHECK (kind IN ('inbox', 'chat', 'report')),
+    report_month TEXT,
+    started_at TEXT NOT NULL,
+    ended_at TEXT,
+    outcome TEXT CHECK (outcome IS NULL OR outcome IN
+        ('completed', 'escalated', 'stopped', 'failed')),
+    steps INTEGER NOT NULL DEFAULT 0,
+    cost_usd REAL NOT NULL DEFAULT 0,
+    trace_path TEXT NOT NULL
+);
+-- REPORT-06: one open report run for a month at a time.
+CREATE UNIQUE INDEX IF NOT EXISTS runs_one_open_report_per_month ON runs (report_month)
+    WHERE ended_at IS NULL AND report_month IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS requests (
+    request_id TEXT PRIMARY KEY,
+    message_id TEXT NOT NULL UNIQUE REFERENCES processed_messages (message_id),
+    route TEXT CHECK (route IS NULL OR route IN ({_quoted(contract.ROUTE_LABELS)})),
+    outcome TEXT CHECK (outcome IS NULL OR outcome IN
+        ('completed', 'declined', 'escalated', 'needs_info', 'failed', 'cancelled')),
+    employee_id TEXT,
+    rule_ids TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    finished_at TEXT,
+    run_id TEXT NOT NULL REFERENCES runs (run_id)
+);
+
+CREATE TABLE IF NOT EXISTS cases (
+    case_id TEXT PRIMARY KEY,
+    request_id TEXT NOT NULL REFERENCES requests (request_id),
+    kind TEXT NOT NULL,
+    assigned_to TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('open', 'closed')),
+    reason_category TEXT,
+    file_path TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS pending_approvals (
+    approval_id TEXT PRIMARY KEY,
+    request_id TEXT NOT NULL REFERENCES requests (request_id),
+    kind TEXT NOT NULL CHECK (kind IN ('meeting_booking')),
+    requested_by TEXT NOT NULL,
+    payload TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN
+        ('pending', 'confirmed', 'declined', 'expired', 'cancelled')),
+    created_at TEXT NOT NULL,
+    decided_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS inbox_files (
+    file_name TEXT PRIMARY KEY,
+    message_id TEXT,
+    disposition TEXT NOT NULL CHECK (disposition IN
+        ('claimed', 'duplicate', 'unreadable', 'oversized')),
+    handled_at TEXT NOT NULL
+);
+"""
+
+
+class AgentState:
+    """One open connection to the agent state file."""
+
+    def __init__(self, conn: sqlite3.Connection) -> None:
+        self._conn = conn
+
+    @classmethod
+    def create(cls, path: Path | str, *, replace: bool = False) -> "AgentState":
+        """Open the state file, building it empty if it is new.
+
+        With `replace`, an existing state file is swapped for an empty one. A file that is not a
+        SQLite database is never touched.
+        """
+        path = Path(path)
+        if is_folder(path):
+            raise StateError(f"{path} is a folder, not a SQLite database")
+        if holds_something_else(path):
+            raise StateError(f"{path} is not a SQLite database, so it will not be replaced")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if replace and path.exists():
+            fresh = path.with_name(path.name + ".fresh")
+            fresh.unlink(missing_ok=True)
+            cls._build(fresh).close()
+            os.replace(fresh, path)
+        return cls(cls._build(path))
+
+    @staticmethod
+    def _build(path: Path) -> sqlite3.Connection:
+        conn = sqlite3.connect(path)
+        conn.execute("PRAGMA foreign_keys = ON")
+        conn.executescript(SCHEMA)
+        conn.commit()
+        return conn
+
+    def __enter__(self) -> "AgentState":
+        return self
+
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        tb: TracebackType | None,
+    ) -> None:
+        self.close()
+
+    def close(self) -> None:
+        self._conn.close()
+
+    def claim_message(
+        self, message_id: str, channel: str, received_at: str, run_id: str, request_id: str
+    ) -> bool:
+        """Record that a message is being processed. False when the ID was claimed before."""
+        try:
+            self.execute(
+                "INSERT INTO processed_messages "
+                "(message_id, channel, received_at, run_id, request_id) VALUES (?, ?, ?, ?, ?)",
+                message_id,
+                channel,
+                received_at,
+                run_id,
+                request_id,
+            )
+        except sqlite3.IntegrityError as exc:
+            if exc.sqlite_errorname == "SQLITE_CONSTRAINT_PRIMARYKEY":
+                return False
+            raise
+        return True
+
+    def is_message_known(self, message_id: str) -> bool:
+        rows = self.query("SELECT 1 FROM processed_messages WHERE message_id = ?", message_id)
+        return bool(rows)
+
+    def file_handled(self, file_name: str) -> bool:
+        return bool(self.query("SELECT 1 FROM inbox_files WHERE file_name = ?", file_name))
+
+    def mark_file(
+        self,
+        file_name: str,
+        disposition: str,
+        message_id: str | None = None,
+        handled_at: str | None = None,
+    ) -> None:
+        """Record that an inbox file is finished with. The first mark of a file stands."""
+        when = handled_at or datetime.now(UTC).isoformat(timespec="seconds")
+        self.execute(
+            "INSERT INTO inbox_files (file_name, message_id, disposition, handled_at) "
+            "VALUES (?, ?, ?, ?) ON CONFLICT (file_name) DO NOTHING",
+            file_name,
+            message_id,
+            disposition,
+            when,
+        )
+
+    def query(self, sql: str, *args: Any) -> list[tuple[Any, ...]]:
+        return [tuple(row) for row in self._conn.execute(sql, args).fetchall()]
+
+    def execute(self, sql: str, *args: Any) -> None:
+        try:
+            self._conn.execute(sql, args)
+            self._conn.commit()
+        except sqlite3.Error:
+            self._conn.rollback()
+            raise

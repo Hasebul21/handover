@@ -15,12 +15,12 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
+from hr_steward.dbfile import holds_something_else, is_folder
 from hr_steward.phone import normalise_mobile
 from hr_steward.sandbox.roster import EMPLOYEES, TEAMS
 from hr_steward.sandbox.schema import DDL, KEY_ORDER, TABLES
 
 SEED = 20261201
-SQLITE_MAGIC = b"SQLite format 3\x00"
 OFFSET = "+06:00"  # Asia/Dhaka, with no daylight saving
 
 ATTENDANCE_FIRST = date(2026, 10, 1)
@@ -148,12 +148,10 @@ def _counts(conn: sqlite3.Connection) -> dict[str, int]:
 
 
 def _refuse_foreign_file(path: Path) -> None:
-    if path.is_dir():
+    if is_folder(path):
         raise SeedError(f"{path} is a folder, not a SQLite database")
-    if path.exists() and path.stat().st_size > 0:
-        with path.open("rb") as handle:
-            if handle.read(len(SQLITE_MAGIC)) != SQLITE_MAGIC:
-                raise SeedError(f"{path} is not a SQLite database, so the seed will not replace it")
+    if holds_something_else(path):
+        raise SeedError(f"{path} is not a SQLite database, so the seed will not replace it")
 
 
 def _fill(conn: sqlite3.Connection, policy: SeedPolicy) -> None:
