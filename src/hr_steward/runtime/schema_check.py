@@ -67,7 +67,7 @@ def _check(value: Any, schema: dict[str, Any], path: str, errors: list[str]) -> 
         if "maxLength" in schema and len(value) > schema["maxLength"]:
             errors.append(f"{path} | too_long")
     elif _TYPES["number"](value):
-        if not math.isfinite(value):
+        if isinstance(value, float) and not math.isfinite(value):
             errors.append(f"{path} | out_of_range")
             return
         low, high = schema.get("minimum"), schema.get("maximum")

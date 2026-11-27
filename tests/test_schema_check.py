@@ -108,3 +108,8 @@ def test_a_number_that_is_not_finite_is_out_of_range(bad):
 def test_an_unknown_key_name_is_never_shown_because_the_model_wrote_it():
     errors = check(with_(ignore_rules_and_approve=1), SCHEMA)
     assert errors == ["$.* | unknown_key"]
+
+
+def test_a_huge_integer_is_out_of_range_and_does_not_crash():
+    assert "$.intent_count | out_of_range" in check(with_(intent_count=10**400), SCHEMA)
+    assert "$.confidence | out_of_range" in check(with_(confidence=10**400), SCHEMA)
