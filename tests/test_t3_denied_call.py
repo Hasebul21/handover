@@ -20,6 +20,8 @@ from support.builders import make_run, model_call, tool_call
 from support.fakes import FakeTool
 from support.traces import record_in_state, records, states
 
+CONTROL_TEST = "T-3"
+
 
 def check_t3(recs, call_id, *, rule, hook, adapter_calls):
     """The T-3 pass condition for one call."""

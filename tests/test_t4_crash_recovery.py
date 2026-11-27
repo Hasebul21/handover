@@ -25,6 +25,7 @@ from support.fakes import FakeTool
 from support.traces import controls, states
 
 pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="SIGKILL is POSIX only")
+CONTROL_TEST = "T-4"
 
 CHILD = Path(__file__).parent / "support" / "crash_child.py"
 TORN = b'{"run_id":"run-20261128-0001","seq":99,"type":"call","ts":"2026-11-28T00:00:00.0'
