@@ -1,0 +1,179 @@
+"""The router: channel first (ROUTE-01), then the P-ROUTE model call, then a typed outcome.
+
+The model gives a label, a confidence, an intent count and short signals. Code turns that
+into one of these outcomes, in this order:
+
+1. `needs_input`: two or more intents (ROUTE-03), checked before the confidence.
+2. `unclear`: no intent, or a confidence under `routes.confidence_threshold` (ROUTE-02).
+3. `unsupported`: a confident `other` (ROUTE-02).
+4. `routed`: anything else. A route is a label, never a power: code maps it to a fixed
+   handler with its own tool list.
+
+The request outcome, template, phrase and rule ID of each typed outcome come from
+`routes.router_outcomes` in the rules file. A failed model call ends as `failed` or
+`cancelled`, with the cause from the retry policy.
+"""
+
+import asyncio
+import random
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Literal
+
+from hr_steward.policy.rules import Rules
+from hr_steward.router.prompts import Message, build_repair_request, build_route_request
+from hr_steward.runtime.dispatcher import Dispatcher
+from hr_steward.runtime.model_call import RetryPolicy, Sleep, call_model
+from hr_steward.runtime.redact import readable
+
+ROUTE_FEATURES = {
+    "fund_request": "fund",
+    "leave_request": "leave",
+    "info_update": "info",
+    "leave_report": "report",
+    "meeting_request": "meet",
+    "dangerous_action": "sec",
+    "other": "route",
+}
+INJECTION_RULE = "DANGER-05"
+
+Kind = Literal["routed", "unclear", "needs_input", "unsupported", "failed", "cancelled"]
+
+
+@dataclass(frozen=True)
+class RouteDecision:
+    kind: Kind
+    route: str | None = None
+    decided_by: Literal["channel", "model"] | None = None
+    confidence: float | None = None
+    intent_count: int | None = None
+    injection_suspected: bool = False
+    request_outcome: str | None = None  # None when routed
+    cause: str | None = None
+    template: str | None = None
+    phrase: str | None = None
+    rule_ids: tuple[str, ...] = ()
+    call_ids: tuple[str, ...] = ()
+    fatal: bool = False
+
+    @property
+    def feature(self) -> str | None:
+        return ROUTE_FEATURES.get(self.route) if self.route else None
+
+
+async def route_message(
+    dispatcher: Dispatcher,
+    message: Message,
+    rules: Rules,
+    *,
+    request_id: str,
+    step: int = 1,
+    policy: RetryPolicy | None = None,
+    sleep: Sleep = asyncio.sleep,
+    jitter: Callable[[], float] = random.random,
+) -> RouteDecision:
+    routes = rules.data.routes
+    channel = routes.channels.get(message.channel)
+    if channel is None:
+        raise ValueError("the message came from a channel the rules file does not list")
+
+    if channel.route is not None:
+        decision = RouteDecision(
+            kind="routed", route=channel.route, decided_by="channel", rule_ids=("ROUTE-01",)
+        )
+        _record(dispatcher, request_id, message.channel, decision, signals=None)
+        return decision
+
+    request = build_route_request(message)
+    outcome = await call_model(
+        dispatcher,
+        request,
+        request_id=request_id,
+        feature="route",
+        reason="Classify the request type.",
+        step=step,
+        repair=lambda original, errors, text, n: build_repair_request(
+            original, message, errors, text, n
+        ),
+        policy=policy or RetryPolicy.from_rules(rules),
+        sleep=sleep,
+        jitter=jitter,
+    )
+    if not outcome.ok:
+        return RouteDecision(
+            kind="cancelled" if outcome.outcome == "cancelled" else "failed",
+            request_outcome=outcome.outcome,
+            cause=outcome.cause,
+            rule_ids=outcome.rule_ids,
+            call_ids=outcome.call_ids,
+            fatal=outcome.fatal,
+        )
+
+    reply = outcome.content or {}
+    label = reply["type"]
+    confidence = float(reply["confidence"])
+    intents = int(reply["intent_count"])
+    injected = bool(reply["injection_suspected"])
+    common = {
+        "decided_by": "model",
+        "confidence": confidence,
+        "intent_count": intents,
+        "injection_suspected": injected,
+        "call_ids": outcome.call_ids,
+    }
+    if intents >= 2:
+        kind: Kind = "needs_input"
+    elif intents == 0 or confidence < routes.confidence_threshold:
+        kind = "unclear"
+    elif label == "other":
+        kind = "unsupported"
+    else:
+        kind = "routed"
+
+    if kind == "routed":
+        decision = RouteDecision(kind="routed", route=label, rule_ids=("ROUTE-01",), **common)
+    else:
+        fixed = getattr(routes.router_outcomes, kind)
+        decision = RouteDecision(
+            kind=kind,
+            request_outcome=fixed.outcome,
+            template=fixed.template,
+            phrase=fixed.phrase,
+            rule_ids=(fixed.rule_id,),
+            **common,
+        )
+    if injected:
+        dispatcher.record_control(
+            "injection_suspected",
+            request_id=request_id,
+            source="router",
+            pattern="model_flag",
+            call_id=outcome.call_ids[-1],
+            rule_ids=[INJECTION_RULE],
+        )
+    _record(dispatcher, request_id, message.channel, decision, signals=reply["signals"])
+    return decision
+
+
+def _record(
+    dispatcher: Dispatcher,
+    request_id: str,
+    channel: str,
+    decision: RouteDecision,
+    signals: list[str] | None,
+) -> None:
+    dispatcher.record_control(
+        "route",
+        request_id=request_id,
+        route=decision.route,
+        feature=decision.feature,
+        outcome_kind=decision.kind,
+        confidence=decision.confidence,
+        intent_count=decision.intent_count,
+        decided_by=decision.decided_by,
+        channel=channel,
+        # Signals are model text about the message, so they are masked like any free text.
+        signals=[readable(s, 60) for s in signals] if signals else None,
+        call_id=decision.call_ids[-1] if decision.call_ids else None,
+        rule_ids=list(decision.rule_ids),
+    )
