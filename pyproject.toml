@@ -15,7 +15,7 @@ dependencies = [
 ]
 
 [project.scripts]
-hr-steward = "hr_steward:main"
+hr-steward = "hr_steward.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.11.31,<0.12.0"]
