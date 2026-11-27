@@ -54,6 +54,23 @@ class ToolResult:
     data: Any = None
 
 
+class ToolError(Exception):
+    """An adapter's typed failure: the external system timed out, failed or was unreachable.
+
+    `error_class` uses the trace's names (`timeout`, `network`, `provider_5xx`, `tool_error`),
+    so the trace says why a call failed. Any other exception is recorded as `tool_error`.
+    `summary` is code-written text with no value from the external system.
+    """
+
+    def __init__(
+        self, error_class: str, summary: str, *, http_status: int | None = None
+    ) -> None:
+        super().__init__(summary)
+        self.error_class = error_class
+        self.summary = summary
+        self.http_status = http_status
+
+
 Adapter = Callable[[dict[str, Any]], Awaitable[ToolResult]]
 
 

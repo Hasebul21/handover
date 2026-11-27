@@ -28,7 +28,14 @@ from hr_steward.runtime.hooks import (
 from hr_steward.runtime.lifecycle import FINAL_STATES, State, check_transition
 from hr_steward.runtime.model import ModelClient, ModelError, ModelRequest
 from hr_steward.runtime.redact import readable, redact, safe_name
-from hr_steward.runtime.tools import WRITE_EFFECTS, Effect, ToolRegistry, ToolResult, ToolSpec
+from hr_steward.runtime.tools import (
+    WRITE_EFFECTS,
+    Effect,
+    ToolError,
+    ToolRegistry,
+    ToolResult,
+    ToolSpec,
+)
 from hr_steward.runtime.trace import TraceWriter, format_ts, utc_now
 
 READABLE_FIELDS = ("reason", "result_summary")
@@ -387,6 +394,17 @@ class Dispatcher:
             result = await spec.adapter(dict(proposal.args))
         except asyncio.CancelledError:
             raise
+        except ToolError as exc:
+            self._record(
+                call_id,
+                State.FAILED,
+                fsync=durable,
+                error_class=exc.error_class,
+                http_status=exc.http_status,
+                result_summary=f"tool error: {exc.summary}",
+                duration_ms=self._elapsed_ms(started),
+            )
+            return CallResult(call_id, State.FAILED, error_class=exc.error_class)
         except Exception as exc:
             self._record(
                 call_id,
