@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+from hr_steward.policy.hooks import build_hooks
 from hr_steward.policy.rules import Rules
 from hr_steward.runtime.dispatcher import STOP_RULE, CallResult, Dispatcher, Proposal
 from hr_steward.runtime.hooks import HookSet
@@ -51,6 +52,9 @@ class Runtime:
         # Crash recovery runs first. A corrupt trace raises here, so the run never starts.
         self.recovered = recover_unfinished(self.traces_dir)
         run_id, writer, lock = self._new_trace()
+        if rules is not None:
+            # The rule hooks run first, then any hooks the caller added.
+            hooks = build_hooks(rules).merged(hooks or HookSet())
         armed = rules.arming() if rules is not None else {}
         today = (
             self.clock_today

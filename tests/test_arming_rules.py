@@ -120,7 +120,7 @@ def test_a_run_with_rules_still_runs_a_call(runtime):
         rules=load_rules(SHIPPED),
     )
 
-    result = asyncio.run(run.dispatch(tool_call("get_leave_balance")))
+    result = asyncio.run(run.dispatch(tool_call("get_leave_balance", route="leave_request")))
     run.close()
 
     assert result.ok is True

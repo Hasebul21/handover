@@ -17,6 +17,7 @@ from hr_steward.runtime.hooks import (
     AFTER_TOOL,
     BEFORE_MODEL,
     BEFORE_TOOL,
+    SKIP,
     CallContext,
     Decision,
     Denial,
@@ -249,6 +250,8 @@ class Dispatcher:
                 verdict = hook.check(context)
             except Exception:
                 verdict = "the policy check raised an error, fail closed"
+            if verdict is SKIP:
+                continue
             if verdict is None:
                 held += (hook.rule_id,)
                 continue

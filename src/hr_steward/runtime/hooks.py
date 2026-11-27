@@ -91,7 +91,17 @@ class CallContext:
     attempt: int = 1
 
 
-HookCheck = Callable[[CallContext], str | Denial | None]
+class _Skip:
+    """Returned by a hook when its rule does not apply to this call."""
+
+    def __repr__(self) -> str:
+        return "SKIP"
+
+
+SKIP = _Skip()
+
+# None: the rule applies and holds. SKIP: the rule does not apply, so it is not listed as held.
+HookCheck = Callable[[CallContext], str | Denial | _Skip | None]
 
 
 @dataclass(frozen=True)
