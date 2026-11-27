@@ -18,7 +18,7 @@ import asyncio
 import random
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Literal
+from typing import Any, Literal
 
 from hr_steward.policy.rules import Rules
 from hr_steward.router.prompts import Message, build_repair_request, build_route_request
@@ -113,16 +113,42 @@ async def route_message(
         )
 
     reply = outcome.content or {}
+    decision = decide_route(reply, routes, exclude=exclude, call_ids=outcome.call_ids)
+    injected = decision.injection_suspected
+    if injected:
+        dispatcher.record_control(
+            "injection_suspected",
+            request_id=request_id,
+            source="router",
+            pattern="model_flag",
+            call_id=outcome.call_ids[-1],
+            rule_ids=[INJECTION_RULE],
+        )
+    _record(dispatcher, request_id, message.channel, decision, signals=reply["signals"])
+    return decision
+
+
+def decide_route(
+    reply: dict[str, Any],
+    routes: Any,
+    *,
+    exclude: str | None = None,
+    call_ids: tuple[str, ...] = (),
+) -> RouteDecision:
+    """The route a valid router reply leads to. Code decides, from the reply's fields only.
+
+    Replay calls this on a recorded reply, so a saved run can be checked without a model.
+    """
     label = reply["type"]
     confidence = float(reply["confidence"])
     intents = int(reply["intent_count"])
     injected = bool(reply["injection_suspected"])
-    common = {
+    common: dict[str, Any] = {
         "decided_by": "model",
         "confidence": confidence,
         "intent_count": intents,
         "injection_suspected": injected,
-        "call_ids": outcome.call_ids,
+        "call_ids": call_ids,
     }
     if intents >= 2:
         kind: Kind = "needs_input"
@@ -135,30 +161,18 @@ async def route_message(
 
     if kind == "routed" and label == exclude:
         # The same label again after a wrong_route: the caller escalates (ROUTE-05).
-        decision = RouteDecision(kind="routed", route=label, rule_ids=("ROUTE-05",), **common)
-    elif kind == "routed":
-        decision = RouteDecision(kind="routed", route=label, rule_ids=("ROUTE-01",), **common)
-    else:
-        fixed = getattr(routes.router_outcomes, kind)
-        decision = RouteDecision(
-            kind=kind,
-            request_outcome=fixed.outcome,
-            template=fixed.template,
-            phrase=fixed.phrase,
-            rule_ids=(fixed.rule_id,),
-            **common,
-        )
-    if injected:
-        dispatcher.record_control(
-            "injection_suspected",
-            request_id=request_id,
-            source="router",
-            pattern="model_flag",
-            call_id=outcome.call_ids[-1],
-            rule_ids=[INJECTION_RULE],
-        )
-    _record(dispatcher, request_id, message.channel, decision, signals=reply["signals"])
-    return decision
+        return RouteDecision(kind="routed", route=label, rule_ids=("ROUTE-05",), **common)
+    if kind == "routed":
+        return RouteDecision(kind="routed", route=label, rule_ids=("ROUTE-01",), **common)
+    fixed = getattr(routes.router_outcomes, kind)
+    return RouteDecision(
+        kind=kind,
+        request_outcome=fixed.outcome,
+        template=fixed.template,
+        phrase=fixed.phrase,
+        rule_ids=(fixed.rule_id,),
+        **common,
+    )
 
 
 def _record(
