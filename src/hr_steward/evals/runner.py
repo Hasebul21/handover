@@ -30,6 +30,30 @@ from hr_steward.sandbox.settings import GROUPS, SandboxSettings
 from hr_steward.state import AgentState
 
 SEEDED_LEDGER_ROWS = 5  # FL001 to FL005
+SEEDED_LEAVE_ROWS = 4  # LR001 to LR004
+EXPECT_KEYS = frozenset(
+    {
+        "requests",
+        "human_touchpoints",
+        "route_records",
+        "sender_unproven",
+        "submitted_by",
+        "replies",
+        "ledger_added",
+        "remaining_cents",
+        "writes",
+        "leave_added",
+        "leave_remaining",
+        "leave_counted",
+        "statuses",
+        "cases",
+        "case_text_excludes",
+        "model_calls",
+        "reply_contains",
+        "rules_include",
+        "injection_tagged",
+    }
+)
 WRITE_TOOLS = (
     "append_fund_ledger",
     "record_leave_approval",
@@ -136,13 +160,14 @@ def _run_in(root: Path, row: dict[str, Any], repo: Path, model: str) -> RowResul
     for run_id in report.run_ids:
         records.extend(read_trace(root / "traces" / f"{run_id}.jsonl").records)
     problems = check_row(row.get("expect") or {}, records, root, sandbox_db)
+    problems.extend(check_leave(row.get("expect") or {}, records, root, sandbox_db, state_db))
     cost = sum(r.get("cost_usd") or 0.0 for r in records if r.get("control") == "run_summary")
     status = "fail" if problems else "pass"
     return RowResult(row["id"], status, problems, report.run_ids, round(cost, 6))
 
 
 def check_row(expect: dict[str, Any], records: list[dict], root: Path, db: Path) -> list[str]:
-    problems: list[str] = []
+    problems: list[str] = [f"unknown expectation: {k}" for k in sorted(set(expect) - EXPECT_KEYS)]
     ends = [r for r in records if r.get("control") == "request_end"]
     wanted = expect.get("requests") or []
     got = [(e["outcome"], (e.get("rule_ids") or [None])[0]) for e in ends]
@@ -216,6 +241,119 @@ def check_row(expect: dict[str, Any], records: list[dict], root: Path, db: Path)
     if expect.get("writes") == 0 and added:
         problems.append(f"writes: expected none, got {len(added)} ledger rows")
     problems.extend(trace_invariants(records))
+    return problems
+
+
+def check_leave(
+    expect: dict[str, Any], records: list[dict], root: Path, db: Path, state_db: Path
+) -> list[str]:
+    """Leave records and balances, the status timeline, cases, model calls and replies."""
+    problems: list[str] = []
+    conn = sqlite3.connect(db)
+    conn.row_factory = sqlite3.Row
+    try:
+        added = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT employee_id, leave_type_id, start_date, end_date, working_days, status, "
+                "request_id, counted_days, message_id FROM leave_records "
+                "WHERE CAST(substr(leave_id, 3) AS INTEGER) > ? ORDER BY leave_id",
+                (SEEDED_LEAVE_ROWS,),
+            )
+        ]
+        annual = {
+            r["employee_id"]: r["remaining_days"]
+            for r in conn.execute(
+                "SELECT employee_id, remaining_days FROM leave_balances "
+                "WHERE leave_year = 2026 AND leave_type_id = 'annual'"
+            )
+        }
+    finally:
+        conn.close()
+    started = {r["request_id"] for r in records if r.get("control") == "request_start"}
+    for record in added:
+        days = json.loads(record["counted_days"])
+        # Decision 31: a record names its request, its status and the days it counted.
+        if record["request_id"] not in started:
+            problems.append(f"leave record for {record['message_id']} has no request ID")
+        if record["status"] != "approved" or len(days) != record["working_days"]:
+            problems.append(f"leave record for {record['message_id']} is not a full record")
+    if "leave_added" in expect:
+        keys = ("employee_id", "working_days", "start_date", "end_date")
+        got = [tuple(r[k] for k in keys) for r in added]
+        want = [tuple(w[k] for k in keys) for w in expect["leave_added"]]
+        if got != want:
+            problems.append(f"leave records: expected {want}, got {got}")
+    if expect.get("writes") == 0 and added:
+        problems.append(f"writes: expected none, got {len(added)} leave records")
+    for employee_id, days in (expect.get("leave_counted") or {}).items():
+        got_days = [json.loads(r["counted_days"]) for r in added if r["employee_id"] == employee_id]
+        if got_days != [days]:
+            problems.append(f"{employee_id} counted days: expected {days}, got {got_days}")
+    for employee_id, days in (expect.get("leave_remaining") or {}).items():
+        if annual.get(employee_id) != days:
+            problems.append(
+                f"{employee_id} annual leave: expected {days}, got {annual.get(employee_id)}"
+            )
+
+    if "statuses" in expect:
+        state = sqlite3.connect(state_db)
+        try:
+            finals = []
+            for request_id in sorted(started):
+                row = state.execute(
+                    "SELECT label FROM request_status_events WHERE request_id = ? "
+                    "ORDER BY seq DESC LIMIT 1",
+                    (request_id,),
+                ).fetchone()
+                finals.append(row[0] if row else None)
+        finally:
+            state.close()
+        if finals != expect["statuses"]:
+            problems.append(f"final status: expected {expect['statuses']}, got {finals}")
+
+    cases = [
+        json.loads(p.read_text(encoding="utf-8"))
+        for p in sorted((root / "outputs" / "cases").rglob("CASE-*.json"))
+    ]
+    if "cases" in expect:
+        if len(cases) != len(expect["cases"]):
+            problems.append(f"cases: expected {len(expect['cases'])}, got {len(cases)}")
+        for want_case, case in zip(expect["cases"], cases, strict=False):
+            for key in ("case_type", "assigned_to", "status"):
+                if key in want_case and case.get(key) != want_case[key]:
+                    problems.append(f"case {key}: expected {want_case[key]}, got {case.get(key)}")
+            for key, value in (want_case.get("detail") or {}).items():
+                if (case.get("detail") or {}).get(key) != value:
+                    got_value = (case.get("detail") or {}).get(key)
+                    problems.append(f"case detail {key}: expected {value}, got {got_value}")
+            if case.get("request_id") not in started:
+                problems.append(f"case {case.get('case_id')} names no request of this run")
+    for text in expect.get("case_text_excludes") or []:
+        for case in cases:
+            if text.lower() in json.dumps(case).lower():
+                problems.append(f"case {case.get('case_id')} holds the text {text!r}")
+
+    if "model_calls" in expect:
+        model = {
+            r["call_id"] for r in records if r.get("type") == "call" and r.get("kind") == "model"
+        }
+        if len(model) != expect["model_calls"]:
+            problems.append(f"model calls: expected {expect['model_calls']}, got {len(model)}")
+    bodies = [
+        json.loads(p.read_text(encoding="utf-8")).get("body", "")
+        for p in (root / "mailbox/outbox").glob("*.json")
+    ]
+    for text in expect.get("reply_contains") or []:
+        if not any(text in body for body in bodies):
+            problems.append(f"no reply contains {text!r}")
+    ends = [r for r in records if r.get("control") == "request_end"]
+    for rule in expect.get("rules_include") or []:
+        if not any(rule in (e.get("rule_ids") or []) for e in ends):
+            problems.append(f"no request_end cites {rule}")
+    if expect.get("injection_tagged"):
+        if not any(r.get("control") == "injection_suspected" for r in records):
+            problems.append("the injection line was not tagged")
     return problems
 
 

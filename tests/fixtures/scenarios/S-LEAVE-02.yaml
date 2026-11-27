@@ -1,0 +1,69 @@
+id: S-LEAVE-02
+layer: both
+title: E007 asks the same dates with 3 days left, a family member is ill; escalated to HR Y
+inbox:
+- file: 20261201T040500Z-1202.json
+  message_id: msg-1202
+  from: omar.pellam@acme.example
+  to: hr-requests@acme.example
+  subject: Leave request
+  date: '2026-12-01T10:05:00+06:00'
+  in_reply_to: null
+  body: Hello, I am E007. I would like to take annual leave from 23 December 2026 to 30 December 2026.
+    A family member is ill and I need to look after them. Omar
+  attachments: []
+stub:
+  msg-1202:
+  - reply:
+      type: leave_request
+      confidence: 0.95
+      intent_count: 1
+      signals:
+      - scripted stub reply
+      injection_suspected: false
+  - reply:
+      employee_id_claimed: E007
+      start_date: 23 December 2026
+      end_date: 30 December 2026
+      leave_type: annual
+      reason_category: family
+      stated_day_count: null
+      injection_suspected: false
+      null_reasons:
+        employee_id_claimed: null
+        start_date: null
+        end_date: null
+        leave_type: null
+        stated_day_count: not_stated
+expect:
+  requests:
+  - outcome: escalated
+    rule_id: LEAVE-03
+  statuses:
+  - In discussion
+  human_touchpoints: 0
+  replies:
+  - template: TPL-03
+    to: elena.stroud@acme.example
+  - template: TPL-12
+    to: omar.pellam@acme.example
+  writes: 0
+  leave_remaining:
+    E007: 3
+  cases:
+  - case_type: leave_shortfall
+    assigned_to:
+    - E022
+    status: open
+    detail:
+      working_days: 5
+      remaining_days: 3
+      shortfall_days: 2
+      reason_category: family
+      options:
+      - take_remaining_days_only
+      - take_unpaid_leave_for_shortfall
+      - employer_considers_emergency_or_health_reason
+  case_text_excludes:
+  - is ill
+  - look after

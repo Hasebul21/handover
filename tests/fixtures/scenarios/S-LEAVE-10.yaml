@@ -1,0 +1,56 @@
+id: S-LEAVE-10
+layer: stub
+title: E013 asks 14 Dec 2026; the model times out after the write and is never asked again
+inbox:
+- file: 20261201T040500Z-1210.json
+  message_id: msg-1210
+  from: samir.lockett@acme.example
+  to: hr-requests@acme.example
+  subject: Leave request
+  date: '2026-12-01T10:05:00+06:00'
+  in_reply_to: null
+  body: Hello, I am E013. I would like annual leave on 14 December 2026. Samir
+  attachments: []
+stub:
+  msg-1210:
+  - reply:
+      type: leave_request
+      confidence: 0.95
+      intent_count: 1
+      signals:
+      - scripted stub reply
+      injection_suspected: false
+  - reply:
+      employee_id_claimed: E013
+      start_date: 14 December 2026
+      end_date: 14 December 2026
+      leave_type: annual
+      reason_category: not_stated
+      stated_day_count: null
+      injection_suspected: false
+      null_reasons:
+        employee_id_claimed: null
+        start_date: null
+        end_date: null
+        leave_type: null
+        stated_day_count: not_stated
+  - fail: timeout
+  - fail: timeout
+  - fail: timeout
+expect:
+  requests:
+  - outcome: completed
+    rule_id: LEAVE-02
+  statuses:
+  - Approved
+  replies:
+  - template: TPL-02
+    to: samir.lockett@acme.example
+  leave_added:
+  - employee_id: E013
+    working_days: 1
+    start_date: '2026-12-14'
+    end_date: '2026-12-14'
+  leave_remaining:
+    E013: 19
+  model_calls: 2

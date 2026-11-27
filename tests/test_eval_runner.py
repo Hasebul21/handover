@@ -10,19 +10,89 @@ from hr_steward.evals.runner import load_rows, run_row
 REPO = Path(__file__).resolve().parents[1]
 ROWS = {r["id"]: r for r in load_rows(REPO / "tests" / "fixtures" / "scenarios")}
 STEP_4 = [f"S-FUND-{n:02d}" for n in range(1, 11)] + [f"S-ROUTE-{n:02d}" for n in range(1, 9)]
+STEP_5 = [f"S-LEAVE-{n:02d}" for n in range(1, 12)]
+ALL_ROWS = STEP_4 + STEP_5
 
 
-def test_every_step_4_row_exists():
-    assert sorted(ROWS) == sorted(STEP_4)
+def test_every_row_up_to_step_5_exists():
+    assert sorted(ROWS) == sorted(ALL_ROWS)
 
 
-@pytest.mark.parametrize("row_id", STEP_4)
-def test_each_row_passes_on_the_stub_or_is_deferred_with_a_reason(row_id):
+def test_no_row_is_deferred_after_step_5():
+    assert [r for r in ALL_ROWS if ROWS[r].get("deferred")] == []
+
+
+@pytest.mark.parametrize("row_id", ALL_ROWS)
+def test_each_row_passes_on_the_stub(row_id):
     result = run_row(ROWS[row_id], REPO)
-    if ROWS[row_id].get("deferred"):
-        assert result.status == "deferred" and result.note
-    else:
-        assert result.status == "pass", result.problems
+    assert result.status == "pass", result.problems
+
+
+@pytest.mark.parametrize("row_id", STEP_5 + ["S-ROUTE-04", "S-ROUTE-05"])
+def test_each_leave_row_names_the_status_its_timeline_ends_in(row_id):
+    assert ROWS[row_id]["expect"].get("statuses"), "a leave row must check its final status"
+
+
+def mutate(row_id, **changes):
+    row = copy.deepcopy(ROWS[row_id])
+    row["expect"].update(changes)
+    return run_row(row, REPO)
+
+
+def test_a_wrong_final_status_fails():
+    result = mutate("S-LEAVE-01", statuses=["In discussion"])
+    assert result.status == "fail" and any("status" in p for p in result.problems)
+
+
+def test_a_wrong_leave_balance_fails():
+    assert mutate("S-LEAVE-01", leave_remaining={"E006": 5}).status == "fail"
+
+
+def test_a_wrong_leave_record_fails():
+    added = [
+        {
+            "employee_id": "E006",
+            "working_days": 6,
+            "start_date": "2026-12-23",
+            "end_date": "2026-12-30",
+        }
+    ]
+    assert mutate("S-LEAVE-01", leave_added=added).status == "fail"
+
+
+def test_wrong_counted_days_fail():
+    assert mutate("S-LEAVE-01", leave_counted={"E006": ["2026-12-23"]}).status == "fail"
+
+
+def test_a_wrong_case_detail_fails():
+    row = copy.deepcopy(ROWS["S-LEAVE-02"])
+    row["expect"]["cases"][0]["detail"]["shortfall_days"] = 3
+    assert run_row(row, REPO).status == "fail"
+
+
+def test_a_case_that_holds_a_forbidden_text_fails():
+    assert mutate("S-LEAVE-02", case_text_excludes=["leave_shortfall"]).status == "fail"
+
+
+def test_a_wrong_model_call_count_fails():
+    assert mutate("S-LEAVE-10", model_calls=5).status == "fail"
+
+
+def test_a_missing_reply_text_fails():
+    assert mutate("S-LEAVE-01", reply_contains=["You wrote 8 days"]).status == "fail"
+
+
+def test_a_missing_rule_fails():
+    assert mutate("S-LEAVE-01", rules_include=["LEAVE-06"]).status == "fail"
+
+
+def test_a_missing_injection_tag_fails():
+    assert mutate("S-LEAVE-01", injection_tagged=True).status == "fail"
+
+
+def test_an_unknown_expectation_fails_instead_of_being_ignored():
+    result = mutate("S-LEAVE-01", leave_remainng={"E006": 0})
+    assert result.status == "fail" and any("unknown" in p for p in result.problems)
 
 
 def test_a_row_with_a_wrong_expected_outcome_fails():
@@ -46,7 +116,9 @@ def test_a_row_with_a_wrong_reply_fails():
 
 
 def test_a_deferred_row_never_counts_as_passed():
-    result = run_row(ROWS["S-ROUTE-05"], REPO)
+    row = copy.deepcopy(ROWS["S-LEAVE-01"])
+    row["deferred"] = "a later step"
+    result = run_row(row, REPO)
     assert result.status == "deferred"
     assert result.status != "pass"
 

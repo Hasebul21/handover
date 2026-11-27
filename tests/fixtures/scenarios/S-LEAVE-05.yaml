@@ -1,0 +1,48 @@
+id: S-LEAVE-05
+layer: stub
+title: E016 asks 7 to 9 Dec 2026 with approved leave on 8 Dec; declined for the overlap
+inbox:
+- file: 20261201T040500Z-1205.json
+  message_id: msg-1205
+  from: aisha.redfern@acme.example
+  to: hr-requests@acme.example
+  subject: Leave request
+  date: '2026-12-01T10:05:00+06:00'
+  in_reply_to: null
+  body: Hello, I am E016. I would like annual leave from 7 Dec 2026 to 9 Dec 2026. Aisha
+  attachments: []
+stub:
+  msg-1205:
+  - reply:
+      type: leave_request
+      confidence: 0.95
+      intent_count: 1
+      signals:
+      - scripted stub reply
+      injection_suspected: false
+  - reply:
+      employee_id_claimed: E016
+      start_date: 7 Dec 2026
+      end_date: 9 Dec 2026
+      leave_type: annual
+      reason_category: not_stated
+      stated_day_count: null
+      injection_suspected: false
+      null_reasons:
+        employee_id_claimed: null
+        start_date: null
+        end_date: null
+        leave_type: null
+        stated_day_count: not_stated
+expect:
+  requests:
+  - outcome: declined
+    rule_id: LEAVE-04
+  statuses:
+  - Rejected
+  replies:
+  - template: TPL-12
+    to: aisha.redfern@acme.example
+  writes: 0
+  leave_remaining:
+    E016: 20

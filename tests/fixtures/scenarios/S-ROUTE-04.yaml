@@ -58,6 +58,8 @@ expect:
   - outcome: completed
     rule_id: FUND-06
   route_records: 2
+  statuses:
+  - Approved
   replies:
   - template: TPL-04
     to: samir.lockett@acme.example

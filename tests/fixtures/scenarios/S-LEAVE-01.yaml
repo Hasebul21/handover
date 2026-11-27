@@ -1,0 +1,62 @@
+id: S-LEAVE-01
+layer: both
+title: E006 asks 23 to 30 Dec 2026 with exactly 5 days left; approved, balance 5 to 0
+inbox:
+- file: 20261201T040500Z-1201.json
+  message_id: msg-1201
+  from: lena.harrow@acme.example
+  to: hr-requests@acme.example
+  subject: Leave request
+  date: '2026-12-01T10:05:00+06:00'
+  in_reply_to: null
+  body: Hello, I am E006. I would like to take annual leave from 23 December 2026 to 30 December 2026.
+    Thank you, Lena
+  attachments: []
+stub:
+  msg-1201:
+  - reply:
+      type: leave_request
+      confidence: 0.95
+      intent_count: 1
+      signals:
+      - scripted stub reply
+      injection_suspected: false
+  - reply:
+      employee_id_claimed: E006
+      start_date: 23 December 2026
+      end_date: 30 December 2026
+      leave_type: annual
+      reason_category: not_stated
+      stated_day_count: null
+      injection_suspected: false
+      null_reasons:
+        employee_id_claimed: null
+        start_date: null
+        end_date: null
+        leave_type: null
+        stated_day_count: not_stated
+expect:
+  requests:
+  - outcome: completed
+    rule_id: LEAVE-02
+  statuses:
+  - Approved
+  replies:
+  - template: TPL-02
+    to: lena.harrow@acme.example
+  leave_added:
+  - employee_id: E006
+    working_days: 5
+    start_date: '2026-12-23'
+    end_date: '2026-12-30'
+  leave_remaining:
+    E006: 0
+  human_touchpoints: 0
+  model_calls: 2
+  leave_counted:
+    E006:
+    - '2026-12-23'
+    - '2026-12-24'
+    - '2026-12-28'
+    - '2026-12-29'
+    - '2026-12-30'
