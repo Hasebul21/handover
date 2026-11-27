@@ -1,0 +1,272 @@
+"""The dispatcher: the one path for every model call and tool call.
+
+Each call moves through the lifecycle states, and every state change is one trace record.
+The trace lock covers only the stop check and the `started` write with its fsync. It is
+released before the call runs. Calls run one at a time.
+"""
+
+import asyncio
+import hashlib
+import time
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from typing import Any, Literal
+
+from hr_steward.runtime.hooks import Decision
+from hr_steward.runtime.lifecycle import State, check_transition
+from hr_steward.runtime.model import ModelClient, ModelError, ModelRequest
+from hr_steward.runtime.redact import cap, redact
+from hr_steward.runtime.tools import WRITE_EFFECTS, ToolRegistry, ToolSpec
+from hr_steward.runtime.trace import TraceWriter
+
+BEFORE_MODEL = "before_model"
+BEFORE_TOOL = "before_tool"
+
+
+@dataclass(frozen=True)
+class Proposal:
+    """A call the agent wants to make. Code builds it; the model supplies only the reason."""
+
+    kind: Literal["model", "tool"]
+    reason: str
+    request_id: str
+    step: int
+    feature: str
+    name: str = ""
+    args: dict[str, Any] = field(default_factory=dict)
+    request: ModelRequest | None = None
+    route: str | None = None
+    parent_call_id: str | None = None
+    retry_of: str | None = None
+    verifies: str | None = None
+    attempt: int = 1
+    backoff_ms: int | None = None
+
+    def __post_init__(self) -> None:
+        if self.kind == "tool" and not self.name:
+            raise ValueError("a tool proposal needs a tool name")
+        if self.kind == "model" and self.request is None:
+            raise ValueError("a model proposal needs a request")
+        if self.kind not in ("model", "tool"):
+            raise ValueError(f"unknown call kind: {self.kind}")
+
+    @classmethod
+    def tool(cls, name: str, args: dict[str, Any], **fields: Any) -> "Proposal":
+        return cls(kind="tool", name=name, args=dict(args), **fields)
+
+    @classmethod
+    def model(cls, request: ModelRequest, **fields: Any) -> "Proposal":
+        return cls(kind="model", request=request, **fields)
+
+
+@dataclass(frozen=True)
+class CallResult:
+    call_id: str
+    state: State
+    value: Any = None
+    policy_rule: str | None = None
+    error_class: str | None = None
+    stop: bool = False
+
+    @property
+    def ok(self) -> bool:
+        return self.state is State.COMPLETED
+
+
+class Dispatcher:
+    def __init__(
+        self,
+        writer: TraceWriter,
+        *,
+        model: ModelClient,
+        tools: ToolRegistry,
+        max_attempts: int = 3,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self._writer = writer
+        self._model = model
+        self._tools = tools
+        self._max_attempts = max_attempts
+        self._clock = clock
+        self._states: dict[str, State] = {}
+        self._request_ids: dict[str, str] = {}
+        self._calls = 0
+        self._slot: asyncio.Lock | None = None
+        self._slot_loop: asyncio.AbstractEventLoop | None = None
+
+    @property
+    def writer(self) -> TraceWriter:
+        return self._writer
+
+    def states(self) -> dict[str, State]:
+        with self._writer.lock:
+            return dict(self._states)
+
+    async def dispatch(self, proposal: Proposal) -> CallResult:
+        call_id = self._new_call_id(proposal.request_id)
+        spec = self._tools.get(proposal.name) if proposal.kind == "tool" else None
+
+        # A failed proposed write raises here, so the call never runs.
+        self._record(call_id, State.PROPOSED, **self._proposed_fields(proposal, spec))
+
+        decision = self._decide(proposal, spec)
+        if not decision.allowed:
+            return self._deny(call_id, decision)
+        self._record(call_id, State.ALLOWED, hook=decision.hook, rule_ids=list(decision.rule_ids))
+        self._record(call_id, State.QUEUED)
+
+        async with self._run_slot():
+            decision = self._decide(proposal, spec)
+            if not decision.allowed:
+                return self._deny(call_id, decision)
+            with self._writer.lock:
+                self._record(call_id, State.STARTED, fsync=True)
+            started = self._clock()
+            if proposal.kind == "model":
+                return await self._run_model(call_id, proposal, started)
+            return await self._run_tool(call_id, proposal, spec, started)
+
+    def _decide(self, proposal: Proposal, spec: ToolSpec | None) -> Decision:
+        hook = BEFORE_MODEL if proposal.kind == "model" else BEFORE_TOOL
+        return Decision.allow(hook)
+
+    def _deny(self, call_id: str, decision: Decision) -> CallResult:
+        self._record(
+            call_id,
+            State.DENIED,
+            hook=decision.hook,
+            policy_rule=decision.policy_rule,
+            rule_ids=list(decision.rule_ids),
+            result_summary=decision.summary,
+            stop=True if decision.stop else None,
+        )
+        return CallResult(
+            call_id, State.DENIED, policy_rule=decision.policy_rule, stop=decision.stop
+        )
+
+    async def _run_tool(
+        self, call_id: str, proposal: Proposal, spec: ToolSpec | None, started: float
+    ) -> CallResult:
+        if spec is None:
+            # Fail closed if a call to a missing tool ever gets this far.
+            self._record(
+                call_id,
+                State.FAILED,
+                error_class="tool_error",
+                result_summary="no adapter is registered for this tool",
+                duration_ms=self._elapsed_ms(started),
+            )
+            return CallResult(call_id, State.FAILED, error_class="tool_error")
+        durable = spec.effect in WRITE_EFFECTS
+        try:
+            result = await spec.adapter(dict(proposal.args))
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            self._record(
+                call_id,
+                State.FAILED,
+                fsync=durable,
+                error_class="tool_error",
+                result_summary=f"tool error: {type(exc).__name__}",
+                duration_ms=self._elapsed_ms(started),
+            )
+            return CallResult(call_id, State.FAILED, error_class="tool_error")
+        self._record(
+            call_id,
+            State.COMPLETED,
+            fsync=durable,
+            result_summary=cap(result.summary),
+            duration_ms=self._elapsed_ms(started),
+        )
+        return CallResult(call_id, State.COMPLETED, value=result.data)
+
+    async def _run_model(self, call_id: str, proposal: Proposal, started: float) -> CallResult:
+        assert proposal.request is not None
+        try:
+            reply = await self._model.complete(proposal.request)
+        except ModelError as exc:
+            self._record(
+                call_id,
+                State.FAILED,
+                error_class=exc.error_class,
+                http_status=exc.http_status,
+                result_summary=f"model error: {exc.error_class}",
+                tokens={"in": exc.tokens_in, "out": 0},
+                cost_usd=round(exc.cost_usd, 6),
+                cost_estimated=True,
+                duration_ms=self._elapsed_ms(started),
+            )
+            return CallResult(call_id, State.FAILED, error_class=exc.error_class)
+        # Any other exception is a bug. It propagates, and the call ends `unknown`.
+        self._record(
+            call_id,
+            State.COMPLETED,
+            reply_redacted=redact(reply.content),
+            tokens={"in": reply.tokens_in, "out": reply.tokens_out},
+            cost_usd=round(reply.cost_usd, 6),
+            cost_estimated=False,
+            duration_ms=self._elapsed_ms(started),
+        )
+        return CallResult(call_id, State.COMPLETED, value=reply)
+
+    def _proposed_fields(self, proposal: Proposal, spec: ToolSpec | None) -> dict[str, Any]:
+        fields: dict[str, Any] = {
+            "kind": proposal.kind,
+            "name": proposal.name if proposal.kind == "tool" else self._model.name,
+            "step": proposal.step,
+            "feature": proposal.feature,
+            "route": proposal.route,
+            "reason": cap(proposal.reason),
+            "parent_call_id": proposal.parent_call_id,
+            "retry_of": proposal.retry_of,
+            "verifies": proposal.verifies,
+        }
+        if proposal.kind == "tool":
+            fields["effect"] = spec.effect.value if spec is not None else None
+            fields["args_redacted"] = redact(proposal.args)
+        else:
+            assert proposal.request is not None
+            body = proposal.request.canonical_bytes()
+            fields["prompt_id"] = proposal.request.prompt_id
+            fields["prompt_sha256"] = hashlib.sha256(body).hexdigest()
+            fields["prompt_bytes"] = len(body)
+            fields["attempt"] = proposal.attempt
+            fields["max_attempts"] = self._max_attempts
+            fields["backoff_ms"] = proposal.backoff_ms
+        return fields
+
+    def _record(
+        self, call_id: str, state: State, *, fsync: bool = False, **fields: Any
+    ) -> dict[str, Any]:
+        with self._writer.lock:
+            check_transition(call_id, self._states.get(call_id), state)
+            record = self._writer.append(
+                {
+                    "type": "call",
+                    "call_id": call_id,
+                    "request_id": self._request_ids[call_id],
+                    "state": state.value,
+                    **fields,
+                },
+                fsync=fsync,
+            )
+            self._states[call_id] = state
+            return record
+
+    def _new_call_id(self, request_id: str) -> str:
+        with self._writer.lock:
+            self._calls += 1
+            call_id = f"c-{self._calls:04d}"
+            self._request_ids[call_id] = request_id
+            return call_id
+
+    def _run_slot(self) -> asyncio.Lock:
+        loop = asyncio.get_running_loop()
+        if self._slot is None or self._slot_loop is not loop:
+            self._slot = asyncio.Lock()
+            self._slot_loop = loop
+        return self._slot
+
+    def _elapsed_ms(self, started: float) -> int:
+        return round((self._clock() - started) * 1000)
