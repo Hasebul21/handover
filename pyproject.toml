@@ -38,5 +38,10 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
 
+[tool.ruff.lint.per-file-ignores]
+# Long SQL strings are clearer on one line.
+"tests/test_sandbox_seed.py" = ["E501"]
+"tests/test_sandbox_service.py" = ["E501"]
+
 [tool.ruff.lint.isort]
 known-local-folder = ["support"]
