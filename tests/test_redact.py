@@ -188,3 +188,22 @@ def test_long_input_is_masked_in_linear_time(text):
 def test_cap_limits_length():
     assert cap("x" * 300) == "x" * 197 + "..."
     assert cap("short") == "short"
+
+
+def test_a_private_key_header_is_masked():
+    out = mask_inline("key: -----BEGIN RSA PRIVATE KEY----- MIIE")
+    assert "PRIVATE KEY" not in out
+
+
+def test_an_emergency_contact_key_that_is_not_a_field_name_is_not_echoed():
+    key = "emergency_contact Maria Rahman +880 1000 000 047"
+    out = redact({key: "Rafiq"})
+    text = repr(out)
+    assert "Maria" not in text and "Rafiq" not in text and "000 047" not in text
+
+
+def test_secret_masking_stays_linear_on_hostile_text():
+    hostile = "eyJ" + "a" * 50000 + "." + "b" * 50000 + " bearer " + "c" * 50000
+    started = time.monotonic()
+    mask_inline(hostile * 4)
+    assert time.monotonic() - started < 2.0

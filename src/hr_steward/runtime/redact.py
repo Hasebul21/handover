@@ -53,11 +53,11 @@ DROP_KEYS = frozenset(
 DROPPED = "[dropped]"
 # Secrets in readable text: API keys, tokens, private keys. Masked whatever field they are in.
 SECRET = re.compile(
-    r"(?:sk-[A-Za-z0-9_-]{8,}|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{16,}"
-    r"|AKIA[0-9A-Z]{16}|xox[abprs]-[A-Za-z0-9-]{10,}"
-    r"|eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}"
-    r"|(?i:bearer)\s+[A-Za-z0-9._~+/-]{12,}=*"
-    r"|-----BEGIN [A-Z ]*PRIVATE KEY-----)"
+    r"(?<![A-Za-z0-9_-])(?:sk-[A-Za-z0-9_-]{8,}+|gh[pousr]_[A-Za-z0-9]{16,}+"
+    r"|github_pat_[A-Za-z0-9_]{16,}+|AKIA[0-9A-Z]{16}|xox[abprs]-[A-Za-z0-9-]{10,}+"
+    r"|eyJ[A-Za-z0-9_-]{8,}+\.[A-Za-z0-9_-]{8,}+\.[A-Za-z0-9_-]{8,}+"
+    r"|(?i:bearer)\s++[A-Za-z0-9._~+/-]{12,}+=*+"
+    r"|-----BEGIN [A-Z ]{0,20}PRIVATE KEY-----)"
 )
 SECRET_MASK = "[secret masked]"
 
@@ -71,7 +71,12 @@ def redact(value: Any, keep: frozenset[str] = frozenset(), key: str | None = Non
     """Mask a value for the trace. A string in `keep` is a fixed label written by code, such
     as a member of a reply schema's enum, and is kept as it is. `key` is the field the
     value sits in, which picks its row in the masking table."""
-    if key is not None and key.startswith(FIELD_ONLY_PREFIX) and value is not None:
+    if (
+        key is not None
+        and value is not None
+        and key.startswith(FIELD_ONLY_PREFIX)
+        and FIELD_NAME.match(key)
+    ):
         return f"[{key}]"
     if key in DROP_KEYS and value is not None:
         return DROPPED
