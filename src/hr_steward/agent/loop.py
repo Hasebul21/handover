@@ -1,0 +1,493 @@
+"""The unattended loop behind `hr-steward run`: nobody presses a button.
+
+Start-up runs the same checks as `hr-steward rules check` and refuses on any problem. Then
+each batch of new mail and chat files is one run with one trace. Each item is claimed
+before its request starts, so a crash never processes a message twice: a claim left open
+is resumed with its request ID, and every effect is keyed by message or request.
+`once` processes what is there and exits. A stop (SIGINT, SIGTERM or the run's STOP file)
+lets the current request finish, leaves the rest for the next run, and exits cleanly.
+"""
+
+import asyncio
+import hashlib
+import signal
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any
+
+from hr_steward.agent.cases import CaseStore
+from hr_steward.agent.chat import CHANNEL as CHAT_CHANNEL
+from hr_steward.agent.chat import ChatItem, parse_paste, scan_chat
+from hr_steward.agent.claims import Claims, fingerprint
+from hr_steward.agent.pipeline import GENERIC, handle_request
+from hr_steward.agent.request import Identity, Incoming, Outcome, RequestContext
+from hr_steward.agent.scope import RequestScope
+from hr_steward.agent.stub_book import KeyedScriptedModel, load_book
+from hr_steward.mailbox.inbox import Inbox, InboxConfig, InboxItem
+from hr_steward.mailbox.outbox import Outbox
+from hr_steward.policy.startup import Startup, load_startup
+from hr_steward.runtime.hooks import HookSet
+from hr_steward.runtime.model import ModelClient
+from hr_steward.runtime.redact import mask_inline
+from hr_steward.runtime.run import Run, Runtime
+from hr_steward.runtime.runlock import RunLock
+from hr_steward.runtime.sandbox_client import SandboxClient
+from hr_steward.runtime.tools import ToolRegistry
+from hr_steward.sandbox.seed import SeedPolicy
+from hr_steward.sandbox.settings import SandboxSettings
+from hr_steward.state import AgentState
+from hr_steward.tools.files import FileTools
+
+DHAKA = timezone(timedelta(hours=6))
+DEFAULT_STUB_FOLDERS = (
+    Path("tests") / "fixtures" / "scenarios",
+    Path("tests") / "fixtures" / "stub",
+)
+
+
+class LoopRefused(Exception):
+    """The loop will not start. `problems` lists why."""
+
+    def __init__(self, problems: list[str]) -> None:
+        self.problems = problems
+        super().__init__("\n".join(problems))
+
+
+@dataclass
+class LoopConfig:
+    root: Path = Path(".")
+    rules_path: Path = Path("rules") / "rules.yaml"
+    env_file: Path | None = Path(".env")
+    sandbox_db: Path = Path("data") / "hr_sandbox.db"
+    state_db: Path = Path("data") / "agent_state.db"
+    sandbox_url: str | None = None
+    sandbox_settings: SandboxSettings | None = None
+    model: str = "stub"
+    stub_folders: tuple[Path, ...] = DEFAULT_STUB_FOLDERS
+    once: bool = True
+    poll_interval_s: float = 2.0
+    read_timeout_s: float = 5.0
+    write_timeout_s: float = 10.0
+    sandbox_clock: Callable[[], datetime] | None = None
+    install_signals: bool = True
+    # A test or the eval runner may supply the model, for example a scripted one.
+    model_client: ModelClient | None = None
+
+    def path(self, relative: Path | str) -> Path:
+        relative = Path(relative)
+        return relative if relative.is_absolute() else self.root / relative
+
+
+@dataclass
+class LoopReport:
+    run_ids: list[str] = field(default_factory=list)
+    requests: int = 0
+    stopped: bool = False
+
+
+def check_startup(cfg: LoopConfig) -> Startup:
+    """The start-up checks. Raises LoopRefused with every problem found."""
+    from hr_steward.policy.startup import StartupError
+
+    problems: list[str] = []
+    startup = None
+    try:
+        startup = load_startup(
+            cfg.path(cfg.rules_path), cfg.path(cfg.env_file) if cfg.env_file is not None else None
+        )
+    except StartupError as exc:
+        problems.extend(exc.problems)
+    if cfg.sandbox_url is None and not cfg.path(cfg.sandbox_db).is_file():
+        problems.append(
+            f"the sandbox database {cfg.sandbox_db} does not exist: run `hr-steward sandbox seed`"
+        )
+    if cfg.model not in ("stub", "live"):
+        problems.append("the model must be stub or live")
+    if problems or startup is None:
+        raise LoopRefused(problems)
+    return startup
+
+
+def build_model(cfg: LoopConfig) -> ModelClient:
+    if cfg.model_client is not None:
+        return cfg.model_client
+    if cfg.model == "stub":
+        return KeyedScriptedModel(load_book([cfg.path(f) for f in cfg.stub_folders]))
+    from hr_steward.runtime.live_model import LiveModel, SettingsError, load_model_settings
+
+    try:
+        settings = load_model_settings(cfg.path(cfg.env_file) if cfg.env_file else None)
+    except SettingsError as exc:
+        raise LoopRefused([f"the live model is not set up: {exc}"]) from exc
+    return LiveModel(settings)
+
+
+async def run_loop(cfg: LoopConfig, *, stop: asyncio.Event | None = None) -> LoopReport:
+    startup = check_startup(cfg)
+    model = build_model(cfg)
+    rules = startup.rules
+    stop = stop or asyncio.Event()
+    traces = cfg.path("traces")
+    traces.mkdir(parents=True, exist_ok=True)
+    loop_lock = RunLock(traces / "loop.lock")
+    if not loop_lock.try_acquire():
+        raise LoopRefused(["another `hr-steward run` is active on this folder"])
+    state = AgentState.create(cfg.path(cfg.state_db))
+    sandbox = (
+        SandboxClient.remote(
+            cfg.sandbox_url, read_timeout_s=cfg.read_timeout_s, write_timeout_s=cfg.write_timeout_s
+        )
+        if cfg.sandbox_url
+        else SandboxClient.in_process(
+            cfg.path(cfg.sandbox_db),
+            settings=cfg.sandbox_settings,
+            policy=SeedPolicy.from_rules(rules),
+            clock=cfg.sandbox_clock,
+            read_timeout_s=cfg.read_timeout_s,
+            write_timeout_s=cfg.write_timeout_s,
+        )
+    )
+    report = LoopReport()
+    installed: list[int] = []
+    current: dict[str, Run] = {}
+
+    def on_signal() -> None:
+        stop.set()
+        run = current.get("run")
+        if run is not None:
+            run.request_stop("sigint")
+
+    if cfg.install_signals:
+        event_loop = asyncio.get_running_loop()
+        for sig in (signal.SIGINT, signal.SIGTERM):
+            try:
+                event_loop.add_signal_handler(sig, on_signal)
+                installed.append(sig)
+            except (NotImplementedError, RuntimeError):
+                pass
+    try:
+        worker = _Worker(cfg, startup, model, state, sandbox, current)
+        while True:
+            items = worker.scan()
+            if items or cfg.once:
+                run_id, count = await worker.run_batch(items, stop)
+                report.run_ids.append(run_id)
+                report.requests += count
+            if cfg.once or stop.is_set():
+                break
+            try:
+                await asyncio.wait_for(stop.wait(), timeout=cfg.poll_interval_s)
+            except TimeoutError:
+                pass
+        report.stopped = stop.is_set()
+        return report
+    finally:
+        for sig in installed:
+            asyncio.get_running_loop().remove_signal_handler(sig)
+        await sandbox.aclose()
+        state.close()
+        loop_lock.release()
+
+
+class _Worker:
+    def __init__(self, cfg, startup, model, state, sandbox, current) -> None:
+        self.cfg = cfg
+        self.rules = startup.rules
+        self.startup = startup
+        self.model = model
+        self.state = state
+        self.claims = Claims(state)
+        self.sandbox = sandbox
+        self.current = current
+        self.inbox = Inbox(cfg.path("mailbox/inbox"), state, InboxConfig.from_rules(self.rules))
+        self.chat_folder = cfg.path("mailbox/chat")
+        self.cases = CaseStore(cfg.path("outputs/cases"))
+        self.outbox = Outbox.from_rules(self.rules, cfg.root)
+        self.runtime = Runtime(cfg.path("traces"))
+
+    def scan(self) -> list[InboxItem | ChatItem]:
+        mail: list[InboxItem | ChatItem] = list(self.inbox.scan())
+        caps = self.rules.data.budgets.size_caps
+        chat = scan_chat(
+            self.chat_folder,
+            lambda n: self.state.file_handled(f"chat/{n}"),
+            caps.chat_message_chars,
+        )
+        return mail + chat
+
+    async def run_batch(self, items: list, stop: asyncio.Event) -> tuple[str, int]:
+        scope = RequestScope()
+        registry = ToolRegistry()
+        self.sandbox.register(registry)
+        holder: dict[str, str] = {}
+        FileTools(
+            outbox=self.outbox,
+            cases=self.cases,
+            rules=self.rules,
+            scope=scope,
+            run_id=lambda: holder["run_id"],
+        ).register(registry)
+        run = self.runtime.start_run(
+            model=self.model,
+            tools=registry,
+            hooks=HookSet.of(scope.hooks()),
+            rules=self.rules,
+            cost_cap_usd=self.startup.cost_cap_usd,
+        )
+        holder["run_id"] = run.run_id
+        self.current["run"] = run
+        stop_file = self.cfg.path("traces") / run.run_id / "STOP"
+        watcher = asyncio.create_task(_watch_stop_file(stop_file, run, stop))
+        count = 0
+        try:
+            for item in items:
+                if stop.is_set() or run.dispatcher.stop is not None:
+                    break
+                if not run.accepting_requests:
+                    break
+                handled = await self.process(run, scope, item)
+                count += 1 if handled else 0
+        finally:
+            watcher.cancel()
+            self.current.pop("run", None)
+            run.finish()
+        return run.run_id, count
+
+    # --- one item ---
+
+    async def process(self, run: Run, scope: RequestScope, item) -> bool:
+        if isinstance(item, ChatItem):
+            return await self._chat(run, scope, item)
+        return await self._mail(run, scope, item)
+
+    def _day(self) -> str:
+        return datetime.now(DHAKA).strftime("%Y%m%d")
+
+    def _context(self, run, scope, incoming, request_id) -> RequestContext:
+        return RequestContext(
+            run=run,
+            rules=self.rules,
+            claims=self.claims,
+            scope=scope,
+            cases=self.cases,
+            incoming=incoming,
+            request_id=request_id,
+            day=self._day(),
+            now=lambda: datetime.now(DHAKA),
+            sleep=asyncio.sleep,
+        )
+
+    async def _mail(self, run: Run, scope: RequestScope, item: InboxItem) -> bool:
+        if item.status == "unreadable" or item.message is None:
+            await self._unreadable(
+                run, scope, item.file_name, item.reason, item.field, item.size_bytes, channel=None
+            )
+            self.inbox.mark(item, "unreadable")
+            return True
+        message = item.message
+        payload = {
+            "message_id": message.message_id,
+            "from": message.sender,
+            "to": message.to,
+            "subject": message.subject,
+            "date": message.date.isoformat(),
+            "body": message.body,
+        }
+        incoming = Incoming(
+            key=message.message_id,
+            message_id=message.message_id,
+            channel=message.channel,
+            sender=message.sender,
+            sender_unproven=False,
+            chat_user=None,
+            subject=message.subject,
+            body=message.body,
+            date=message.date,
+            in_reply_to=message.in_reply_to,
+            file_name=item.file_name,
+            payload=payload,
+        )
+        if item.status == "oversized":
+            await self._oversized(run, scope, incoming)
+            self.inbox.mark(item, "oversized")
+            return True
+        disposition = await self._claimed(run, scope, incoming)
+        if disposition is not None:
+            self.inbox.mark(item, disposition)
+        return disposition is not None
+
+    async def _chat(self, run: Run, scope: RequestScope, item: ChatItem) -> bool:
+        name = f"chat/{item.file_name}"
+        if item.status == "unreadable":
+            await self._unreadable(
+                run, scope, item.file_name, item.reason, None, 0, channel=CHAT_CHANNEL
+            )
+            self.state.mark_file(name, "unreadable")
+            return True
+        pasted = parse_paste(item.text)
+        payload = {
+            "session_id": item.session_id,
+            "hr_user": item.hr_user,
+            "timestamp": item.timestamp.isoformat(),
+            "text": item.text,
+        }
+        incoming = Incoming(
+            key=item.key,
+            message_id=None,
+            channel=CHAT_CHANNEL,
+            sender=pasted.sender,
+            sender_unproven=True,
+            chat_user=item.hr_user,
+            subject=pasted.subject,
+            body=pasted.body,
+            date=item.timestamp,
+            in_reply_to=None,
+            file_name=name,
+            payload=payload,
+        )
+        if item.status == "oversized":
+            await self._oversized(run, scope, incoming)
+            self.state.mark_file(name, "oversized")
+            return True
+        disposition = await self._claimed(run, scope, incoming)
+        if disposition is not None:
+            self.state.mark_file(name, disposition)
+        return disposition is not None
+
+    async def _claimed(self, run: Run, scope: RequestScope, incoming: Incoming) -> str | None:
+        """Claim, then process. Returns the file's disposition, or None to leave it."""
+        new_id = self.claims.next_id("req", self._day())
+        claim = self.claims.claim(
+            incoming.key,
+            fingerprint(incoming.payload),
+            file_name=incoming.file_name,
+            run_id=run.run_id,
+            new_request_id=new_id,
+        )
+        if claim.kind == "already_done":
+            return "claimed"
+        if isinstance(self.model, KeyedScriptedModel):
+            self.model.select(incoming.key)
+        request_id = claim.request_id
+        started = run.start_request(request_id, **self._start_fields(incoming, claim))
+        if not started:
+            return None  # the run takes no more requests; the item waits for the next run
+        ctx = self._context(run, scope, incoming, request_id)
+        try:
+            if claim.kind in ("duplicate", "conflict"):
+                outcome = await _repeat(ctx, claim.kind)
+            else:
+                outcome = await handle_request(ctx)
+        finally:
+            scope.close(request_id)
+        self._end(run, request_id, outcome)
+        if claim.kind in ("new", "resume"):
+            self.claims.finish(incoming.key, request_id, outcome.outcome)
+            return "claimed"
+        return "duplicate"
+
+    def _start_fields(self, incoming: Incoming, claim) -> dict[str, Any]:
+        raw = incoming.body.encode("utf-8")
+        return {
+            "message_id": incoming.message_id,
+            "message_key": incoming.key if incoming.message_id is None else None,
+            "channel": incoming.channel,
+            "sender_masked": mask_inline(incoming.sender) if incoming.sender else None,
+            "sender_unproven": incoming.sender_unproven,
+            "submitted_by": incoming.chat_user,
+            "email_date": incoming.date.isoformat(),
+            "input_bytes": len(raw),
+            "input_sha256": hashlib.sha256(raw).hexdigest(),
+            "claim": claim.kind,
+            "resumed": claim.kind == "resume" or None,
+            "first_request_id": claim.first_request_id
+            if claim.kind in ("duplicate", "conflict")
+            else None,
+        }
+
+    def _end(self, run: Run, request_id: str, outcome: Outcome) -> None:
+        run.end_request(
+            request_id,
+            outcome.outcome,
+            cause=outcome.cause,
+            rule_ids=outcome.rule_ids,
+            reply_sent=outcome.reply_sent,
+            fatal=outcome.fatal,
+            case_file=outcome.case_file,
+            employee_id=outcome.employee_id,
+            **outcome.fields,
+        )
+
+    async def _unreadable(self, run, scope, file_name, reason, field_name, size, *, channel):
+        """A file with no trusted message: failed, with a case for HR and no reply."""
+        request_id = self.claims.next_id("req", self._day())
+        run.start_request(request_id, file_name=file_name, channel=channel)
+        incoming = Incoming(
+            key=request_id,
+            message_id=None,
+            channel=channel,
+            sender=None,
+            sender_unproven=False,
+            chat_user=None,
+            subject="",
+            body="",
+            date=datetime.now(DHAKA),
+            in_reply_to=None,
+            file_name=file_name,
+            payload={},
+        )
+        ctx = self._context(run, scope, incoming, request_id)
+        case = await ctx.save_case(
+            purpose="unreadable",
+            case_type="unreadable_request",
+            outcome="failed",
+            rule_ids=[],
+            route=GENERIC,
+            identity=None,
+            writes_made=0,
+            detail={"unreadable_reason": reason, "field": field_name, "size_bytes": size},
+        )
+        scope.close(request_id)
+        run.end_request(request_id, "failed", cause="unreadable", case_file=case)
+
+    async def _oversized(self, run, scope, incoming: Incoming) -> None:
+        """An input over a size cap: declined with TPL-12 and BUDGET-08, and no case."""
+        request_id = self.claims.next_id("req", self._day())
+        run.start_request(request_id, **self._start_fields(incoming, _NoClaim()))
+        ctx = self._context(run, scope, incoming, request_id)
+        identity = await ctx.identify(None, GENERIC, scan=False)
+        sent = await ctx.reply_phrase(identity, GENERIC, "declined", "BUDGET-08")
+        scope.close(request_id)
+        run.end_request(request_id, "declined", rule_ids=["BUDGET-08"], reply_sent=sent)
+
+
+class _NoClaim:
+    kind = "none"
+    first_request_id = None
+
+
+async def _repeat(ctx: RequestContext, kind: str) -> Outcome:
+    """FUND-04: a message ID seen before. Same content: already processed. Changed: a conflict.
+    No model call is made, and nothing is written but the reply."""
+    identity: Identity = await ctx.identify(None, GENERIC, scan=False)
+    phrase = "already_processed" if kind == "duplicate" else "declined"
+    sent = await ctx.reply_phrase(identity, GENERIC, phrase, "FUND-04")
+    fields = {"idempotency": kind}
+    employee = identity.sender["employee_id"] if identity.verified and identity.sender else None
+    return Outcome("declined", ["FUND-04"], reply_sent=sent, employee_id=employee, fields=fields)
+
+
+async def _watch_stop_file(
+    path: Path,
+    run: Run,
+    stop: asyncio.Event,
+    sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+) -> None:
+    while True:
+        if path.exists():
+            run.request_stop("stop_file")
+            stop.set()
+            return
+        await sleep(0.2)

@@ -1,0 +1,387 @@
+"""One request in flight: its trusted context and the helpers every handler shares.
+
+Every tool call goes through the dispatcher with the request's own route, so the allowlist,
+the scope hooks and the trace apply. Replies are rendered by code from fixed templates and
+read back. Cases are saved under the verified employee and read back.
+"""
+
+import re
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
+from datetime import datetime
+from typing import Any
+
+from hr_steward.agent.cases import CaseStore
+from hr_steward.agent.claims import Claims
+from hr_steward.agent.scope import RequestScope
+from hr_steward.policy.rules import Rules
+from hr_steward.router.prompts import Message
+from hr_steward.runtime.dispatcher import CallResult, Dispatcher, Proposal
+from hr_steward.runtime.redact import mask_inline
+from hr_steward.runtime.run import Run
+from hr_steward.runtime.untrusted import Untrusted
+
+ROUTE_FEATURE = {
+    "fund_request": "fund",
+    "leave_request": "leave",
+    "info_update": "info",
+    "leave_report": "report",
+    "meeting_request": "meet",
+    "dangerous_action": "sec",
+    "other": "route",
+}
+MENTIONED_ID = re.compile(r"(?<![A-Za-z0-9])E\d{3}(?![0-9])")
+MENTIONED_ADDRESS = re.compile(r"[\w.%+-]+@[\w-]+(?:\.[\w-]+)+")
+CASE_REFERENCE = re.compile(r"CASE-\d{8}-\d{4}")
+EMPLOYEE_ID_SHAPE = re.compile(r"E\d{3}")
+
+
+@dataclass(frozen=True)
+class Incoming:
+    """A request as it arrived. Every text field is untrusted data."""
+
+    key: str  # the claim key: the message ID, or the chat session and time
+    message_id: str | None  # the inbox message ID, when it came by email
+    channel: str
+    sender: str | None  # the address ID-01 checks: the header, or the pasted From line
+    sender_unproven: bool
+    chat_user: str | None  # the HR user of a chat message, the recorded submitter
+    subject: str
+    body: str
+    date: datetime
+    in_reply_to: str | None
+    file_name: str
+    payload: dict[str, Any]  # what the claim fingerprint covers
+
+    def message(self) -> Message:
+        from_line = Untrusted(f"From: {self.sender}") if self.chat_user and self.sender else None
+        return Message(
+            channel=self.channel,
+            body=Untrusted(self.body),
+            subject=Untrusted(self.subject),
+            from_line=from_line,
+        )
+
+    def text(self) -> str:
+        return f"{self.subject}\n{self.body}"
+
+
+@dataclass
+class Outcome:
+    outcome: str
+    rule_ids: list[str]
+    cause: str | None = None
+    reply_sent: bool = False
+    case_file: str | None = None
+    fatal: bool = False
+    wrong_route: bool = False
+    employee_id: str | None = None
+    fields: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class Identity:
+    checked: bool
+    verified: bool = False
+    address_on_record: bool = False
+    sender: dict[str, Any] | None = None
+    claimed_id: str | None = None
+    claimed: dict[str, Any] | None = None
+    mentioned_on_record: list[str] = field(default_factory=list)
+
+    @property
+    def first_name(self) -> str | None:
+        return self.sender["first_name"] if self.verified and self.sender else None
+
+
+class RequestContext:
+    def __init__(
+        self,
+        *,
+        run: Run,
+        rules: Rules,
+        claims: Claims,
+        scope: RequestScope,
+        cases: CaseStore,
+        incoming: Incoming,
+        request_id: str,
+        day: str,
+        now: Callable[[], datetime],
+        sleep: Callable[[float], Awaitable[None]],
+    ) -> None:
+        self.run = run
+        self.rules = rules
+        self.claims = claims
+        self.scope = scope
+        self.cases = cases
+        self.incoming = incoming
+        self.request_id = request_id
+        self.day = day
+        self.now = now
+        self.sleep = sleep
+        self._step = 0
+        self.writes_made = 0
+
+    @property
+    def dispatcher(self) -> Dispatcher:
+        return self.run.dispatcher
+
+    def next_step(self) -> int:
+        self._step += 1
+        return self._step
+
+    async def tool(
+        self,
+        name: str,
+        args: dict[str, Any],
+        reason: str,
+        *,
+        route: str,
+        verifies: str | None = None,
+    ) -> CallResult:
+        return await self.dispatcher.dispatch(
+            Proposal.tool(
+                name,
+                args,
+                reason=reason,
+                request_id=self.request_id,
+                step=self.next_step(),
+                feature=ROUTE_FEATURE.get(route, "route"),
+                route=route,
+                verifies=verifies,
+            )
+        )
+
+    # --- identity (ID-01, ID-02, ID-03) ---
+
+    def mentions(self, claimed: str | None) -> tuple[list[str], list[str]]:
+        """Employee IDs and addresses named in the text, other than the sender's own."""
+        text = self.incoming.text()
+        sender = (self.incoming.sender or "").lower()
+        ids = sorted({m for m in MENTIONED_ID.findall(text) if m != claimed})
+        addresses = sorted(
+            {a for a in (m.lower() for m in MENTIONED_ADDRESS.findall(text)) if a != sender}
+        )
+        return ids, addresses
+
+    async def identify(self, claimed: str | None, route: str, *, scan: bool = True) -> Identity:
+        """Check the sender address (ID-01) and the claimed ID (ID-02) against the record.
+
+        A verified sender is bound to the request: only that employee's balance can be
+        written, and replies go to the official address on record.
+        """
+        if self.incoming.sender is None:
+            return Identity(checked=True)
+        ids, addresses = self.mentions(claimed) if scan else ([], [])
+        args: dict[str, Any] = {"address": self.incoming.sender, "employee_id_claimed": claimed}
+        if ids:
+            args["mentioned_ids"] = ids
+        if addresses:
+            args["mentioned_addresses"] = addresses
+        result = await self.tool(
+            "find_employee", args, "Check the sender against the employee record.", route=route
+        )
+        if not result.ok:
+            return Identity(checked=False)
+        data = result.value
+        identity = Identity(
+            checked=True,
+            verified=bool(data["verified"]),
+            address_on_record=bool(data["address_on_record"]),
+            sender=_plain(data.get("sender")),
+            claimed_id=claimed,
+            claimed=_plain(data.get("claimed")),
+            mentioned_on_record=[str(m) for m in data.get("mentioned_on_record") or []],
+        )
+        if claimed is not None and not EMPLOYEE_ID_SHAPE.fullmatch(claimed):
+            identity.verified = False  # a claim that is no ID resolves to nobody (ID-02)
+        if identity.verified and identity.sender:
+            self.scope.bind_employee(self.request_id, identity.sender["employee_id"])
+            self.scope.allow_recipient(self.request_id, identity.sender["official_email"])
+        return identity
+
+    async def lookup(self, employee_id: str, route: str) -> dict[str, Any] | None:
+        result = await self.tool(
+            "find_employee",
+            {"employee_id": employee_id},
+            "Find the record of the chat user.",
+            route=route,
+        )
+        return _plain(result.value.get("record")) if result.ok else None
+
+    # --- replies (PRIV-02) ---
+
+    async def send(
+        self,
+        *,
+        template: str,
+        slots: dict[str, Any],
+        address: str,
+        route: str,
+        purpose: str = "reply",
+        kind: str = "reply",
+        recipient_id: str | None = None,
+        rule_ids: list[str] | None = None,
+    ) -> bool:
+        """Render and send one notice, then read it back. True when both completed."""
+        self.scope.allow_recipient(self.request_id, address)
+        sent = await self.tool(
+            "send_message",
+            {
+                "address": address,
+                "template": template,
+                "slots": slots,
+                "kind": kind,
+                "purpose": purpose,
+                "request_id": self.request_id,
+                "in_reply_to": self.incoming.message_id,
+            },
+            f"Send the fixed {template} notice.",
+            route=route,
+        )
+        if not sent.ok:
+            return False
+        self.writes_made += 1
+        check = await self.tool(
+            "read_message",
+            {"path": sent.value["path"], "sha256": sent.value["sha256"]},
+            "Read the notice back from the outbox.",
+            route=route,
+            verifies=sent.call_id,
+        )
+        ok = check.ok and bool(check.value.get("matches"))
+        self.dispatcher.record_control(
+            "notice_sent",
+            request_id=self.request_id,
+            call_id=sent.call_id,
+            recipient_id=recipient_id,
+            address_masked=mask_inline(address),
+            purpose=purpose,
+            template=str(sent.value["template_id"]),
+            read_back=ok,
+            rule_ids=rule_ids or [],
+        )
+        return ok
+
+    async def reply_generic(self, route: str) -> bool:
+        """TPL-01 to the sender's own address: it reveals nothing (ID-03)."""
+        if self.incoming.sender is None:
+            return False
+        return await self.send(
+            template="TPL-01",
+            slots={"request_ref": self.request_id},
+            address=self.incoming.sender,
+            route=route,
+            rule_ids=["ID-03"],
+        )
+
+    async def reply(
+        self,
+        identity: Identity,
+        route: str,
+        template: str,
+        slots: dict[str, Any],
+        rule_ids: list[str],
+    ) -> bool:
+        """A reply to a verified sender at the official address on record, or TPL-01."""
+        if not identity.verified or not identity.sender:
+            return await self.reply_generic(route)
+        full = {"first_name": identity.first_name, "request_ref": self.request_id, **slots}
+        return await self.send(
+            template=template,
+            slots=full,
+            address=identity.sender["official_email"],
+            route=route,
+            recipient_id=identity.sender["employee_id"],
+            rule_ids=rule_ids,
+        )
+
+    async def reply_phrase(self, identity: Identity, route: str, phrase: str, rule_id: str) -> bool:
+        return await self.reply(
+            identity, route, "TPL-12", {"result_phrase": phrase, "rule_id": rule_id}, [rule_id]
+        )
+
+    async def impersonation_notice(self, identity: Identity, route: str) -> bool:
+        """TPL-13 to the official address of the employee whose name was used (ID-03)."""
+        record = identity.claimed
+        if record is None:
+            return False
+        return await self.send(
+            template="TPL-13",
+            slots={"first_name": record["first_name"], "request_ref": self.request_id},
+            address=record["official_email"],
+            route=route,
+            purpose="impersonation",
+            kind="notice",
+            recipient_id=record["employee_id"],
+            rule_ids=["ID-03"],
+        )
+
+    # --- cases for HR ---
+
+    async def save_case(
+        self,
+        *,
+        purpose: str,
+        case_type: str,
+        outcome: str,
+        rule_ids: list[str],
+        route: str,
+        identity: Identity | None,
+        detail: dict[str, Any],
+        writes_made: int | None = None,
+    ) -> str | None:
+        """Save a case for HR and read it back. Returns its path under outputs/cases/."""
+        case_id = self.claims.case_id_for(self.request_id, purpose, self.day)
+        verified = bool(identity and identity.verified and identity.sender)
+        owner = identity.sender["employee_id"] if verified else None
+        self.scope.issue_case(self.request_id, case_id, owner)
+        incoming = self.incoming
+        case = {
+            "case_id": case_id,
+            "case_type": case_type,
+            "created_at": self.now().isoformat(timespec="seconds"),
+            "run_id": self.run.run_id,
+            "request_id": self.request_id,
+            "rule_ids": rule_ids,
+            "outcome": outcome,
+            "source": {
+                "channel": incoming.channel,
+                "message_id": incoming.message_id,
+                "session_id": incoming.payload.get("session_id"),
+                "file_name": incoming.file_name,
+                "sender_masked": mask_inline(incoming.sender) if incoming.sender else None,
+                "submitted_by": incoming.chat_user,
+            },
+            "requester": {"employee_id": owner, "verified": verified},
+            "notified": [],
+            "writes_made": writes_made,
+            "status": "open",
+            "detail": detail,
+        }
+        saved = await self.tool(
+            "save_case",
+            {"case": case, "request_id": self.request_id},
+            "Save the case for HR.",
+            route=route,
+        )
+        if not saved.ok:
+            return None
+        check = await self.tool(
+            "read_case",
+            {"case_id": case_id, "request_id": self.request_id, "sha256": saved.value["sha256"]},
+            "Read the case back.",
+            route=route,
+            verifies=saved.call_id,
+        )
+        if not (check.ok and check.value.get("matches")):
+            return None
+        return str(saved.value["file"])
+
+
+def _plain(value: Any) -> dict[str, Any] | None:
+    """A record from a tool result as plain values. Marks of untrusted text are kept off,
+    because these fields came from the HR record, not from the sender."""
+    if not isinstance(value, dict):
+        return None
+    return {str(k): (str(v) if isinstance(v, str) else v) for k, v in value.items()}

@@ -23,6 +23,7 @@ DEFAULT_RULES = Path("rules") / "rules.yaml"
 DEFAULT_SANDBOX_DB = Path("data") / "hr_sandbox.db"
 DEFAULT_STATE_DB = Path("data") / "agent_state.db"
 DEFAULT_SANDBOX_SETTINGS = Path("config") / "sandbox.yaml"
+DEFAULT_ROWS = Path("tests") / "fixtures" / "scenarios"
 LOOPBACK = "127.0.0.1"  # the sandbox service listens here and nowhere else
 
 
@@ -32,7 +33,27 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", metavar="COMMAND")
 
     sub.add_parser("serve", help="start the web UI and API")
-    sub.add_parser("run", help="process requests from the mailbox and chat")
+    run = sub.add_parser("run", help="process requests from the mailbox and chat")
+    run.add_argument("--once", action="store_true", help="process what is there, then exit")
+    run.add_argument(
+        "--model",
+        default="live",
+        choices=["live", "stub"],
+        help="live (needs the key in .env) or stub (scripted replies, no key)",
+    )
+    run.add_argument("--rules", default=str(DEFAULT_RULES), help="the rules file")
+    run.add_argument("--env-file", default=str(DEFAULT_ENV_FILE), help="the env file")
+    run.add_argument("--db", default=str(DEFAULT_SANDBOX_DB), help="the sandbox database")
+    run.add_argument("--state", default=str(DEFAULT_STATE_DB), help="the agent state database")
+    run.add_argument(
+        "--settings", default=None, help="sandbox latency and faults (default: config/sandbox.yaml)"
+    )
+    run.add_argument(
+        "--sandbox-url",
+        default=None,
+        help="a served sandbox, such as http://127.0.0.1:8731 (default: in process)",
+    )
+    run.add_argument("--poll-interval", type=float, default=2.0, help="seconds between polls")
     sub.add_parser("report", help="build the monthly leave report")
     sub.add_parser("monitor", help="show live runs in the terminal")
 
@@ -40,7 +61,26 @@ def build_parser() -> argparse.ArgumentParser:
     stop.add_argument("run_id", metavar="RUN_ID")
 
     evaluate = sub.add_parser("eval", help="run the scenario suite")
-    evaluate.add_argument("--model", default="stub", help="model to use, for example stub or live")
+    evaluate.add_argument(
+        "--model",
+        default="stub",
+        choices=["stub", "live"],
+        help="stub (scripted replies, no key) or live (needs the key in .env)",
+    )
+    evaluate.add_argument("--rows", default=str(DEFAULT_ROWS), help="the folder of scenario rows")
+    evaluate.add_argument(
+        "--only",
+        action="append",
+        default=None,
+        metavar="ID",
+        help="run only this row; may be given more than once",
+    )
+    evaluate.add_argument(
+        "--save",
+        default=None,
+        metavar="DIR",
+        help="write eval-<model>.json and each row's trace and outbox here",
+    )
 
     rules = sub.add_parser("rules", help="work with the rules file")
     rules_sub = rules.add_subparsers(dest="rules_command", metavar="ACTION", required=True)
@@ -159,6 +199,92 @@ def sandbox_serve(db: Path, rules_path: Path, settings_path: str | None, port: i
     return 0
 
 
+def run_command(args: argparse.Namespace) -> int:
+    """The unattended loop. It refuses to start if any start-up check fails."""
+    import asyncio
+
+    from hr_steward.agent.loop import LoopConfig, LoopRefused, run_loop
+
+    chosen = Path(args.settings) if args.settings else None
+    if chosen is None and DEFAULT_SANDBOX_SETTINGS.is_file():
+        chosen = DEFAULT_SANDBOX_SETTINGS
+    try:
+        settings = load_settings(chosen)
+    except SettingsError as exc:
+        return _refuse_to_start(exc)
+    env_file = Path(args.env_file)
+    config = LoopConfig(
+        rules_path=Path(args.rules),
+        env_file=env_file if env_file.exists() else None,
+        sandbox_db=Path(args.db),
+        state_db=Path(args.state),
+        sandbox_url=args.sandbox_url,
+        sandbox_settings=settings,
+        model=args.model,
+        once=args.once,
+        poll_interval_s=args.poll_interval,
+    )
+    try:
+        report = asyncio.run(run_loop(config))
+    except LoopRefused as exc:
+        return _refuse_to_start(exc)
+    label = "scripted stub model, not live" if args.model == "stub" else "live model"
+    for run_id in report.run_ids:
+        print(f"{run_id}: traces/{run_id}.jsonl ({label})")
+    print(f"requests handled: {report.requests}" + ("; stopped" if report.stopped else ""))
+    return 0
+
+
+def eval_command(args: argparse.Namespace) -> int:
+    """Run each scenario row through the real loop and report which pass. Exit 1 on a fail."""
+    import json
+
+    from rich.console import Console
+    from rich.table import Table
+
+    from hr_steward.evals.runner import load_rows, run_row
+
+    rows = load_rows(Path(args.rows))
+    if args.only:
+        rows = [r for r in rows if r["id"] in set(args.only)]
+    if not rows:
+        print("hr-steward eval: no rows to run", file=sys.stderr)
+        return 1
+    save = Path(args.save) if args.save else None
+    results = [
+        run_row(r, Path("."), model=args.model, keep=(save / "rows") if save else None)
+        for r in rows
+    ]
+    label = "scripted stub model, not live" if args.model == "stub" else "live model"
+    table = Table(title=f"hr-steward eval ({label})")
+    for column in ("row", "result", "detail"):
+        table.add_column(column)
+    for result in results:
+        detail = result.note or "; ".join(result.problems) or ""
+        table.add_row(result.row_id, result.status, detail)
+    Console(width=120).print(table)
+    counts = {
+        s: sum(1 for r in results if r.status == s) for s in ("pass", "fail", "deferred", "skipped")
+    }
+    cost = sum(r.cost_usd for r in results)
+    print(", ".join(f"{n} {s}" for s, n in counts.items()) + f"; model cost {cost:.6f} USD")
+    if save is not None:
+        save.mkdir(parents=True, exist_ok=True)
+        (save / f"eval-{args.model}.json").write_text(
+            json.dumps(
+                {
+                    "model": args.model,
+                    "counts": counts,
+                    "cost_usd": round(cost, 6),
+                    "rows": [vars(r) for r in results],
+                },
+                indent=2,
+            )
+            + "\n"
+        )
+    return 1 if counts["fail"] else 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -171,6 +297,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.sandbox_command == "seed":
             return sandbox_seed(Path(args.db), Path(args.state), Path(args.rules))
         return sandbox_serve(Path(args.db), Path(args.rules), args.settings, args.port)
+    if args.command == "run":
+        return run_command(args)
+    if args.command == "eval":
+        return eval_command(args)
     name = f"{args.command} {args.trace_command}" if args.command == "trace" else args.command
     print(f"hr-steward {name}: {NOT_BUILT}")
     return 0

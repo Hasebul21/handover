@@ -8,11 +8,9 @@ from hr_steward.cli import NOT_BUILT, main
 
 STUB_COMMANDS = [
     (["serve"], "serve"),
-    (["run"], "run"),
     (["report"], "report"),
     (["monitor"], "monitor"),
     (["stop", "RUN-1"], "stop"),
-    (["eval", "--model", "stub"], "eval"),
     (["trace", "show", "RUN-1"], "trace show"),
 ]
 
@@ -25,7 +23,15 @@ def test_stub_subcommand_says_not_built(argv, name, capsys):
 
 @pytest.mark.parametrize(
     "argv",
-    [["unknown"], ["stop"], ["trace"], ["trace", "show"], ["eval", "--bogus"]],
+    [
+        ["unknown"],
+        ["stop"],
+        ["trace"],
+        ["trace", "show"],
+        ["eval", "--bogus"],
+        ["eval", "--model", "gpt"],
+        ["run", "--model", "gpt"],
+    ],
 )
 def test_bad_arguments_are_rejected(argv, capsys):
     with pytest.raises(SystemExit) as exc:
