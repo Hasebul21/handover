@@ -83,7 +83,7 @@ def test_the_skill_funds_inbox_routes_by_channel_with_no_model_call(runtime):
 
 def test_an_unknown_channel_is_refused(runtime):
     with pytest.raises(ValueError):
-        route(runtime, [], msg(channel="inbox:someone@else.example"))
+        route(runtime, [], msg(channel="inbox:unlisted@acme.example"))
 
 
 # --- the model routes the rest (P-ROUTE) ----------------------------------------------------
