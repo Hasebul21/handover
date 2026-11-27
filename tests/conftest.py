@@ -36,6 +36,13 @@ def traces_dir(tmp_path):
 
 
 @pytest.fixture
+def results_dir(request):
+    """The --results-dir folder, or None when results are not being saved."""
+    value = request.config.getoption("--results-dir")
+    return Path(value) if value is not None else None
+
+
+@pytest.fixture
 def runtime(traces_dir):
     return Runtime(traces_dir, clock_today="2026-12-01")
 
