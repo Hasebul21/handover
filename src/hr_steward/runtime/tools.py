@@ -62,9 +62,7 @@ class ToolError(Exception):
     `summary` is code-written text with no value from the external system.
     """
 
-    def __init__(
-        self, error_class: str, summary: str, *, http_status: int | None = None
-    ) -> None:
+    def __init__(self, error_class: str, summary: str, *, http_status: int | None = None) -> None:
         super().__init__(summary)
         self.error_class = error_class
         self.summary = summary

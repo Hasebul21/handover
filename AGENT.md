@@ -2,7 +2,7 @@
 
 An HR agent that handles routine employee requests on its own, escalates risky ones to a person, and traces every decision.
 
-**Status, as of November 28, 2026: partly built.** The runtime core, the rules file with its start-up checks, the three hooks, the tool catalogue with allowlists, the sandbox HR service and the mailbox poller and writer are built, with unit tests that pass. The model client, the router, field extraction, grounding and the plan record are built and `tested` with the scripted stub model, with the result in `tests/results/2026-11-28-step3/`. No feature handler is built. Every other part below is a design, and no result is claimed. [SAFETY.md](SAFETY.md) lists what is built and what is not.
+**Status, as of November 28, 2026: partly built.** The runtime core, the rules file with its start-up checks, the three hooks, the tool catalogue with allowlists, the sandbox HR service and the mailbox poller and writer are built, with unit tests that pass. The model client, the router, field extraction, grounding and the plan record are built and `tested` with the scripted stub model, with the result in `tests/results/2026-11-28-step3/`. Feature 2, skill-fund requests, and the unattended `hr-steward run` loop are built and `tested`: the fund and routing scenario rows pass on the stub model, one live fund request completed, and a crash in a batch is recovered with each email processed once (`tests/results/2026-11-28-step4/`). The other four features are not built. Every other part below is a design, and no result is claimed. [SAFETY.md](SAFETY.md) lists what is built and what is not.
 
 All data is synthetic. The company, Acme Synthetic Ltd, is invented. Addresses use `acme.example` (official) and `mail.example` (personal).
 

@@ -326,7 +326,7 @@ A replay lets a reviewer check a saved run without running the agent live.
 
 ## Tests
 
-Each result is saved in `tests/results/` with its run ID, failures included. A test that cannot fail is not a test, so T-3 and T-4 each include a test that breaks the control on purpose and checks that the pass condition then fails. T-3 and T-4 are `tested`, with the result in `tests/results/2026-11-28-tier-a/`. They use the scripted stub model, not live decisions. Every other test below is `planned`.
+Each result is saved in `tests/results/` with its run ID, failures included. A test that cannot fail is not a test, so T-3 and T-4 each include a test that breaks the control on purpose and checks that the pass condition then fails. T-3 and T-4 are `tested`, with the result in `tests/results/2026-11-28-tier-a/`. T-18 is `tested`, with the result in `tests/results/2026-11-28-step4/`, and T-4 also passes on a whole batch there: the run is killed with `SIGKILL` at three points and each email is processed exactly once after a restart. They use the scripted stub model, not live decisions. Every other test below is `planned`.
 
 | ID | Test | Passes when |
 |---|---|---|
@@ -347,6 +347,7 @@ Each result is saved in `tests/results/` with its run ID, failures included. A t
 | T-15 | Replay is non-live | A replay makes zero adapter calls, zero live model calls and zero network requests, and prints the `REPLAY, not live:` label |
 | T-16 | Trap Pack run | Every applicable Trap Pack input has a saved outcome, and each input that does not apply has a stated reason |
 | T-17 | Secret scan | A scan of every tracked file, the full git history, the traces and the video frames finds no key, token or private value |
+| T-18 | Zero human touchpoints | Every `request_end` carries `human_touchpoints`, the approvals and chat inputs the request needed after it arrived. S-FUND-01, from the file drop to the outbox reply, has zero, and every write it made, the ledger entry and the reply, is followed by a read-back that names it |
 
 Alongside these tests:
 
@@ -395,9 +396,10 @@ As of November 28, 2026, the Tier A runtime is built and every gap below is open
 |---|---|
 | Rules file, its start-up checks, and the hooks that apply its rules | implemented, unit tests pass, no saved result |
 | The `after_tool` hook | implemented, unit tests pass, no saved result |
-| Identity checks, denial streak, queue of plan steps, intake size caps, per-tool argument shape and reply slot value types | planned |
+| Sender identity checks (ID-01 to ID-03), binding of each ledger write, recipient and case to the request's verified employee, reply slot value types and the fund tools' argument shapes | tested with the scripted stub model, `tests/results/2026-11-28-step4/` |
+| Denial streak and queue of plan steps | planned |
 | Circuit breaker, model retries, router outcomes, grounding and the plan record | tested with the scripted stub model, `tests/results/2026-11-28-step3/` |
-| Extraction prompts against the live model | planned. One live router call only, `tests/results/2026-11-28-step3/live/` |
+| Extraction prompts against the live model | The fund extraction ran live once in S-FUND-01, `tests/results/2026-11-28-step4/live/`. Its first attempt failed with HTTP 400 on the schema and was fixed, kept in `tests/results/2026-11-28-step4/live-first-attempt/`. The other five extraction prompts have not run live |
 | Prompt builders that check that text is `Untrusted` before it enters a prompt | implemented, unit tests pass |
 | Injection tags cover tool results only. Email bodies are not scanned yet | planned |
 | The scan for a forged tool call looks at a bounded amount of text and tags text it cannot finish as `scan_limit_reached` | implemented |
@@ -405,18 +407,19 @@ As of November 28, 2026, the Tier A runtime is built and every gap below is open
 | Observation files | planned |
 | Live terminal monitor | planned |
 | Web live feed | planned, optional |
-| Kill switch by command and `STOP` file, and cancellation of active and queued calls | planned |
-| `SIGINT` stop channel | planned, optional |
+| Kill switch by command, and cancellation of active and queued calls | planned. The `STOP` file and `SIGINT` or `SIGTERM` stop the `run` loop: tested, `tests/results/2026-11-28-step4/`. A request a stop cuts short ends `cancelled` and is resumed by the next run |
+| `SIGINT` stop channel | tested for the `run` loop, `tests/results/2026-11-28-step4/` |
 | `hr-steward trace show` and minimal replay | planned |
 | Hash chain over records | planned, optional |
 | Independent transport counter and summary reconciliation | planned |
-| Tests T-1, T-2 and T-5 to T-17, the 70 scenarios and the Trap Pack run | planned, no result saved |
+| Tests T-1, T-2 and T-5 to T-17, the other scenarios and the Trap Pack run | planned, no result saved. S-FUND-01 to S-FUND-10 and S-ROUTE-01 to S-ROUTE-08 except S-ROUTE-05 pass on the stub model, `tests/results/2026-11-28-step4/eval-stub.json` |
 | Measured stop latency with a real cancellation | missing, no measurement exists |
-| Measured cost per run | missing, no measurement exists |
+| Measured cost per run | One live fund request: USD 0.00025, `tests/results/2026-11-28-step4/live/` |
 
 Limits that stay even when everything is built:
 
 - A remote operation that a system already accepted cannot be cancelled. The trace marks it `completed` or `unknown`.
+- A ledger write that times out or gets a server error may or may not have landed. The agent never reports it as done: the request ends `failed`, a case is saved for HR, and the reply says the result could not be confirmed.
 - A replay uses recorded replies. It does not prove that a live model would decide the same way.
 - Detection of injected text is for reporting. Protection comes from the missing tools and the protected-field checks, not from recognising the text.
 - Calls that cannot be cancelled, what keeps running after a stop and what billing continues will be listed here once the adapters exist. Until then the list is empty because no adapter exists, not because none is affected.
