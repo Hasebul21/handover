@@ -28,7 +28,16 @@ MESSAGE_KEY = re.compile(r"[A-Za-z0-9@:._+-]{1,64}")
 REQUEST_ID = re.compile(r"req-\d{8}-\d{4}")
 READ_TIMEOUT_S = 5.0
 WRITE_TIMEOUT_S = 10.0
-SANDBOX_TOOLS = ("find_employee", "get_fund_balance", "append_fund_ledger")
+ISO_DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
+LEAVE_TYPE = re.compile(r"[a-z_]{1,20}")
+SANDBOX_TOOLS = (
+    "find_employee",
+    "get_fund_balance",
+    "append_fund_ledger",
+    "get_leave_balance",
+    "get_leave_records",
+    "record_leave_approval",
+)
 
 
 class SandboxClient:
@@ -66,9 +75,8 @@ class SandboxClient:
         await self._client.aclose()
 
     def register(self, registry: ToolRegistry) -> None:
-        registry.register_declared("find_employee", self.find_employee)
-        registry.register_declared("get_fund_balance", self.get_fund_balance)
-        registry.register_declared("append_fund_ledger", self.append_fund_ledger)
+        for name in SANDBOX_TOOLS:
+            registry.register_declared(name, getattr(self, name))
 
     async def _send(
         self,
@@ -287,6 +295,168 @@ class SandboxClient:
             return ToolResult(summary="refused: not enough fund left", data=data)
         data = {"status": "refused", "error": error if isinstance(error, str) else None}
         return ToolResult(summary=f"refused with status {response.status_code}", data=data)
+
+    # --- leave (LEAVE-02, LEAVE-04) ---
+
+    async def get_leave_balance(self, args: dict[str, Any]) -> ToolResult:
+        """The balance of one leave type in one leave year. With `message_id`, also the
+        record that message wrote (the read-back)."""
+        employee_id = _employee_id(args)
+        leave_type = args.get("leave_type")
+        year = args.get("year")
+        if not isinstance(leave_type, str) or not LEAVE_TYPE.fullmatch(leave_type):
+            raise ToolError("tool_error", "the leave type is not valid")
+        if isinstance(year, bool) or not isinstance(year, int) or not 2000 <= year <= 2100:
+            raise ToolError("tool_error", "the leave year is not valid")
+        response = await self._send(
+            "GET",
+            f"/v1/leave/balance/{employee_id}",
+            params={"leave_type": leave_type, "year": year},
+            timeout_s=self.read_timeout_s,
+        )
+        if response.status_code == 404:
+            reason = (response.json() if response.content else {}).get("error")
+            return ToolResult(
+                summary="no leave balance",
+                data={"found": False, "reason": reason if isinstance(reason, str) else None},
+            )
+        balance = _json_ok(response)
+        data: dict[str, Any] = {
+            "found": True,
+            "employee_id": balance["employee_id"],
+            "leave_year": balance["leave_year"],
+            "leave_type": balance["leave_type"],
+            "uses_balance": balance["uses_balance"],
+            "remaining_days": balance["remaining_days"],
+        }
+        summary = f"remaining {balance['remaining_days']} days"
+        message_id = args.get("message_id")
+        if message_id is not None:
+            if not isinstance(message_id, str) or not MESSAGE_KEY.fullmatch(message_id):
+                raise ToolError("tool_error", "the message key is not valid")
+            row = await self._send(
+                "GET",
+                "/v1/leave/record",
+                params={"message_id": message_id},
+                timeout_s=self.read_timeout_s,
+            )
+            record = None if row.status_code == 404 else _json_ok(row)
+            data["leave_record"] = None
+            if record is None:
+                summary += "; no leave record for the message"
+            elif record["employee_id"] != employee_id:
+                data["leave_record_other_employee"] = True
+                summary += "; the leave record belongs to another employee"
+            else:
+                data["leave_record"] = _leave_record(record)
+                summary += f"; leave record {record['leave_id']} found"
+        return ToolResult(summary=summary, data=data)
+
+    async def get_leave_records(self, args: dict[str, Any]) -> ToolResult:
+        """Leave records that overlap a range: the overlap check (LEAVE-04), and later the
+        report and the meeting feature."""
+        employee_id = _employee_id(args)
+        params: dict[str, Any] = {"employee_id": employee_id}
+        for key in ("start", "end"):
+            value = args.get(key)
+            if value is not None:
+                if not isinstance(value, str) or not ISO_DAY.fullmatch(value):
+                    raise ToolError("tool_error", f"{key} must be an ISO date")
+                params[key] = value
+        status = args.get("status")
+        if status is not None:
+            if status not in ("approved", "pending", "rejected"):
+                raise ToolError("tool_error", "the status is not valid")
+            params["status"] = status
+        response = await self._send(
+            "GET", "/v1/leave/records", params=params, timeout_s=self.read_timeout_s
+        )
+        records = [_leave_record(r) for r in _json_ok(response)["records"]]
+        return ToolResult(summary=f"{len(records)} leave records", data={"records": records})
+
+    async def record_leave_approval(self, args: dict[str, Any]) -> ToolResult:
+        """LEAVE-02: record an approved leave and deduct its days. The sandbox re-checks the
+        balance, the overlap and the day count inside the write."""
+        employee_id = _employee_id(args)
+        message_id = args.get("message_id")
+        if not isinstance(message_id, str) or not MESSAGE_KEY.fullmatch(message_id):
+            raise ToolError("tool_error", "the message key is not valid")
+        request_id = args.get("request_id")
+        if request_id is not None and not (
+            isinstance(request_id, str) and REQUEST_ID.fullmatch(request_id)
+        ):
+            raise ToolError("tool_error", "the request ID is not valid")
+        leave_type = args.get("leave_type")
+        if not isinstance(leave_type, str) or not LEAVE_TYPE.fullmatch(leave_type):
+            raise ToolError("tool_error", "the leave type is not valid")
+        for key in ("start_date", "end_date"):
+            value = args.get(key)
+            if not isinstance(value, str) or not ISO_DAY.fullmatch(value):
+                raise ToolError("tool_error", f"{key} must be an ISO date")
+        days = args.get("working_days")
+        if isinstance(days, bool) or not isinstance(days, int) or days < 1:
+            raise ToolError("tool_error", "the working days must be a positive whole number")
+        counted = args.get("counted_days")
+        if not isinstance(counted, list) or not all(
+            isinstance(d, str) and ISO_DAY.fullmatch(d) for d in counted
+        ):
+            raise ToolError("tool_error", "the counted days must be a list of ISO dates")
+        body = {
+            "message_id": message_id,
+            "request_id": request_id,
+            "employee_id": employee_id,
+            "leave_type": leave_type,
+            "start_date": args["start_date"],
+            "end_date": args["end_date"],
+            "working_days": days,
+            "counted_days": list(counted),
+        }
+        response = await self._send(
+            "POST", "/v1/leave/approve", json=body, timeout_s=self.write_timeout_s
+        )
+        payload = response.json() if response.content else {}
+        error = payload.get("error")
+        if response.status_code == 201:
+            data = {
+                "status": "applied",
+                "leave_id": payload["leave_id"],
+                "remaining_days": payload["remaining_days"],
+            }
+            return ToolResult(summary=f"leave record {payload['leave_id']} written", data=data)
+        if response.status_code == 409 and error == "duplicate_message":
+            data = {"status": "duplicate", "leave_id": payload.get("leave_id")}
+            return ToolResult(summary="the message already has a leave record", data=data)
+        if response.status_code == 409 and error == "insufficient_balance":
+            data = {"status": "rejected", "remaining_days": payload.get("remaining_days")}
+            return ToolResult(summary="refused: not enough leave left", data=data)
+        if response.status_code == 409 and error == "overlap":
+            data = {"status": "overlap", "leave_id": payload.get("leave_id")}
+            return ToolResult(summary="refused: overlaps approved leave", data=data)
+        data = {"status": "refused", "error": error if isinstance(error, str) else None}
+        return ToolResult(summary=f"refused with status {response.status_code}", data=data)
+
+
+def _employee_id(args: dict[str, Any]) -> str:
+    employee_id = args.get("employee_id")
+    if not isinstance(employee_id, str) or not EMPLOYEE_ID.fullmatch(employee_id):
+        raise ToolError("tool_error", "the call has no valid employee ID")
+    return employee_id
+
+
+def _leave_record(record: dict[str, Any]) -> dict[str, Any]:
+    keys = (
+        "leave_id",
+        "employee_id",
+        "leave_type",
+        "start_date",
+        "end_date",
+        "working_days",
+        "status",
+        "message_id",
+        "request_id",
+        "counted_days",
+    )
+    return {k: record.get(k) for k in keys}
 
 
 def _json_ok(response: httpx.Response) -> dict[str, Any]:
