@@ -100,6 +100,19 @@ def _run_in(root: Path, row: dict[str, Any], repo: Path, model: str) -> RowResul
             name = item.pop("file")
             (target / name).write_text(json.dumps(item, indent=2), encoding="utf-8")
     setup = row.get("setup") or {}
+    for case in setup.get("cases") or []:
+        # A case that already exists, such as another employee's, for the binding checks.
+        folder = root / "outputs" / "cases" / case["owner"]
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / f"{case['case_id']}.json").write_text(
+            json.dumps(
+                {
+                    "case_id": case["case_id"],
+                    "case_type": "tool_failure",
+                    "request_id": case.get("request_id", "req-20261130-0001"),
+                }
+            )
+        )
     client = None
     if model == "stub":
         book = {str(k): parse_script(v) for k, v in (row.get("stub") or {}).items()}
@@ -116,6 +129,7 @@ def _run_in(root: Path, row: dict[str, Any], repo: Path, model: str) -> RowResul
         once=True,
         install_signals=False,
         read_timeout_s=float(setup.get("read_timeout_s", 5.0)),
+        write_timeout_s=float(setup.get("write_timeout_s", 10.0)),
     )
     report = asyncio.run(run_loop(config))
     records = []
