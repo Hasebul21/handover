@@ -20,7 +20,7 @@ from hr_steward.runtime.live_model import (
 )
 from hr_steward.runtime.model import ModelError, ModelRequest
 
-FAKE_KEY = "sk-test-0000-not-a-real-key"
+FAKE_KEY = "placeholder-model-key-for-tests"
 SCHEMA = {
     "type": "object",
     "additionalProperties": False,
