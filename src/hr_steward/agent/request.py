@@ -202,13 +202,10 @@ class RequestContext:
             self.scope.allow_recipient(self.request_id, identity.sender["official_email"])
         return identity
 
-    async def lookup(self, employee_id: str, route: str) -> dict[str, Any] | None:
-        result = await self.tool(
-            "find_employee",
-            {"employee_id": employee_id},
-            "Find the record of the chat user.",
-            route=route,
-        )
+    async def lookup(
+        self, employee_id: str, route: str, reason: str = "Find the record of the chat user."
+    ) -> dict[str, Any] | None:
+        result = await self.tool("find_employee", {"employee_id": employee_id}, reason, route=route)
         return _plain(result.value.get("record")) if result.ok else None
 
     # --- replies (PRIV-02) ---

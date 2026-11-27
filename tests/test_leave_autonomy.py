@@ -93,3 +93,17 @@ def test_the_approved_record_is_what_the_report_and_meetings_will_read(tmp_path)
     assert record["request_id"] == end["request_id"]
     assert record["working_days"] == 5
     assert record["counted_days"] == end["counted_days"]
+
+
+def test_the_approver_lookup_says_what_it_is_for(tmp_path):
+    records = run_in(tmp_path, "S-LEAVE-02")
+
+    lookups = [
+        r
+        for r in records
+        if r.get("type") == "call"
+        and r.get("name") == "find_employee"
+        and r.get("state") == "proposed"
+        and (r.get("args_redacted") or {}).get("employee_id") == "E022"
+    ]
+    assert [r["reason"] for r in lookups] == ["Find the approver's official address."]

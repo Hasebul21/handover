@@ -402,7 +402,7 @@ async def escalate(
     if case_id and rule == "LEAVE-03":
         # TPL-03 to each approver the pick rule chose, never the requester (ID-05).
         for approver in assigned:
-            record = await ctx.lookup(approver, ROUTE)
+            record = await ctx.lookup(approver, ROUTE, "Find the approver's official address.")
             if record is None:
                 continue
             ok = await ctx.send(
