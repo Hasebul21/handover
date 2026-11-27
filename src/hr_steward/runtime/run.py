@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from hr_steward.runtime.dispatcher import CallResult, Dispatcher, Proposal
+from hr_steward.runtime.hooks import HookSet
 from hr_steward.runtime.model import ModelClient
 from hr_steward.runtime.tools import ToolRegistry
 from hr_steward.runtime.trace import TraceWriter
@@ -26,6 +27,7 @@ class Runtime:
         *,
         model: ModelClient,
         tools: ToolRegistry,
+        hooks: HookSet | None = None,
         budgets: dict[str, Any] | None = None,
         scope: dict[str, Any] | None = None,
     ) -> "Run":
@@ -43,7 +45,7 @@ class Runtime:
             },
             fsync=True,
         )
-        dispatcher = Dispatcher(writer, model=model, tools=tools)
+        dispatcher = Dispatcher(writer, model=model, tools=tools, hooks=hooks)
         return Run(run_id=run_id, trace_path=writer.path, dispatcher=dispatcher)
 
     def _new_trace(self) -> tuple[str, TraceWriter]:

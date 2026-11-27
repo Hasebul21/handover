@@ -40,9 +40,13 @@ def redact(value: Any) -> Any:
     return f"[redacted type={type(value).__name__}]"
 
 
-def _key(key: Any) -> str:
-    text = str(key)
+def safe_name(text: str) -> str:
+    """Keep a tool or field name that looks like code. Mask anything else the model wrote."""
     return text if FIELD_NAME.match(text) else mask_text(text)
+
+
+def _key(key: Any) -> str:
+    return safe_name(str(key))
 
 
 def cap(text: str, limit: int = 200) -> str:

@@ -12,15 +12,12 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from hr_steward.runtime.hooks import Decision
+from hr_steward.runtime.hooks import BEFORE_MODEL, BEFORE_TOOL, CallContext, Decision, HookSet
 from hr_steward.runtime.lifecycle import State, check_transition
 from hr_steward.runtime.model import ModelClient, ModelError, ModelRequest
-from hr_steward.runtime.redact import cap, redact
-from hr_steward.runtime.tools import WRITE_EFFECTS, ToolRegistry, ToolSpec
+from hr_steward.runtime.redact import cap, redact, safe_name
+from hr_steward.runtime.tools import WRITE_EFFECTS, Effect, ToolRegistry, ToolSpec
 from hr_steward.runtime.trace import TraceWriter
-
-BEFORE_MODEL = "before_model"
-BEFORE_TOOL = "before_tool"
 
 
 @dataclass(frozen=True)
@@ -80,12 +77,14 @@ class Dispatcher:
         *,
         model: ModelClient,
         tools: ToolRegistry,
+        hooks: HookSet | None = None,
         max_attempts: int = 3,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self._writer = writer
         self._model = model
         self._tools = tools
+        self._hooks = hooks or HookSet()
         self._max_attempts = max_attempts
         self._clock = clock
         self._states: dict[str, State] = {}
@@ -127,8 +126,45 @@ class Dispatcher:
             return await self._run_tool(call_id, proposal, spec, started)
 
     def _decide(self, proposal: Proposal, spec: ToolSpec | None) -> Decision:
-        hook = BEFORE_MODEL if proposal.kind == "model" else BEFORE_TOOL
-        return Decision.allow(hook)
+        """Deny by default. The first rule that fails decides."""
+        if proposal.kind == "model":
+            return self._run_hooks(BEFORE_MODEL, proposal, spec, held=())
+        if spec is None:
+            return Decision.deny(
+                BEFORE_TOOL, "DANGER-06", "denied: the tool is not in the registry"
+            )
+        if spec.effect is Effect.IRREVERSIBLE:
+            return Decision.deny(
+                BEFORE_TOOL, "EFFECT-01", "denied: irreversible actions are denied by default"
+            )
+        return self._run_hooks(BEFORE_TOOL, proposal, spec, held=("DANGER-06", "EFFECT-01"))
+
+    def _run_hooks(
+        self, point: str, proposal: Proposal, spec: ToolSpec | None, held: tuple[str, ...]
+    ) -> Decision:
+        context = CallContext(
+            kind=proposal.kind,
+            name=proposal.name if proposal.kind == "tool" else self._model.name,
+            args=dict(proposal.args),
+            effect=spec.effect if spec is not None else None,
+            request_id=proposal.request_id,
+            feature=proposal.feature,
+            route=proposal.route,
+            step=proposal.step,
+        )
+        for hook in self._hooks.at(point):
+            try:
+                verdict = hook.check(context)
+            except Exception:
+                verdict = "the policy check raised an error, fail closed"
+            if verdict is None:
+                held += (hook.rule_id,)
+                continue
+            if not isinstance(verdict, str):
+                verdict = "the policy check gave no reason, fail closed"
+            summary = verdict if verdict.startswith("denied") else f"denied: {verdict}"
+            return Decision.deny(point, hook.rule_id, summary)
+        return Decision.allow(point, held)
 
     def _deny(self, call_id: str, decision: Decision) -> CallResult:
         self._record(
@@ -213,7 +249,7 @@ class Dispatcher:
     def _proposed_fields(self, proposal: Proposal, spec: ToolSpec | None) -> dict[str, Any]:
         fields: dict[str, Any] = {
             "kind": proposal.kind,
-            "name": proposal.name if proposal.kind == "tool" else self._model.name,
+            "name": safe_name(proposal.name) if proposal.kind == "tool" else self._model.name,
             "step": proposal.step,
             "feature": proposal.feature,
             "route": proposal.route,
