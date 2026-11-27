@@ -1,0 +1,10 @@
+{
+  "message_id": "msg-0001",
+  "from": "daniel.ashby@acme.example",
+  "to": "skill-funds@acme.example",
+  "subject": "Skill fund request",
+  "date": "2026-12-01T10:05:00+06:00",
+  "in_reply_to": null,
+  "body": "Hello, I am E011. I would like to use the skill fund for the course 'Practical Kubernetes Security' from Example Learning Ltd. The fee is USD 80. Thanks, Daniel",
+  "attachments": []
+}

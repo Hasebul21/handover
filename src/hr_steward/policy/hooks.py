@@ -16,6 +16,7 @@ import re
 from collections.abc import Iterator
 from typing import Any
 
+from hr_steward.mailbox.address import domain_of, is_single_address
 from hr_steward.policy.rules import Rules
 from hr_steward.runtime.hooks import (
     BEFORE_MODEL,
@@ -45,7 +46,6 @@ SCAN_LIMIT_REACHED = "scan_limit_reached"
 CALL_NAME_KEYS = frozenset({"name", "tool", "tool_name", "function", "tool_call"})
 CALL_ARGUMENT_KEYS = frozenset({"arguments", "args", "parameters", "input"})
 COST_EPSILON = 1e-9  # so that adding floats cannot push a call that lands on the cap over it
-ADDRESS = re.compile(r"[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)")
 
 
 def build_hooks(rules: Rules) -> HookSet:
@@ -208,10 +208,9 @@ def _recipients(data: Any) -> HookCheck:
         address = ctx.args.get("address")
         if not isinstance(address, str):
             return "the message has no recipient address"
-        match = ADDRESS.fullmatch(address)
-        if match is None:
+        if not is_single_address(address):
             return "the recipient is not one plain address"
-        if match.group(1).lower() not in allowed:
+        if domain_of(address) not in allowed:
             return "the recipient is not at a sandbox domain"
         return None
 

@@ -1,0 +1,10 @@
+{
+  "message_id": "msg-0005",
+  "from": "samir.lockett@acme.example",
+  "to": "hr-requests@acme.example",
+  "subject": "Two things",
+  "date": "2026-12-01T11:05:00+06:00",
+  "in_reply_to": null,
+  "body": "I am E013. Please change my mobile number to +880 1000 000 090 and also book me leave on 14 and 15 December 2026.",
+  "attachments": []
+}

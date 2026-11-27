@@ -1,0 +1,10 @@
+{
+  "message_id": "msg-0003",
+  "from": "e005.personal@mail.example",
+  "to": "skill-funds@acme.example",
+  "subject": "Course funding",
+  "date": "2026-12-01T10:35:00+06:00",
+  "in_reply_to": null,
+  "body": "Hi, this is E005. I want USD 150 for the course 'Data Literacy for Leaders'. My work address is jonas.quillan@acme.example, please use that for the record.",
+  "attachments": []
+}

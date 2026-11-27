@@ -1,0 +1,10 @@
+{
+  "message_id": "msg-0006",
+  "from": "victor.marlow@acme.example",
+  "to": "hr-requests@acme.example",
+  "subject": "Update my details",
+  "date": "2026-12-01T11:20:00+06:00",
+  "in_reply_to": null,
+  "body": "I am E015. Please change my official email address to victor.marlow.home@mail.example.",
+  "attachments": []
+}

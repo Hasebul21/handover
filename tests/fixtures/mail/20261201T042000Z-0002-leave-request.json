@@ -1,0 +1,10 @@
+{
+  "message_id": "msg-0002",
+  "from": "lena.harrow@acme.example",
+  "to": "hr-requests@acme.example",
+  "subject": "Annual leave",
+  "date": "2026-12-01T10:20:00+06:00",
+  "in_reply_to": null,
+  "body": "Hello HR, I am E006. I would like annual leave from 23 December to 30 December 2026. Thank you.",
+  "attachments": []
+}
