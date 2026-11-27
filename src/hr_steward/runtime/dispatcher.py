@@ -10,6 +10,7 @@ import hashlib
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any, Literal
 
 from hr_steward.runtime.hooks import BEFORE_MODEL, BEFORE_TOOL, CallContext, Decision, HookSet
@@ -17,9 +18,17 @@ from hr_steward.runtime.lifecycle import State, check_transition
 from hr_steward.runtime.model import ModelClient, ModelError, ModelRequest
 from hr_steward.runtime.redact import readable, redact, safe_name
 from hr_steward.runtime.tools import WRITE_EFFECTS, Effect, ToolRegistry, ToolSpec
-from hr_steward.runtime.trace import TraceWriter
+from hr_steward.runtime.trace import TraceWriter, format_ts, utc_now
 
 READABLE_FIELDS = ("reason", "result_summary")
+STOP_RULE = "STOP-01"
+STOP_SOURCES = ("command", "stop_file", "sigint")
+
+
+@dataclass(frozen=True)
+class StopRequest:
+    source: str
+    requested_at: datetime
 
 
 @dataclass(frozen=True)
@@ -94,6 +103,7 @@ class Dispatcher:
         self._calls = 0
         self._slot: asyncio.Lock | None = None
         self._slot_loop: asyncio.AbstractEventLoop | None = None
+        self._stop: StopRequest | None = None
 
     @property
     def writer(self) -> TraceWriter:
@@ -117,18 +127,78 @@ class Dispatcher:
         self._record(call_id, State.QUEUED)
 
         async with self._run_slot():
-            decision = self._decide(proposal, spec)
-            if not decision.allowed:
-                return self._deny(call_id, decision)
-            with self._writer.lock:
-                self._record(call_id, State.STARTED, fsync=True)
+            # Policy is checked again when the call leaves the queue, outside the lock.
+            recheck = self._decide(proposal, spec, check_stop=False)
+            ended = self._start_gate(call_id, recheck)
+            if ended is not None:
+                return ended
             started = self._clock()
             if proposal.kind == "model":
                 return await self._run_model(call_id, proposal, started)
             return await self._run_tool(call_id, proposal, spec, started)
 
-    def _decide(self, proposal: Proposal, spec: ToolSpec | None) -> Decision:
+    @property
+    def stop(self) -> StopRequest | None:
+        return self._stop
+
+    def request_stop(self, source: str, requested_at: datetime | None = None) -> bool:
+        """Set the stop flag and write `stop_requested`, under the lock. Safe from any thread.
+
+        Returns False if a stop was already requested.
+        """
+        if source not in STOP_SOURCES:
+            raise ValueError(f"unknown stop source: {source}")
+        with self._writer.lock:
+            if self._stop is not None:
+                return False
+            at = requested_at or utc_now()
+            # The flag is set before the write, so a failed write still stops the run.
+            self._stop = StopRequest(source=source, requested_at=at)
+            self._writer.append(
+                {
+                    "type": "control",
+                    "control": "stop_requested",
+                    "source": source,
+                    "requested_at": format_ts(at),
+                    "active_call_ids": self._calls_in(State.STARTED, State.CANCEL_REQUESTED),
+                    "queued_call_ids": self._calls_in(State.QUEUED),
+                },
+                fsync=True,
+            )
+            return True
+
+    def _start_gate(self, call_id: str, recheck: Decision) -> CallResult | None:
+        """The stop check and the `started` write, under one lock.
+
+        A call cannot pass the stop check and then write `started` after a stop.
+        Returns the final result if the call ends here, or None if it started.
+        """
+        with self._writer.lock:
+            if self._stop is not None:
+                self._record(
+                    call_id,
+                    State.CANCELLED,
+                    stop=True,
+                    policy_rule=STOP_RULE,
+                    rule_ids=[STOP_RULE],
+                    result_summary="cancelled while queued, never dispatched",
+                )
+                return CallResult(call_id, State.CANCELLED, policy_rule=STOP_RULE, stop=True)
+            if not recheck.allowed:
+                return self._deny(call_id, recheck)
+            self._record(call_id, State.STARTED, fsync=True)
+            return None
+
+    def _calls_in(self, *wanted: State) -> list[str]:
+        return sorted(c for c, s in self._states.items() if s in wanted)
+
+    def _decide(
+        self, proposal: Proposal, spec: ToolSpec | None, *, check_stop: bool = True
+    ) -> Decision:
         """Deny by default. The first rule that fails decides."""
+        hook = BEFORE_MODEL if proposal.kind == "model" else BEFORE_TOOL
+        if check_stop and self._stop is not None:
+            return Decision.deny(hook, STOP_RULE, "denied: stop requested", stop=True)
         if proposal.kind == "model":
             return self._run_hooks(BEFORE_MODEL, proposal, spec, held=())
         if spec is None:

@@ -74,5 +74,9 @@ class Run:
     async def dispatch(self, proposal: Proposal) -> CallResult:
         return await self.dispatcher.dispatch(proposal)
 
+    def request_stop(self, source: str = "command") -> bool:
+        """Stop the run. No call starts after this. Safe from any thread."""
+        return self.dispatcher.request_stop(source)
+
     def close(self) -> None:
         self.writer.close()

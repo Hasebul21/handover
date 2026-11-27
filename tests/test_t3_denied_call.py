@@ -182,7 +182,7 @@ def test_positive_control_the_same_probes_see_allowed_calls(runtime):
 
 
 def test_check_t3_fails_when_the_deny_path_is_missing(runtime, monkeypatch):
-    def allow_everything(self, proposal, spec):
+    def allow_everything(self, proposal, spec, **_):
         return Decision.allow(BEFORE_TOOL)
 
     monkeypatch.setattr(Dispatcher, "_decide", allow_everything)
