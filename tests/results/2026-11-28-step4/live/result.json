@@ -1,0 +1,20 @@
+{
+  "check": "S-FUND-01 once with the live model through `hr-steward run --once --model live`",
+  "date": "2026-11-28",
+  "time": "03:55 +06:00",
+  "run_id": "run-20261128-0001",
+  "trace": "live/run-20261128-0001.jsonl",
+  "example_copy": "traces/examples/fund-request.jsonl and traces/examples/fund-request-reply.json",
+  "model": "anthropic/claude-haiku-5.5 on OpenRouter",
+  "input": "tests/fixtures/scenarios/S-FUND-01.yaml, dropped in mailbox/inbox/",
+  "model_calls": 1,
+  "outcome": "completed",
+  "rule_ids": ["FUND-06", "FUND-01"],
+  "reply": "TPL-04, 50.00 USD approved, remaining 50.00 USD",
+  "ledger": "FL006, E011, msg-1001, 5000 cents; E011 remaining 10000 to 5000 cents, read back",
+  "human_touchpoints": 0,
+  "cost_usd": 0.00025,
+  "cost_source": "usage.cost reported by OpenRouter",
+  "mask_check": "no name, address, course text or key in the trace; one masked address (d***@acme.example)",
+  "first_attempt": "failed with HTTP 400 on the extraction schema; kept in live-first-attempt/, fixed in src/hr_steward/router/schemas.py"
+}

@@ -25,3 +25,12 @@ mailbox/inbox/*
 mailbox/outbox/*
 !mailbox/inbox/.gitkeep
 !mailbox/outbox/.gitkeep
+
+# Run-time traces, locks and case files. Saved examples under traces/examples/ are kept.
+traces/*
+!traces/examples/
+!traces/.gitkeep
+outputs/cases/*
+!outputs/cases/.gitkeep
+mailbox/chat/*
+!mailbox/chat/.gitkeep
