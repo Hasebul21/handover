@@ -17,7 +17,7 @@ from collections.abc import Iterator
 from typing import Any
 
 from hr_steward.mailbox.address import domain_of, is_single_address
-from hr_steward.policy.rules import Rules
+from hr_steward.policy.rules import Rules, effective_cost_cap
 from hr_steward.runtime.hooks import (
     BEFORE_MODEL,
     BEFORE_TOOL,
@@ -48,11 +48,16 @@ CALL_ARGUMENT_KEYS = frozenset({"arguments", "args", "parameters", "input"})
 COST_EPSILON = 1e-9  # so that adding floats cannot push a call that lands on the cap over it
 
 
-def build_hooks(rules: Rules) -> HookSet:
-    """The hooks for one rules file, in the order they run."""
+def build_hooks(rules: Rules, *, cost_cap_usd: float | None = None) -> HookSet:
+    """The hooks for one rules file, in the order they run.
+
+    `cost_cap_usd` is a lower cap from outside the file. The cost hook enforces the lower of
+    that and the cap in the file, so a value from outside can never raise the cap.
+    """
     data = rules.data
     budgets = data.budgets
     # A budget stop comes first: a run past a limit does nothing more, whatever the call is.
+    cap = effective_cost_cap(budgets.cost_cap_usd_per_run, cost_cap_usd)
     wall_time = _wall_time(budgets.wall_time_seconds_per_run)
     steps = _steps(budgets.max_steps_per_run)
     return HookSet.of(
@@ -61,7 +66,7 @@ def build_hooks(rules: Rules) -> HookSet:
             Hook("BUDGET-04", BEFORE_TOOL, wall_time),
             Hook("BUDGET-02", BEFORE_MODEL, steps),
             Hook("BUDGET-02", BEFORE_TOOL, steps),
-            Hook("BUDGET-01", BEFORE_MODEL, _cost_cap(budgets.cost_cap_usd_per_run)),
+            Hook("BUDGET-01", BEFORE_MODEL, _cost_cap(cap)),
             Hook("BUDGET-05", BEFORE_MODEL, _attempts(budgets.model_attempts_per_call)),
             Hook("ROUTE-04", BEFORE_TOOL, _allowlist(data)),
             Hook("DANGER-04", BEFORE_TOOL, _protected_fields(data)),

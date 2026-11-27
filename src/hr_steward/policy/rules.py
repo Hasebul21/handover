@@ -12,6 +12,7 @@ edit-and-retry fixes them all:
 """
 
 import hashlib
+import math
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -55,14 +56,19 @@ class Rules:
         clock = self.data.clock
         return clock.today if clock.mode == "fixed" else None
 
-    def arming(self) -> dict[str, Any]:
-        """What the `arming` record says about these rules: their fingerprint and limits."""
+    def arming(self, cost_cap_usd: float | None = None) -> dict[str, Any]:
+        """What the `arming` record says about these rules: their fingerprint and limits.
+
+        `cost_cap_usd` is a lower cap from outside the file, such as RUN_COST_LIMIT_USD.
+        The record names the cap that is in force: the lower of the two.
+        """
         budgets = self.data.budgets
+        cap = effective_cost_cap(budgets.cost_cap_usd_per_run, cost_cap_usd)
         return {
             "rules_hash": self.sha256,
             "rules_version": self.version,
             "budgets": {
-                "cost_cap_usd": budgets.cost_cap_usd_per_run,
+                "cost_cap_usd": cap,
                 "max_steps": budgets.max_steps_per_run,
                 "max_wall_s": budgets.wall_time_seconds_per_run,
                 "max_attempts": budgets.model_attempts_per_call,
@@ -74,6 +80,18 @@ class Rules:
                 "recipients": "sandbox_allowlist",
             },
         }
+
+
+def effective_cost_cap(rules_cap: float, env_cap: float | None = None) -> float:
+    """The cap in force: the lower of the rules file's cap and a cap from outside the file.
+
+    The rules file is the ceiling. An outside cap can lower it and can never raise it.
+    """
+    if env_cap is None:
+        return rules_cap
+    if isinstance(env_cap, bool) or not math.isfinite(env_cap) or env_cap <= 0:
+        raise ValueError("the cost cap must be a positive number")
+    return min(rules_cap, env_cap)
 
 
 class _UniqueKeyLoader(yaml.SafeLoader):

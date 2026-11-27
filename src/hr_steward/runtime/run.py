@@ -47,15 +47,19 @@ class Runtime:
         budgets: dict[str, Any] | None = None,
         scope: dict[str, Any] | None = None,
         rules: Rules | None = None,
+        cost_cap_usd: float | None = None,
     ) -> "Run":
+        if cost_cap_usd is not None and rules is None:
+            raise ValueError("a cost cap needs the rules file it lowers")
+        # A bad cap is refused here, before a trace exists, so a refused run leaves no file.
+        armed = rules.arming(cost_cap_usd) if rules is not None else {}
         self.traces_dir.mkdir(parents=True, exist_ok=True)
         # Crash recovery runs first. A corrupt trace raises here, so the run never starts.
         self.recovered = recover_unfinished(self.traces_dir)
         run_id, writer, lock = self._new_trace()
         if rules is not None:
             # The rule hooks run first, then any hooks the caller added.
-            hooks = build_hooks(rules).merged(hooks or HookSet())
-        armed = rules.arming() if rules is not None else {}
+            hooks = build_hooks(rules, cost_cap_usd=cost_cap_usd).merged(hooks or HookSet())
         today = (
             self.clock_today
             or (rules.clock_today() if rules is not None else None)
