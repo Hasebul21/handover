@@ -16,8 +16,9 @@ CENT = Decimal("0.01")
 MAX_SPAN_DAYS = 366
 
 
-def working_days(start: date, end: date, rules: Rules) -> int:
-    """Days from start to end, both included, that are not a weekend day or a holiday."""
+def counted_days(start: date, end: date, rules: Rules) -> list[date]:
+    """The days from start to end, both included, that are not a weekend day or a holiday.
+    The list is what the reply and the portal show as the days counted (LEAVE-01)."""
     if end < start:
         raise ValueError("the end date is before the start date")
     if (end - start).days > MAX_SPAN_DAYS:
@@ -25,13 +26,18 @@ def working_days(start: date, end: date, rules: Rules) -> int:
     calendar = rules.data.calendar
     weekend = {WEEKDAYS.index(day) for day in calendar.weekend}
     holidays = {date.fromisoformat(h.date) for h in calendar.holidays}
-    count = 0
+    days = []
     day = start
     while day <= end:
         if day.weekday() not in weekend and day not in holidays:
-            count += 1
+            days.append(day)
         day += timedelta(days=1)
-    return count
+    return days
+
+
+def working_days(start: date, end: date, rules: Rules) -> int:
+    """How many working days the range holds."""
+    return len(counted_days(start, end, rules))
 
 
 def money(value: object) -> Decimal:
