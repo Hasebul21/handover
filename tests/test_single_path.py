@@ -13,6 +13,7 @@ PACKAGE = Path(__file__).resolve().parents[1] / "src" / "hr_steward"
 RUNTIME = PACKAGE / "runtime"
 BANNED = (
     "httpx",
+    "httpx2",
     "openai",
     "anthropic",
     "requests",
@@ -78,6 +79,7 @@ def test_the_scan_covers_the_package_and_skips_only_runtime():
     "source",
     [
         "import httpx",
+        "import httpx2",
         "import openai.types",
         "from anthropic import Anthropic",
         "from urllib import request",

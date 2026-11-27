@@ -18,8 +18,12 @@ ERROR_CLASSES = frozenset(
         "auth",
         "quota",
         "spending_limit",
+        "bad_request",
     }
 )
+
+# The model is unusable for the rest of the run: retrying cannot help, so the run ends.
+FATAL_CLASSES = frozenset({"auth", "quota", "spending_limit"})
 
 
 @dataclass(frozen=True)
@@ -30,6 +34,7 @@ class ModelRequest:
     schema: dict[str, Any] | None = None
     max_tokens: int = 512
     prompt_id: str | None = None
+    schema_name: str | None = None
 
     def canonical_bytes(self) -> bytes:
         body = {"messages": self.messages, "schema": self.schema, "max_tokens": self.max_tokens}
@@ -45,7 +50,11 @@ class ModelReply:
 
 
 class ModelError(Exception):
-    """A classified model failure. The dispatcher records it and never retries on its own."""
+    """A classified model failure. The dispatcher records it and never retries on its own.
+
+    `retry_after_s` is the wait a provider named on a rate limit. `raw_text` is a reply that
+    was not a JSON object: it stays in memory for the repair prompt and is never traced.
+    """
 
     def __init__(
         self,
@@ -54,6 +63,8 @@ class ModelError(Exception):
         http_status: int | None = None,
         tokens_in: int = 0,
         cost_usd: float = 0.0,
+        retry_after_s: float | None = None,
+        raw_text: str | None = None,
     ) -> None:
         if error_class not in ERROR_CLASSES:
             raise ValueError(f"unknown model error class: {error_class}")
@@ -62,6 +73,8 @@ class ModelError(Exception):
         self.http_status = http_status
         self.tokens_in = tokens_in
         self.cost_usd = cost_usd
+        self.retry_after_s = retry_after_s
+        self.raw_text = raw_text
 
 
 class ModelClient(Protocol):
