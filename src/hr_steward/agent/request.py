@@ -76,6 +76,7 @@ class Outcome:
     fatal: bool = False
     wrong_route: bool = False
     employee_id: str | None = None
+    route: str | None = None  # the route that handled the request, after any re-route
     fields: dict[str, Any] = field(default_factory=dict)
 
 
@@ -121,6 +122,7 @@ class RequestContext:
         self.sleep = sleep
         self._step = 0
         self.writes_made = 0
+        self.last_case: dict[str, Any] | None = None
 
     @property
     def dispatcher(self) -> Dispatcher:
@@ -335,6 +337,9 @@ class RequestContext:
         case_id = self.claims.case_id_for(self.request_id, purpose, self.day)
         verified = bool(identity and identity.verified and identity.sender)
         owner = identity.sender["employee_id"] if verified else None
+        # Who has the case: an escalation goes to the approvers its case type names, never
+        # the requester (ID-05). A failure goes to HR as a case with no approver.
+        assigned = pick_approvers(self.rules, case_type, owner) if outcome == "escalated" else []
         self.scope.issue_case(self.request_id, case_id, owner)
         incoming = self.incoming
         case = {
@@ -355,8 +360,10 @@ class RequestContext:
             },
             "requester": {"employee_id": owner, "verified": verified},
             "notified": [],
+            "assigned_to": assigned,
             "writes_made": writes_made,
             "status": "open",
+            "portal_status": "In discussion" if outcome == "escalated" else "Failed",
             "detail": detail,
         }
         saved = await self.tool(
@@ -376,7 +383,30 @@ class RequestContext:
         )
         if not (check.ok and check.value.get("matches")):
             return None
+        self.last_case = {"case_id": case_id, "assigned_to": assigned}
+        self.dispatcher.record_control(
+            "case_saved",
+            request_id=self.request_id,
+            case_id=case_id,
+            case_type=case_type,
+            outcome=outcome,
+            assigned_to=assigned,
+            case_file=str(saved.value["file"]),
+            rule_ids=rule_ids,
+        )
         return str(saved.value["file"])
+
+
+def pick_approvers(rules: Rules, case_type: str, requester: str | None) -> list[str]:
+    """The approver pick rule: walk the case type's pool, or `approvers.pool`, in order,
+    skip the requester (ID-05) and take `count` people. A type with no entry takes one."""
+    approvers = rules.data.approvers
+    case = approvers.cases.get(case_type)
+    pool = (case.pool if case is not None and case.pool else None) or [
+        member.employee_id for member in approvers.pool
+    ]
+    count = case.count if case is not None else 1
+    return [person for person in pool if person != requester][:count]
 
 
 def _plain(value: Any) -> dict[str, Any] | None:

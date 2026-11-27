@@ -21,13 +21,15 @@ from hr_steward.agent.cases import CaseStore
 from hr_steward.agent.chat import CHANNEL as CHAT_CHANNEL
 from hr_steward.agent.chat import ChatItem, parse_paste, scan_chat
 from hr_steward.agent.claims import Claims, fingerprint
-from hr_steward.agent.pipeline import GENERIC, handle_request
+from hr_steward.agent.pipeline import GENERIC, handle_request, route_first
 from hr_steward.agent.request import Identity, Incoming, Outcome, RequestContext
 from hr_steward.agent.scope import RequestScope
+from hr_steward.agent.status import StatusEvents
 from hr_steward.agent.stub_book import KeyedScriptedModel, load_book
 from hr_steward.mailbox.inbox import Inbox, InboxConfig, InboxItem
 from hr_steward.mailbox.outbox import Outbox
 from hr_steward.policy.startup import Startup, load_startup
+from hr_steward.router.router import RouteDecision
 from hr_steward.runtime.hooks import HookSet
 from hr_steward.runtime.model import ModelClient
 from hr_steward.runtime.redact import mask_inline
@@ -237,6 +239,8 @@ class _Worker:
             cost_cap_usd=self.startup.cost_cap_usd,
         )
         holder["run_id"] = run.run_id
+        # Decision 30: the status timeline of every request, from the run's own records.
+        run.dispatcher.add_observer(StatusEvents(self.state).observe)
         self.current["run"] = run
         stop_file = self.cfg.path("traces") / run.run_id / "STOP"
         watcher = asyncio.create_task(_watch_stop_file(stop_file, run, stop))
@@ -381,20 +385,29 @@ class _Worker:
                 )
                 self.claims.finish(incoming.key, claim.request_id, claim.prior_outcome)
             return "claimed"
+        if not run.accepting_requests:
+            return None  # the run takes no more requests; the claim waits for the next run
         if isinstance(self.model, KeyedScriptedModel):
             self.model.select(incoming.key)
         request_id = claim.request_id
-        started = run.start_request(
-            request_id, **self._start_fields(incoming, claim), **(extra or {})
-        )
-        if not started:
-            return None  # the run takes no more requests; the item waits for the next run
         ctx = self._context(run, scope, incoming, request_id)
+        decision = None
         try:
+            if claim.kind in ("new", "resume"):
+                # Routed first, so request_start carries the route and its confidence.
+                decision = await route_first(ctx)
+            started = run.start_request(
+                request_id,
+                **self._start_fields(incoming, claim),
+                **_route_fields(decision),
+                **(extra or {}),
+            )
+            if not started:
+                return None
             if claim.kind in ("duplicate", "conflict"):
                 outcome = await _repeat(ctx, claim.kind)
             else:
-                outcome = await handle_request(ctx)
+                outcome = await handle_request(ctx, decision)
         finally:
             scope.close(request_id)
         if run.dispatcher.stopped_calls(request_id):
@@ -445,6 +458,7 @@ class _Worker:
             rule_ids=outcome.rule_ids,
             reply_sent=outcome.reply_sent,
             fatal=outcome.fatal,
+            route=outcome.route,
             case_file=outcome.case_file,
             employee_id=outcome.employee_id,
             **outcome.fields,
@@ -491,6 +505,18 @@ class _Worker:
         sent = await ctx.reply_phrase(identity, GENERIC, "declined", "BUDGET-08")
         scope.close(request_id)
         run.end_request(request_id, "declined", rule_ids=["BUDGET-08"], reply_sent=sent)
+
+
+def _route_fields(decision: RouteDecision | None) -> dict[str, Any]:
+    """The routing on request_start: the label, its confidence and what decided it."""
+    if decision is None:
+        return {}
+    return {
+        "route": decision.route,
+        "confidence": decision.confidence,
+        "route_decided_by": decision.decided_by,
+        "route_kind": decision.kind,
+    }
 
 
 class _NoClaim:

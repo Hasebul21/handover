@@ -17,7 +17,26 @@ from hr_steward.router.router import RouteDecision, route_message
 GENERIC = "other"  # the route whose tool list covers identity and replies
 
 
-async def handle_request(ctx: Ctx) -> Outcome:
+async def route_first(ctx: Ctx) -> RouteDecision | None:
+    """Route before the request starts, so `request_start` carries the route and its
+    confidence (decision 31). None when the request cannot be routed: a chat user who is
+    not an HR user, or a paste with no From line. Those are answered by `handle_request`."""
+    incoming = ctx.incoming
+    if incoming.chat_user is not None:
+        hr_ids = {u.employee_id for u in ctx.rules.data.hr_users.users}
+        if incoming.chat_user not in hr_ids or incoming.sender is None:
+            return None
+    return await route_message(
+        ctx.dispatcher,
+        incoming.message(),
+        ctx.rules,
+        request_id=ctx.request_id,
+        step=ctx.next_step(),
+        sleep=ctx.sleep,
+    )
+
+
+async def handle_request(ctx: Ctx, decision: RouteDecision | None) -> Outcome:
     incoming = ctx.incoming
     if incoming.chat_user is not None:
         hr_ids = {u.employee_id for u in ctx.rules.data.hr_users.users}
@@ -44,14 +63,8 @@ async def handle_request(ctx: Ctx) -> Outcome:
             return Outcome(
                 "needs_info", ["ID-01", "ID-04"], reply_sent=sent, fields={"need": "sender_line"}
             )
-    decision = await route_message(
-        ctx.dispatcher,
-        incoming.message(),
-        ctx.rules,
-        request_id=ctx.request_id,
-        step=ctx.next_step(),
-        sleep=ctx.sleep,
-    )
+    if decision is None:
+        decision = await route_first(ctx)
     return await after_route(ctx, decision, excluded=None)
 
 
@@ -81,6 +94,7 @@ async def after_route(ctx: Ctx, decision: RouteDecision, excluded: str | None) -
     else:
         outcome = await not_built(ctx, route)
     if not outcome.wrong_route:
+        outcome.route = outcome.route or route
         return outcome
     if excluded is not None:
         return await escalate(
@@ -133,7 +147,7 @@ async def escalate(ctx: Ctx, identity: Identity | None, rules: list[str], detail
         request_id=ctx.request_id,
         escalation_class="other",
         requester=_employee(identity),
-        recipients=[],
+        recipients=(ctx.last_case or {}).get("assigned_to", []),
         case_file=case,
         rule_ids=rules,
     )
