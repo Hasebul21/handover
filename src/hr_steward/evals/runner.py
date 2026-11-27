@@ -93,13 +93,22 @@ def _settings(setup: dict[str, Any]) -> SandboxSettings:
 
 
 def run_row(
-    row: dict[str, Any], repo: Path, *, model: str = "stub", keep: Path | None = None
+    row: dict[str, Any],
+    repo: Path,
+    *,
+    model: str = "stub",
+    keep: Path | None = None,
+    workspace: Path | None = None,
 ) -> RowResult:
+    """Run one row in a fresh temporary folder, or in `workspace`, an empty folder the
+    caller owns and can inspect afterwards."""
     row_id = row["id"]
     if row.get("deferred"):
         return RowResult(row_id, "deferred", note=str(row["deferred"]))
     if model == "live" and row.get("layer") == "stub":
         return RowResult(row_id, "skipped", note="stub only")
+    if workspace is not None:
+        return _run_in(workspace, row, repo, model)
     with tempfile.TemporaryDirectory(prefix="hr-steward-eval-") as tmp:
         root = Path(tmp)
         result = _run_in(root, row, repo, model)
