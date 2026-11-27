@@ -79,7 +79,7 @@ def test_the_read_back_matches_only_the_written_bytes(tools, tmp_path):
 
 def test_an_address_outside_the_sandbox_is_never_written(tools, tmp_path):
     with pytest.raises(ValueError):
-        send(tools, address="someone@example.com")
+        send(tools, address="someone@outside.example")
     assert not list((tmp_path / "outbox").glob("*.json"))
 
 
