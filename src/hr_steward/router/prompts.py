@@ -187,7 +187,9 @@ def _route_user(channel: str, blocks: list[str]) -> str:
     return "\n".join([f"Channel: {channel}", *blocks, REMINDER])
 
 
-def build_route_request(message: Message, nonce: str | None = None) -> ModelRequest:
+def build_route_request(
+    message: Message, nonce: str | None = None, *, exclude: str | None = None
+) -> ModelRequest:
     from hr_steward.router.schemas import ROUTE_SCHEMA
 
     nonce = nonce or new_nonce()
@@ -201,6 +203,12 @@ def build_route_request(message: Message, nonce: str | None = None) -> ModelRequ
         messages.append({"role": "user", "content": _route_user(channel, blocks)})
         messages.append({"role": "assistant", "content": json.dumps(reply)})
     final = _route_user(message.channel, _parts(message, nonce))
+    if exclude is not None:
+        # ROUTE-05: the handler for this label found the request is not of its type.
+        final += (
+            f"\n\nThe label {exclude} was tried, and its handler found the request is not "
+            "of that type. Choose the label that fits best among the others."
+        )
     messages.append({"role": "user", "content": final})
     return ModelRequest(
         messages=messages,

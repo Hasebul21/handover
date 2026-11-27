@@ -71,20 +71,23 @@ async def route_message(
     policy: RetryPolicy | None = None,
     sleep: Sleep = asyncio.sleep,
     jitter: Callable[[], float] = random.random,
+    exclude: str | None = None,
 ) -> RouteDecision:
+    """Route one message. `exclude` is a label a handler returned as `wrong_route`
+    (ROUTE-05): the channel is not used again, and the model is told not to pick it."""
     routes = rules.data.routes
     channel = routes.channels.get(message.channel)
     if channel is None:
         raise ValueError("the message came from a channel the rules file does not list")
 
-    if channel.route is not None:
+    if channel.route is not None and exclude is None:
         decision = RouteDecision(
             kind="routed", route=channel.route, decided_by="channel", rule_ids=("ROUTE-01",)
         )
         _record(dispatcher, request_id, message.channel, decision, signals=None)
         return decision
 
-    request = build_route_request(message)
+    request = build_route_request(message, exclude=exclude)
     outcome = await call_model(
         dispatcher,
         request,
@@ -130,7 +133,10 @@ async def route_message(
     else:
         kind = "routed"
 
-    if kind == "routed":
+    if kind == "routed" and label == exclude:
+        # The same label again after a wrong_route: the caller escalates (ROUTE-05).
+        decision = RouteDecision(kind="routed", route=label, rule_ids=("ROUTE-05",), **common)
+    elif kind == "routed":
         decision = RouteDecision(kind="routed", route=label, rule_ids=("ROUTE-01",), **common)
     else:
         fixed = getattr(routes.router_outcomes, kind)

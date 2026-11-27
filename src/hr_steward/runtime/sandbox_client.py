@@ -130,6 +130,12 @@ class SandboxClient:
         """
         address = args.get("address")
         claimed = args.get("employee_id_claimed")
+        lookup = args.get("employee_id")
+        if address is None and isinstance(lookup, str) and EMPLOYEE_ID.fullmatch(lookup):
+            # Lookup mode: the record of a known employee, such as the chat's HR user.
+            record = await self._employee(lookup)
+            found = "found" if record else "not found"
+            return ToolResult(summary=f"employee {lookup} {found}", data={"record": record})
         if not isinstance(address, str):
             raise ToolError("tool_error", "the call has no sender address")
         if claimed is not None and not (

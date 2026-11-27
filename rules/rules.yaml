@@ -335,7 +335,7 @@ templates:
     reason_category: { type: enum, from: "leave.case_file.reason_categories", source: validated_field }
     updated_fields: { type: field_list, from: "info_update.writable_fields", source: computed }
     held_fields: { type: field_list, from: "info_update.writable_fields", source: computed }
-    need: { type: enum, values: [amount, currency, course, dates, one_request_per_email, window, team, request_details], source: computed }
+    need: { type: enum, values: [amount, currency, course, dates, one_request_per_email, window, team, request_details, sender_line], source: computed }
     rule_id: { type: enum, from: "rule_index", source: computed }
     action_class: { type: enum, from: "dangerous_actions.list", source: validated_field }
     recipient_role: { type: enum, from: "approvers.pool.role", source: computed }
@@ -381,6 +381,7 @@ templates:
       window: "the first and last day for the meeting"
       team: "the exact name of the team"
       request_details: "a short description of what you need from HR"
+      sender_line: "the From line of the email you pasted, so we can check the sender"
   TPL-08:
     when: "dangerous-action notice to each of the two approvers"
     slots: [case_id, requester_ref, action_class, recipient_role]
