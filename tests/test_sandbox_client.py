@@ -5,8 +5,8 @@ import sqlite3
 
 import pytest
 
+from hr_steward.runtime.sandbox_client import SandboxClient
 from hr_steward.runtime.tools import ToolError
-from hr_steward.tools.sandbox_client import SandboxClient
 
 from support.sandbox import MOMENT, instant_settings, seeded, with_fault
 
@@ -201,3 +201,49 @@ def test_the_dispatcher_records_the_error_class_of_a_tool_error(runtime):
     assert result.error_class == "timeout"
     assert failed[-1]["error_class"] == "timeout"
     assert failed[-1]["result_summary"] == "tool error: no answer within 5 s"
+
+
+def test_a_ledger_row_of_another_employee_never_reads_back_as_this_ones(tmp_path):
+    _, box = client(tmp_path)
+
+    # msg-9001 is E011's seeded row. E013 asks about the same key.
+    out = run(box.get_fund_balance({"employee_id": "E013", "message_id": "msg-9001"}))
+
+    assert out.data["ledger_row"] is None
+    assert out.data["ledger_row_other_employee"] is True
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"employee_id": "E13"},
+        {"employee_id": None},
+        {"message_id": "msg 1 ; drop"},
+        {"amount_cents": 0},
+        {"amount_cents": True},
+        {"amount_cents": 12.5},
+        {"course": ""},
+        {"course": "x" * 201},
+    ],
+)
+def test_a_ledger_write_with_a_bad_argument_never_reaches_the_sandbox(tmp_path, change):
+    db, box = client(tmp_path)
+    args = {
+        "message_id": "msg-1005",
+        "employee_id": "E013",
+        "amount_cents": 100,
+        "currency": "USD",
+        "course": "C",
+    }
+
+    with pytest.raises(ToolError):
+        run(box.append_fund_ledger({**args, **change}))
+
+    conn = sqlite3.connect(db)
+    try:
+        assert (
+            conn.execute("SELECT count(*) FROM fund_ledger WHERE employee_id='E013'").fetchone()[0]
+            == 0
+        )
+    finally:
+        conn.close()

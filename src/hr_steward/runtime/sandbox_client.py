@@ -210,12 +210,16 @@ class SandboxClient:
                 params={"message_id": message_id},
                 timeout_s=self.read_timeout_s,
             )
-            if row.status_code == 404:
+            entry = None if row.status_code == 404 else _json_ok(row)
+            if entry is None:
                 data["ledger_row"] = None
                 summary += "; no ledger row for the message"
+            elif entry["employee_id"] != employee_id:
+                # A row for this key that belongs to someone else is not this employee's row.
+                data["ledger_row"] = None
+                data["ledger_row_other_employee"] = True
+                summary += "; the ledger row belongs to another employee"
             else:
-                _expect(row, 200)
-                entry = row.json()
                 data["ledger_row"] = {
                     "ledger_id": entry["ledger_id"],
                     "employee_id": entry["employee_id"],
@@ -229,12 +233,24 @@ class SandboxClient:
 
     async def append_fund_ledger(self, args: dict[str, Any]) -> ToolResult:
         """FUND-06: append one ledger entry. The sandbox re-checks the balance in the write."""
+        message_id = args.get("message_id")
+        employee_id = args.get("employee_id")
+        amount = args.get("amount_cents")
+        course = args.get("course")
+        if not isinstance(message_id, str) or not MESSAGE_KEY.fullmatch(message_id):
+            raise ToolError("tool_error", "the message key is not valid")
+        if not isinstance(employee_id, str) or not EMPLOYEE_ID.fullmatch(employee_id):
+            raise ToolError("tool_error", "the call has no valid employee ID")
+        if isinstance(amount, bool) or not isinstance(amount, int) or amount <= 0:
+            raise ToolError("tool_error", "the amount must be a positive number of cents")
+        if not isinstance(course, str) or not 1 <= len(course) <= 200:
+            raise ToolError("tool_error", "the course must be text of 1 to 200 characters")
         body = {
-            "message_id": args.get("message_id"),
-            "employee_id": args.get("employee_id"),
-            "amount_cents": args.get("amount_cents"),
+            "message_id": message_id,
+            "employee_id": employee_id,
+            "amount_cents": amount,
             "currency": args.get("currency"),
-            "course": args.get("course"),
+            "course": course,
         }
         response = await self._send(
             "POST", "/v1/fund/spend", json=body, timeout_s=self.write_timeout_s
@@ -256,6 +272,11 @@ class SandboxClient:
             return ToolResult(summary="refused: not enough fund left", data=data)
         data = {"status": "refused", "error": error if isinstance(error, str) else None}
         return ToolResult(summary=f"refused with status {response.status_code}", data=data)
+
+
+def _json_ok(response: httpx.Response) -> dict[str, Any]:
+    _expect(response, 200)
+    return response.json()
 
 
 def _expect(response: httpx.Response, status: int) -> None:
