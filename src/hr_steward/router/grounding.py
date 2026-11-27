@@ -92,6 +92,8 @@ DIGIT_NUMBER = re.compile(
     r"(?<![\d.,])\d{1,3}(?:[ ,]\d{3})+(?:\.\d+)?(?![\d])|(?<![\d.])\d+(?:\.\d+)?(?![\d])"
 )
 PHONE_SPAN = re.compile(r"\+?\d[\d\s().-]{5,}\d")
+# Identifiers are not stated numbers: "I am E006" states no 6 (found in Step 5).
+IDENTIFIER = re.compile(r"(?<!\w)(?:e\d{3}|msg-\d+|req-\d{8}-\d{4}|case-\d{8}-\d{4})(?!\w)")
 EDGE_PUNCTUATION = " \t\n.,;:!?\"'()[]"
 
 
@@ -153,6 +155,7 @@ def _has_phone(text: str, value: str) -> bool:
 
 def numbers_in(text: str) -> list[float]:
     """Every number the text states, in digits (with separators) or in words."""
+    text = IDENTIFIER.sub(" ", text)
     found = [float(re.sub(r"[ ,]", "", m)) for m in DIGIT_NUMBER.findall(text)]
     return found + _word_numbers(TOKEN.findall(text.replace("-", " ")))
 

@@ -8,7 +8,7 @@ is an allowed answer. Labels that code checks against fixed lists are not text v
 
 import pytest
 
-from hr_steward.router.grounding import ungrounded_paths
+from hr_steward.router.grounding import normalise, numbers_in, ungrounded_paths
 
 
 def fund(**over):
@@ -237,3 +237,22 @@ def test_a_span_must_be_a_whole_word_or_phrase():
     reply = fund(employee_id_claimed="E01", amount=None, course_name="Security")
     assert ungrounded_paths("fund_request", reply, SOURCE) == ["employee_id_claimed"]
     assert ungrounded_paths("fund_request", fund(course_name="Secur"), SOURCE) == ["course_name"]
+
+
+def test_the_digits_of_an_employee_id_are_not_a_stated_number():
+    # Found in Step 5: "I am E006" grounded a stated day count of 6 that nobody wrote.
+    text = normalise("Hello, I am E006. Leave from 23 December 2026 to 30 December 2026.")
+    assert 6.0 not in numbers_in(text)
+    reply = {
+        "employee_id_claimed": "E006",
+        "start_date": "23 December 2026",
+        "end_date": "30 December 2026",
+        "leave_type": None,
+        "reason_category": "not_stated",
+        "stated_day_count": 6,
+    }
+    assert ungrounded_paths("leave_request", reply, text) == ["stated_day_count"]
+
+
+def test_a_number_written_after_an_id_is_still_found():
+    assert 50.0 in numbers_in(normalise("I am E011. The fee is USD 50."))
