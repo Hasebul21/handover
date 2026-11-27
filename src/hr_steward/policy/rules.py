@@ -20,6 +20,7 @@ from typing import Any
 import yaml
 from pydantic import ValidationError
 
+from hr_steward.policy import contract
 from hr_steward.policy.crosschecks import cross_check
 from hr_steward.policy.schema import RulesDocument
 
@@ -48,6 +49,31 @@ class Rules:
     @property
     def version(self) -> str:
         return self.data.meta.rules_version
+
+    def clock_today(self) -> str | None:
+        """The fixed date for the run, or None when the clock is the system clock."""
+        clock = self.data.clock
+        return clock.today if clock.mode == "fixed" else None
+
+    def arming(self) -> dict[str, Any]:
+        """What the `arming` record says about these rules: their fingerprint and limits."""
+        budgets = self.data.budgets
+        return {
+            "rules_hash": self.sha256,
+            "rules_version": self.version,
+            "budgets": {
+                "cost_cap_usd": budgets.cost_cap_usd_per_run,
+                "max_steps": budgets.max_steps_per_run,
+                "max_wall_s": budgets.wall_time_seconds_per_run,
+                "max_attempts": budgets.model_attempts_per_call,
+                "actions_per_decision": budgets.actions_per_decision,
+            },
+            "scope": {
+                "features": list(contract.FEATURES),
+                "destinations": list(contract.DESTINATIONS),
+                "recipients": "sandbox_allowlist",
+            },
+        }
 
 
 class _UniqueKeyLoader(yaml.SafeLoader):

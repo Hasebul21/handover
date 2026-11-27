@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+from hr_steward.policy.rules import Rules
 from hr_steward.runtime.dispatcher import STOP_RULE, CallResult, Dispatcher, Proposal
 from hr_steward.runtime.hooks import HookSet
 from hr_steward.runtime.model import ModelClient
@@ -35,24 +36,35 @@ class Runtime:
         hooks: HookSet | None = None,
         budgets: dict[str, Any] | None = None,
         scope: dict[str, Any] | None = None,
+        rules: Rules | None = None,
     ) -> "Run":
         self.traces_dir.mkdir(parents=True, exist_ok=True)
         # Crash recovery runs first. A corrupt trace raises here, so the run never starts.
         self.recovered = recover_unfinished(self.traces_dir)
         run_id, writer, lock = self._new_trace()
-        today = self.clock_today or datetime.now(COMPANY_TZ).date().isoformat()
+        armed = rules.arming() if rules is not None else {}
+        today = (
+            self.clock_today
+            or (rules.clock_today() if rules is not None else None)
+            or datetime.now(COMPANY_TZ).date().isoformat()
+        )
         writer.append(
             {
                 "type": "control",
                 "control": "arming",
                 "clock_today": today,
                 "model_impl": model.impl,
-                "budgets": budgets,
-                "scope": scope,
+                "rules_hash": armed.get("rules_hash"),
+                "rules_version": armed.get("rules_version"),
+                "budgets": budgets if budgets is not None else armed.get("budgets"),
+                "scope": scope if scope is not None else armed.get("scope"),
             },
             fsync=True,
         )
-        dispatcher = Dispatcher(writer, model=model, tools=tools, hooks=hooks)
+        attempts = rules.data.budgets.model_attempts_per_call if rules is not None else 3
+        dispatcher = Dispatcher(
+            writer, model=model, tools=tools, hooks=hooks, max_attempts=attempts
+        )
         return Run(run_id=run_id, trace_path=writer.path, dispatcher=dispatcher, lock=lock)
 
     def _new_trace(self) -> tuple[str, TraceWriter, RunLock]:

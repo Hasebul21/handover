@@ -63,3 +63,7 @@ TEMPLATE_IDS = frozenset(f"TPL-{n:02d}" for n in range(1, 14))
 
 # Tool names may never hold these parts, whatever the rules file says (DANGER-03).
 BASELINE_FORBIDDEN_NAME_PARTS = ("delete", "erase", "remove", "purge", "wipe")
+
+# The handlers that appear in the trace, and where a request's work lands.
+FEATURES = ("fund", "leave", "info", "report", "meet", "route", "sec")
+DESTINATIONS = ("synthetic_db", "mailbox", "outputs")
