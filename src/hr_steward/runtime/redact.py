@@ -21,10 +21,13 @@ KEEP = re.compile(
     r")$"
 )
 FIELD_NAME = re.compile(r"^[a-z_][a-z0-9_]{0,40}$")
+# Repetitions are bounded so a long input cannot make matching quadratic.
 EMAIL = re.compile(
-    r"([A-Za-z0-9])[A-Za-z0-9._%+-]*@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})"
+    r"\b([A-Za-z0-9])[A-Za-z0-9._%+-]{0,63}@"
+    r"([A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63}){0,8}\.[A-Za-z]{2,24})"
 )
-NUMBER_RUN = re.compile(r"(?<![\w-])\+?\d[\d -]{6,}\d(?!\w)")
+NUMBER_RUN = re.compile(r"(?<![\w-])\+?\d[\d -]{6,24}\d(?!\w)")
+MASK_OVERLAP = 128  # text kept past the cap while masking, so a match at the cut is whole
 ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
@@ -81,8 +84,8 @@ def _mask_number(match: re.Match[str]) -> str:
 
 
 def readable(text: str, limit: int = 200) -> str:
-    """Text that stays readable in the trace: masked inline, then capped."""
-    return cap(mask_inline(text), limit)
+    """Text that stays readable in the trace: cut, masked inline, then capped."""
+    return cap(mask_inline(text[: limit + MASK_OVERLAP]), limit)
 
 
 def cap(text: str, limit: int = 200) -> str:

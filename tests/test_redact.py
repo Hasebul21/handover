@@ -1,3 +1,5 @@
+import time
+
 import pytest
 
 from hr_steward.runtime.redact import cap, mask_inline, mask_text, readable, redact, safe_name
@@ -81,6 +83,21 @@ def test_inline_masking_hides_emails_and_numbers_and_keeps_dates(text, expected)
 def test_readable_masks_then_caps():
     assert readable("x@mail.example " + "y" * 300).startswith("x***@mail.example ")
     assert len(readable("y" * 300)) == 200
+
+
+def test_an_email_at_the_cut_is_still_masked():
+    text = "x" * 190 + " maria.rahman@acme.example"
+    out = readable(text)
+    assert "maria" not in out
+    assert out.endswith(" m***@a...")
+
+
+@pytest.mark.parametrize("text", ["a" * 200_000, "1" * 200_000, "a." * 100_000, "1 " * 100_000])
+def test_long_input_is_masked_in_linear_time(text):
+    started = time.perf_counter()
+    mask_inline(text)
+    readable(text)
+    assert time.perf_counter() - started < 1.0
 
 
 def test_cap_limits_length():
