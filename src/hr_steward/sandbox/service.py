@@ -226,9 +226,7 @@ def create_app(
         return {"today": request.app.state.settings.today, "time_zone": "Asia/Dhaka"}
 
     @app.get("/v1/employees", dependencies=[Depends(gate("employees"))])
-    def list_employees(
-        conn: Db, with_team: Annotated[bool, Query()] = False
-    ) -> dict[str, Any]:
+    def list_employees(conn: Db, with_team: Annotated[bool, Query()] = False) -> dict[str, Any]:
         if with_team:
             # The monthly report shows each employee's team. Still no name and no contact.
             rows = conn.execute(

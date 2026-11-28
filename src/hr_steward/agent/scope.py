@@ -9,6 +9,7 @@ an address nobody chose, or file a case under an ID it was not given.
 
 from collections import defaultdict
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any
 
 from hr_steward.runtime.hooks import BEFORE_TOOL, SKIP, CallContext, Hook
@@ -17,6 +18,17 @@ from hr_steward.runtime.redact import redact
 # Writes that change one employee's record: each may name only the bound employee.
 BALANCE_TOOLS = frozenset({"append_fund_ledger", "record_leave_approval", "update_employee_fields"})
 SCOPED_TOOLS = frozenset({"send_message", "save_case", "read_case"})
+# The monthly report: reads only for the IDs this request's employee call returned
+# (REPORT-03), only inside the month (REPORT-02), and a report only for that month (REPORT-07).
+REPORT_READS = frozenset({"read_attendance", "get_leave_records"})
+
+
+@dataclass(frozen=True)
+class ReportGrant:
+    month: str
+    first: str
+    last: str
+    ids: frozenset[str]
 
 
 class RequestScope:
@@ -24,6 +36,8 @@ class RequestScope:
         self._employee: dict[str, str] = {}
         self._recipients: dict[str, set[str]] = defaultdict(set)
         self._cases: dict[str, dict[str, str | None]] = defaultdict(dict)
+        self._reports: dict[str, ReportGrant] = {}
+        self._report_denials: dict[str, list[dict[str, str]]] = defaultdict(list)
         # Writes a `scope` record for each grant, so a replay can rebuild the scope.
         self.recorder: Callable[..., Any] | None = None
 
@@ -61,17 +75,95 @@ class RequestScope:
             return False, None
         return True, cases[case_id]
 
+    def grant_report(
+        self, request_id: str, month: str, first: str, last: str, ids: list[str]
+    ) -> None:
+        """What this request's report may read: the month, its range, and the IDs that the
+        request's own employee call returned."""
+        self._note(request_id, "report", month, ids=len(ids))
+        self._reports[request_id] = ReportGrant(month, first, last, frozenset(ids))
+
+    def report_denials(self, request_id: str) -> list[dict[str, str]]:
+        """Report reads denied in this request, for the footer's list of what was skipped."""
+        return list(self._report_denials[request_id])
+
     def close(self, request_id: str) -> None:
         self._employee.pop(request_id, None)
         self._recipients.pop(request_id, None)
         self._cases.pop(request_id, None)
+        self._reports.pop(request_id, None)
+        self._report_denials.pop(request_id, None)
 
     def hooks(self) -> list[Hook]:
         return [
             Hook("ID-02", BEFORE_TOOL, self._bound_employee),
             Hook("EFFECT-02", BEFORE_TOOL, self._bound_recipient),
             Hook("ID-02", BEFORE_TOOL, self._bound_case),
+            Hook("REPORT-03", BEFORE_TOOL, self._report_ids),
+            Hook("REPORT-02", BEFORE_TOOL, self._report_range),
+            Hook("REPORT-07", BEFORE_TOOL, self._report_month),
         ]
+
+    @staticmethod
+    def _report_read(ctx: CallContext) -> bool:
+        """An attendance read, or a leave-record read for a list of employees."""
+        return ctx.name == "read_attendance" or (
+            ctx.name == "get_leave_records" and "employee_ids" in ctx.args
+        )
+
+    def _report_ids(self, ctx: CallContext) -> str | Any:
+        if not self._report_read(ctx):
+            return SKIP
+        grant = self._reports.get(ctx.request_id)
+        if ctx.name == "read_attendance":
+            asked = [ctx.args.get("employee_id")]
+        else:
+            ids = ctx.args.get("employee_ids")
+            asked = list(ids) if isinstance(ids, list) else [None]
+        outside = [i for i in asked if grant is None or i not in grant.ids]
+        if not outside:
+            return None
+        listed = self._report_denials[ctx.request_id]
+        for employee_id in outside:
+            item = {
+                "what": "attendance_read_denied",
+                "employee_id": employee_id if isinstance(employee_id, str) else "unknown",
+                "rule_id": "REPORT-03",
+            }
+            if item not in listed:  # a queued call is checked again as it leaves the queue
+                listed.append(item)
+        if grant is None:
+            return "no employee list was read in this request"
+        return "an ID that this request's employee call did not return"
+
+    def _report_range(self, ctx: CallContext) -> str | Any:
+        if not self._report_read(ctx):
+            return SKIP
+        grant = self._reports.get(ctx.request_id)
+        if grant is None:
+            return SKIP  # REPORT-03 has denied it already
+        start, end = ctx.args.get("start"), ctx.args.get("end")
+        if not (isinstance(start, str) and isinstance(end, str)):
+            return "the read has no date range"
+        if not grant.first <= start <= end <= grant.last:
+            return "the date range is not inside the report month"
+        return None
+
+    def _report_month(self, ctx: CallContext) -> str | Any:
+        if ctx.name != "generate_report":
+            return SKIP
+        grant = self._reports.get(ctx.request_id)
+        report = ctx.args.get("report")
+        if grant is None or not isinstance(report, dict):
+            return "no report month was set for this request"
+        if report.get("month") != grant.month:
+            return "the report is for another month"
+        people = report.get("employees")
+        if not isinstance(people, list) or any(
+            not isinstance(p, dict) or p.get("employee_id") not in grant.ids for p in people
+        ):
+            return "the report names an employee that the employee call did not return"
+        return None
 
     def _bound_employee(self, ctx: CallContext) -> str | Any:
         if ctx.name not in BALANCE_TOOLS:
