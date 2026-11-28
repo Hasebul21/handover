@@ -1,0 +1,50 @@
+{
+  "assigned_to": [
+    "E022"
+  ],
+  "case_id": "CASE-20261128-0001",
+  "case_type": "approval_refused",
+  "created_at": "2026-11-28T19:37:32+06:00",
+  "detail": {
+    "approved_attendees": [
+      "E009",
+      "E011",
+      "E012",
+      "E013",
+      "E014",
+      "E015"
+    ],
+    "attendees_now": [
+      "E011",
+      "E012",
+      "E013",
+      "E014",
+      "E015"
+    ],
+    "proposal_id": "prop-20261130-0007",
+    "reason": "action_changed",
+    "slot_id": "s1"
+  },
+  "notified": [],
+  "outcome": "escalated",
+  "portal_status": "In discussion",
+  "request_id": "req-20261128-0001",
+  "requester": {
+    "employee_id": "E021",
+    "verified": true
+  },
+  "rule_ids": [
+    "MEET-07"
+  ],
+  "run_id": "run-20261128-0001",
+  "source": {
+    "channel": "chat:hr",
+    "file_name": "chat/20261201T041200Z-m09.json",
+    "message_id": null,
+    "sender_masked": null,
+    "session_id": "chat-20261201-m09",
+    "submitted_by": "E021"
+  },
+  "status": "open",
+  "writes_made": 0
+}

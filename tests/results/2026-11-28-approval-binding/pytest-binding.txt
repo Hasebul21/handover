@@ -1,0 +1,26 @@
+============================= test session starts ==============================
+collecting ... collected 21 items
+
+tests/test_approval_binding.py::test_the_digest_is_the_sha256_of_tool_arguments_employee_and_request PASSED [  4%]
+tests/test_approval_binding.py::test_any_change_to_the_action_changes_the_digest[change0] PASSED [  9%]
+tests/test_approval_binding.py::test_any_change_to_the_action_changes_the_digest[change1] PASSED [ 14%]
+tests/test_approval_binding.py::test_any_change_to_the_action_changes_the_digest[change2] PASSED [ 19%]
+tests/test_approval_binding.py::test_any_change_to_the_action_changes_the_digest[change3] PASSED [ 23%]
+tests/test_approval_binding.py::test_any_change_to_the_action_changes_the_digest[change4] PASSED [ 28%]
+tests/test_approval_binding.py::test_a_booking_action_names_the_key_the_attendees_in_order_and_the_times PASSED [ 33%]
+tests/test_approval_binding.py::test_each_slot_digest_and_who_it_is_for_are_saved_with_the_approval PASSED [ 38%]
+tests/test_approval_binding.py::test_flagged_members_are_not_in_the_approved_action PASSED [ 42%]
+tests/test_approval_binding.py::test_a_claim_records_the_digest_it_approved PASSED [ 47%]
+tests/test_approval_binding.py::test_an_approval_for_a_changed_action_is_refused PASSED [ 52%]
+tests/test_approval_binding.py::test_an_approval_used_twice_is_refused_the_second_time PASSED [ 57%]
+tests/test_approval_binding.py::test_the_same_request_resumed_gets_its_own_claim_back PASSED [ 61%]
+tests/test_approval_binding.py::test_an_expired_approval_is_refused PASSED [ 66%]
+tests/test_approval_binding.py::test_a_self_approval_is_refused PASSED   [ 71%]
+tests/test_approval_binding.py::test_the_request_that_made_the_proposal_cannot_approve_it PASSED [ 76%]
+tests/test_approval_binding.py::test_an_older_state_file_gets_the_binding_columns PASSED [ 80%]
+tests/test_approval_binding.py::test_the_digests_are_in_the_trace_and_the_booking_matches_the_approved_one PASSED [ 85%]
+tests/test_approval_binding.py::test_a_team_that_changed_since_the_proposal_refuses_the_approval_with_a_case PASSED [ 90%]
+tests/test_approval_binding.py::test_a_slot_that_has_already_started_refuses_the_approval_with_a_case PASSED [ 95%]
+tests/test_approval_binding.py::test_a_self_approval_through_the_chat_is_refused_with_a_case PASSED [100%]
+
+============================== 21 passed in 3.02s ==============================

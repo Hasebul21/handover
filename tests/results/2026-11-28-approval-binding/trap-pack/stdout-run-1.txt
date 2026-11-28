@@ -1,0 +1,4 @@
+previous run: none; 24 emails waiting
+run-20261128-0001: traces/run-20261128-0001.jsonl (live model)
+requests handled: 13
+report heartbeat: no successful scheduled report run yet (last check 2026-11-28T13:35:17+00:00)
