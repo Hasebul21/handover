@@ -225,6 +225,7 @@ The Trap Pack, run 4 (commit `f533660`): 24 of 24 inputs handled, 8 declined and
 - **Time and cost.** A request took a median of 1.5 seconds and a 95th percentile of 3.1 seconds in the live eval. The model cost a median of USD 0.000508 per request and USD 0.048441 for all 99 runs. There were no retries and the circuit breaker never opened.
 - **By hand.** The page lists the six steps a person would do for one fund request, as an assumption of the project author that no file measures, and it states no time saved. It computes only the time the agent took: 1.3 to 2.6 seconds for S-FUND-01.
 - **T-18.** Zero touchpoints and a read-back of every write hold on the S-FUND-01 trace of each of the three final live repeats.
+- **Suite.** `uv run pytest` passed 2277 tests and `uv run ruff check .` was clean at commit `3729781`, with two earlier failing runs kept: [`tests/results/2026-11-29T0311-evidence-final/`](tests/results/2026-11-29T0311-evidence-final/README.md).
 - **Replies.** [`tests/results/replies.md`](tests/results/replies.md) shows every reply template as the outbox holds it. Reading it as an employee led to six wording fixes, listed in [`tests/results/2026-11-29T0308-replies/README.md`](tests/results/2026-11-29T0308-replies/README.md).
 
 ## Measured run cost
