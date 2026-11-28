@@ -23,7 +23,6 @@ def test_stub_subcommand_says_not_built(argv, name, capsys):
     [
         ["unknown"],
         ["stop"],
-        ["monitor"],
         ["trace"],
         ["trace", "show"],
         ["eval", "--bogus"],

@@ -153,6 +153,35 @@ def _control_line(state: MonitorState, record: dict[str, Any], seq: Any) -> str 
     return None
 
 
+def _finished(path: Path) -> bool:
+    """True when the trace's last complete line is the run summary."""
+    data = path.read_bytes()
+    end = data.rstrip(b"\n").rfind(b"\n") + 1
+    return b'"control":"run_summary"' in data[end:]
+
+
+def live_trace(
+    traces: Path,
+    *,
+    poll_s: float = 0.2,
+    timeout_s: float | None = None,
+    clock: Callable[[], float] = time.monotonic,
+) -> Path | None:
+    """The newest run in `traces` that has not finished, or the next one to start. A run
+    that starts after this call is followed even if it ends before the next poll."""
+    began = clock()
+    before = set(traces.glob("run-*.jsonl")) if traces.is_dir() else set()
+    while True:
+        if traces.is_dir():
+            runs = sorted(traces.glob("run-*.jsonl"))
+            fresh = [p for p in runs if p not in before or not _finished(p)]
+            if fresh:
+                return fresh[-1]
+        if timeout_s is not None and clock() - began > timeout_s:
+            return None
+        time.sleep(poll_s)
+
+
 def parse_ts(ts: str) -> datetime:
     return datetime.fromisoformat(ts.replace("Z", "+00:00"))
 

@@ -114,3 +114,27 @@ def test_the_monitor_command_prints_a_finished_run_and_exits(runtime, capsys):
 
 def test_the_monitor_command_refuses_a_bad_run_id(tmp_path, capsys):
     assert main(["monitor", "not-a-run", "--traces", str(tmp_path)]) == 2
+
+
+def test_without_a_run_id_the_monitor_follows_the_next_run_to_start(runtime, capsys):
+    folder = runtime.traces_dir
+    result: dict = {}
+    thread = threading.Thread(
+        target=lambda: result.update(
+            code=main(["monitor", "--traces", str(folder), "--timeout", "20"])
+        ),
+        daemon=True,
+    )
+    thread.start()
+    time.sleep(0.3)
+    run = make_run(runtime, {"get_leave_balance": (Effect.READ, FakeTool())})
+    asyncio.run(run.dispatch(tool_call("get_leave_balance", route="leave_request")))
+    run.finish()
+    thread.join(timeout=20)
+    assert result.get("code") == 0
+    text = capsys.readouterr().out
+    assert run.run_id in text and "run ended completed" in text
+
+
+def test_without_a_run_id_and_no_run_the_monitor_gives_up_at_the_timeout(tmp_path, capsys):
+    assert main(["monitor", "--traces", str(tmp_path), "--timeout", "0.3"]) == 1

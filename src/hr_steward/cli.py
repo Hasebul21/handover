@@ -61,7 +61,13 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--poll-interval", type=float, default=2.0, help="seconds between polls")
     sub.add_parser("report", help="build the monthly leave report")
     watch = sub.add_parser("monitor", help="follow a run's trace live in the terminal")
-    watch.add_argument("run_id", metavar="RUN_ID")
+    watch.add_argument(
+        "run_id",
+        metavar="RUN_ID",
+        nargs="?",
+        default=None,
+        help="the run to follow; without it, the running run or the next one to start",
+    )
     watch.add_argument("--traces", default=str(DEFAULT_TRACES), help="the traces folder")
     watch.add_argument(
         "--timeout", type=float, default=None, help="stop following after this many seconds"
@@ -326,15 +332,22 @@ def _trace_file(traces: Path, run_id: str) -> Path | None:
     return path
 
 
-def monitor_command(traces: Path, run_id: str, timeout_s: float | None) -> int:
-    """Follow a run's trace and print one line per record until the run summary. The
-    trace may not exist yet: the monitor waits for the run to start."""
-    if not RUN_ID.match(run_id):
+def monitor_command(traces: Path, run_id: str | None, timeout_s: float | None) -> int:
+    """Follow a run's trace and print one line per record until the run summary. Without a
+    run ID, follow the run in progress, or wait for the next one to start."""
+    from hr_steward.monitor import live_trace, monitor
+
+    if run_id is None:
+        path = live_trace(traces, timeout_s=timeout_s)
+        if path is None:
+            print("no run started before the timeout")
+            return 1
+    elif not RUN_ID.match(run_id):
         print(f"{run_id!r} is not a run ID, such as run-20261128-0001")
         return 2
-    from hr_steward.monitor import monitor
-
-    monitor(traces / f"{run_id}.jsonl", timeout_s=timeout_s)
+    else:
+        path = traces / f"{run_id}.jsonl"
+    monitor(path, timeout_s=timeout_s)
     return 0
 
 
