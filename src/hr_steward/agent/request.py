@@ -9,7 +9,7 @@ import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from hr_steward.agent.cases import CaseStore
 from hr_steward.agent.claims import Claims
@@ -20,6 +20,9 @@ from hr_steward.runtime.dispatcher import CallResult, Dispatcher, Proposal
 from hr_steward.runtime.redact import mask_inline
 from hr_steward.runtime.run import Run
 from hr_steward.runtime.untrusted import Untrusted
+
+if TYPE_CHECKING:
+    from hr_steward.agent.report_store import ReportStore
 
 ROUTE_FEATURE = {
     "fund_request": "fund",
@@ -109,6 +112,7 @@ class RequestContext:
         day: str,
         now: Callable[[], datetime],
         sleep: Callable[[float], Awaitable[None]],
+        reports: "ReportStore | None" = None,
     ) -> None:
         self.run = run
         self.rules = rules
@@ -120,6 +124,7 @@ class RequestContext:
         self.day = day
         self.now = now
         self.sleep = sleep
+        self.reports = reports  # the `reports` table, for the monthly report (decision 31)
         self._step = 0
         self.writes_made = 0
         self.last_case: dict[str, Any] | None = None

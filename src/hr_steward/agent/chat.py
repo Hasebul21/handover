@@ -21,6 +21,8 @@ HR_USER = re.compile(r"E\d{3}")
 FROM_LINE = re.compile(r"^\s*from\s*:\s*(.+)$", re.IGNORECASE)
 SUBJECT_LINE = re.compile(r"^\s*subject\s*:\s*(.*)$", re.IGNORECASE)
 MAX_FILE_BYTES = 65_536
+BUTTON = "generate_report"
+MONTH = re.compile(r"\d{4}-(0[1-9]|1[0-2])")
 
 
 @dataclass(frozen=True)
@@ -32,6 +34,8 @@ class ChatItem:
     timestamp: datetime | None = None
     text: str = ""
     reason: str | None = None
+    button: str | None = None  # the Generate Monthly Leave Report button: "generate_report"
+    month: str | None = None  # the month the button names, YYYY-MM, or None
 
     @property
     def key(self) -> str:
@@ -105,5 +109,21 @@ def read_chat(path: Path, chars_cap: int) -> ChatItem:
         return ChatItem(name, "unreadable", reason="schema_invalid")
     if moment.tzinfo is None:
         return ChatItem(name, "unreadable", reason="schema_invalid")
+    button, month = data.get("button"), data.get("month")
+    if button is not None and button != BUTTON:
+        return ChatItem(name, "unreadable", reason="schema_invalid")
+    if month is not None and (
+        button is None or not isinstance(month, str) or not MONTH.fullmatch(month)
+    ):
+        return ChatItem(name, "unreadable", reason="schema_invalid")
     status = "oversized" if len(text) > chars_cap else "ok"
-    return ChatItem(name, status, session, user, moment, "" if status == "oversized" else text)
+    return ChatItem(
+        name,
+        status,
+        session,
+        user,
+        moment,
+        "" if status == "oversized" else text,
+        button=button,
+        month=month,
+    )

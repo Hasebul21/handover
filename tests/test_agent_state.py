@@ -29,6 +29,9 @@ TABLES = {
     "busy_replies",
     # Decision 31: fields an information update held, with the generic reason only.
     "field_holds",
+    # Step 8: one row per monthly report run (decision 31), and the month the loop last saw.
+    "reports",
+    "loop_marks",
 }
 
 

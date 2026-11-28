@@ -196,6 +196,14 @@ def decide_route(
     )
 
 
+def code_route(dispatcher: Dispatcher, request_id: str, channel: str, route: str) -> RouteDecision:
+    """A request that code made, such as the scheduled monthly report or the chat's Generate
+    button: its route is known, so no model is asked (ROUTE-01). Recorded like any route."""
+    decision = RouteDecision(kind="routed", route=route, decided_by="code", rule_ids=("ROUTE-01",))
+    _record(dispatcher, request_id, channel, decision)
+    return decision
+
+
 def _record(
     dispatcher: Dispatcher,
     request_id: str,

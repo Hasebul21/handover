@@ -30,6 +30,8 @@ from hr_steward.agent.pipeline import (
     save_pause_case,
     save_repeat_injection_case,
 )
+from hr_steward.agent.report import COMMAND_CHANNEL, SCHEDULE_CHANNEL, SYSTEM_CHANNELS
+from hr_steward.agent.report_store import ReportStore
 from hr_steward.agent.request import ROUTE_FEATURE, Identity, Incoming, Outcome, RequestContext
 from hr_steward.agent.scope import RequestScope
 from hr_steward.agent.status import StatusEvents
@@ -37,6 +39,7 @@ from hr_steward.agent.stub_book import KeyedScriptedModel, load_book
 from hr_steward.mailbox.inbox import Inbox, InboxConfig, InboxItem
 from hr_steward.mailbox.outbox import Outbox
 from hr_steward.policy.startup import Startup, load_startup
+from hr_steward.report.month import previous_full_month
 from hr_steward.router.router import RouteDecision
 from hr_steward.runtime.hooks import HookSet
 from hr_steward.runtime.model import ModelClient
@@ -53,12 +56,24 @@ from hr_steward.sandbox.seed import SeedPolicy
 from hr_steward.sandbox.settings import SandboxSettings
 from hr_steward.state import AgentState
 from hr_steward.tools.files import FileTools
+from hr_steward.tools.reports import ReportTools
 
 DHAKA = clock.COMPANY_TZ
 DEFAULT_STUB_FOLDERS = (
     Path("tests") / "fixtures" / "scenarios",
     Path("tests") / "fixtures" / "stub",
 )
+
+
+@dataclass(frozen=True)
+class ReportItem:
+    """A monthly report that code starts: `auto` when the sandbox date enters a new month,
+    or `command` from `hr-steward report`. `month` None means the previous full month."""
+
+    trigger: str
+    month: str | None
+    key: str
+    note: dict[str, Any] = field(default_factory=dict)
 
 
 class LoopRefused(Exception):
@@ -93,6 +108,10 @@ class LoopConfig:
     # The eval harness only: calls proposed through the request's own dispatcher before
     # its handler runs, standing in for a model that tries a tool. Every hook applies.
     before_handler: Callable[[RequestContext], Awaitable[None]] | None = None
+    # Start the monthly report when the sandbox date enters a new month (decision 31).
+    auto_report: bool = True
+    # `hr-steward report`: run this one report request, then exit.
+    report_request: ReportItem | None = None
 
     def path(self, relative: Path | str) -> Path:
         relative = Path(relative)
@@ -193,7 +212,22 @@ async def run_loop(cfg: LoopConfig, *, stop: asyncio.Event | None = None) -> Loo
                 pass
     try:
         worker = _Worker(cfg, startup, model, state, sandbox, current)
+        if cfg.report_request is not None:
+            run_id, count = await worker.run_batch([cfg.report_request], stop)
+            report.run_ids.append(run_id)
+            report.requests += count
+            report.stopped = stop.is_set()
+            return report
         while True:
+            due = worker.due_report() if cfg.auto_report else None
+            if due is not None and not stop.is_set():
+                # Nobody pressed anything: the date entered a new month (decision 31).
+                run_id, count = await worker.run_batch([due], stop)
+                report.run_ids.append(run_id)
+                report.requests += count
+                worker.after_auto(due)
+            if stop.is_set():
+                break
             items = worker.scan()
             if items or cfg.once:
                 run_id, count = await worker.run_batch(items, stop)
@@ -230,6 +264,7 @@ class _Worker:
         self.inbox = Inbox(cfg.path("mailbox/inbox"), state, InboxConfig.from_rules(self.rules))
         self.chat_folder = cfg.path("mailbox/chat")
         self.cases = CaseStore(cfg.path("outputs/cases"))
+        self.reports = ReportStore(state)
         self.outbox = Outbox.from_rules(self.rules, cfg.root)
         self.runtime = Runtime(cfg.path("traces"))
         self.previous: dict[str, Any] | None = None
@@ -257,6 +292,9 @@ class _Worker:
             scope=scope,
             run_id=lambda: holder["run_id"],
         ).register(registry)
+        ReportTools(root=self.cfg.root, rules=self.rules, run_id=lambda: holder["run_id"]).register(
+            registry
+        )
         run = self.runtime.start_run(
             model=self.model,
             tools=registry,
@@ -351,7 +389,70 @@ class _Worker:
 
     # --- one item ---
 
+    # --- the monthly report that starts by itself ---
+
+    def _month_now(self) -> tuple[str, Any]:
+        today = clock.today(self.rules.data.clock)
+        return today.strftime("%Y-%m"), today
+
+    def due_report(self) -> ReportItem | None:
+        """The automatic report, when the sandbox date has entered a new month since the
+        loop last looked and the previous month has no report. The first look only notes
+        the month, so a new workspace does not start a report on its own."""
+        month_now, today = self._month_now()
+        seen = self.reports.month_seen()
+        if seen is None or seen > month_now:
+            self.reports.see_month(month_now)
+            return None
+        if seen == month_now:
+            return None
+        month = previous_full_month(today)
+        held = self.reports.active(month)
+        if held is not None and held["status"] == "ready":
+            self.reports.see_month(month_now)
+            return None
+        return ReportItem(
+            "auto",
+            month,
+            key=f"report-auto:{month}",
+            note={"month_seen": seen, "month_now": month_now, "sandbox_today": today.isoformat()},
+        )
+
+    def after_auto(self, item: ReportItem) -> None:
+        """The new month is noted once its report request has ended. A request that a stop
+        or a crash cut short keeps the old month, so the next run resumes it."""
+        status = self.claims.status(item.key)
+        if status is not None and status[0] == "done":
+            self.reports.see_month(self._month_now()[0])
+
+    async def _report_item(self, run: Run, scope: RequestScope, item: ReportItem) -> bool:
+        channel = SCHEDULE_CHANNEL if item.trigger == "auto" else COMMAND_CHANNEL
+        run.dispatcher.record_control(
+            "report_trigger", trigger=item.trigger, month=item.month, **item.note
+        )
+        now = clock.now()
+        payload = {"trigger": item.trigger, "month": item.month, "key": item.key}
+        incoming = Incoming(
+            key=item.key,
+            message_id=None,
+            channel=channel,
+            sender=None,
+            sender_unproven=False,
+            chat_user=None,
+            subject="",
+            body="",
+            date=now,
+            in_reply_to=None,
+            file_name=f"report/{item.trigger}",
+            payload=payload,
+        )
+        return (
+            await self._claimed(run, scope, incoming, {"report_trigger": item.trigger}) is not None
+        )
+
     async def process(self, run: Run, scope: RequestScope, item) -> bool:
+        if isinstance(item, ReportItem):
+            return await self._report_item(run, scope, item)
         if isinstance(item, ChatItem):
             return await self._chat(run, scope, item)
         return await self._mail(run, scope, item)
@@ -371,6 +472,7 @@ class _Worker:
             day=self._day(),
             now=clock.now,
             sleep=asyncio.sleep,
+            reports=self.reports,
         )
 
     async def _mail(self, run: Run, scope: RequestScope, item: InboxItem) -> bool:
@@ -436,6 +538,9 @@ class _Worker:
             "timestamp": item.timestamp.isoformat(),
             "text": item.text,
         }
+        if item.button is not None:
+            # The chat's Generate button: code knows the route and the month, if one is set.
+            payload.update(button=item.button, month=item.month)
         incoming = Incoming(
             key=item.key,
             message_id=None,
@@ -741,6 +846,8 @@ def _bind_principal(run: Run, request_id: str, incoming: Incoming) -> None:
     email, masked as on `request_start`."""
     if incoming.chat_user:
         run.dispatcher.bind_principal(request_id, incoming.chat_user)
+    elif incoming.channel in SYSTEM_CHANNELS:
+        run.dispatcher.bind_principal(request_id, incoming.channel)
     elif incoming.sender:
         run.dispatcher.bind_principal(request_id, mask_inline(incoming.sender))
 

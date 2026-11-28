@@ -351,6 +351,11 @@ class Dispatcher:
         with self._writer.lock:
             return self._danger_denials.get(request_id)
 
+    def injection_tags(self, request_id: str) -> int:
+        """How many injection tags the results of this request's calls carried (DANGER-05)."""
+        with self._writer.lock:
+            return self._injection_tags.get(request_id, 0)
+
     @property
     def repeat_injection(self) -> dict[str, Any] | None:
         """The `repeat_injection` record once the run's tags reached the limit, or None."""

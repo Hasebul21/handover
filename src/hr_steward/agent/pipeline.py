@@ -13,13 +13,16 @@ from hr_steward.agent.danger import escalate_danger, handle_danger, requester
 from hr_steward.agent.fund import handle_fund
 from hr_steward.agent.info import handle_info
 from hr_steward.agent.leave import handle_leave
+from hr_steward.agent.report import SYSTEM_CHANNELS, handle_report
 from hr_steward.agent.request import Identity, Outcome
 from hr_steward.agent.request import RequestContext as Ctx
-from hr_steward.router.router import RouteDecision, route_message
+from hr_steward.router.router import RouteDecision, code_route, route_message
 
 GENERIC = "other"  # the route whose tool list covers identity and replies
 DANGER = "dangerous_action"
 INFO = "info_update"
+REPORT = "leave_report"
+BUTTON = "generate_report"  # the chat's Generate Monthly Leave Report button
 
 
 async def route_first(ctx: Ctx) -> RouteDecision | None:
@@ -27,6 +30,10 @@ async def route_first(ctx: Ctx) -> RouteDecision | None:
     confidence (decision 31). None when the request cannot be routed: a chat user who is
     not an HR user, or a paste with no From line. Those are answered by `handle_request`."""
     incoming = ctx.incoming
+    if incoming.channel in SYSTEM_CHANNELS or incoming.payload.get("button") == BUTTON:
+        # The scheduled report, the report command and the chat's button: code made the
+        # request, so code knows its route. No model call (ROUTE-01).
+        return code_route(ctx.dispatcher, ctx.request_id, incoming.channel, REPORT)
     if incoming.chat_user is not None:
         hr_ids = {u.employee_id for u in ctx.rules.data.hr_users.users}
         if incoming.chat_user not in hr_ids or incoming.sender is None:
@@ -63,8 +70,9 @@ async def handle_request(ctx: Ctx, decision: RouteDecision | None) -> Outcome:
                 outcome = await handle_danger(ctx)
                 outcome.route = DANGER
                 return outcome
-            if decision.kind == "routed" and decision.route == INFO:
+            if decision.kind == "routed" and decision.route in (INFO, REPORT):
                 # Decision 26: an HR user may change another employee's record from chat.
+                # The monthly report is an HR request with no sender to check.
                 return await after_route(ctx, decision, excluded=None)
             # Any other paste needs the From line: ID-01 is checked against it (decision 19).
             hr = await ctx.lookup(incoming.chat_user, GENERIC)
@@ -127,6 +135,8 @@ async def after_route(ctx: Ctx, decision: RouteDecision, excluded: str | None) -
         outcome = await handle_leave(ctx)
     elif route == INFO:
         outcome = await handle_info(ctx)
+    elif route == REPORT:
+        outcome = await handle_report(ctx)
     else:
         outcome = await not_built(ctx, route)
     denied = ctx.dispatcher.danger_denial(ctx.request_id)

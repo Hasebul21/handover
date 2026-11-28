@@ -157,6 +157,37 @@ CREATE TABLE IF NOT EXISTS trace_heads (
     written_at TEXT NOT NULL
 );
 
+-- Decision 31: one row per monthly report run, for the Reports page. Totals, flag counts and
+-- the summary are JSON written by code, with employee IDs and counts only (PRIV-01).
+-- REPORT-06: at most one report per month that is running or ready.
+CREATE TABLE IF NOT EXISTS reports (
+    report_id INTEGER PRIMARY KEY,
+    month TEXT NOT NULL,
+    run_id TEXT NOT NULL,
+    request_id TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('running', 'ready', 'failed', 'cancelled')),
+    trigger TEXT NOT NULL CHECK (trigger IN ('auto', 'button', 'command')),
+    requested_by TEXT,
+    md_path TEXT,
+    csv_path TEXT,
+    totals TEXT,
+    flags TEXT,
+    summary TEXT,
+    partial INTEGER NOT NULL DEFAULT 0,
+    started_at TEXT NOT NULL,
+    finished_at TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS reports_one_per_month ON reports (month)
+    WHERE status IN ('running', 'ready');
+
+-- What the unattended loop last saw, such as the sandbox month, so it can tell when the
+-- date has entered a new month.
+CREATE TABLE IF NOT EXISTS loop_marks (
+    name TEXT PRIMARY KEY,
+    value TEXT NOT NULL,
+    ts TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS inbox_files (
     file_name TEXT PRIMARY KEY,
     message_id TEXT,

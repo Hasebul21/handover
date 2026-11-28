@@ -473,7 +473,7 @@ templates:
   TPL-15:
     when: "the monthly leave report is saved and read back, notice to HR"
     slots: [first_name, period_start, period_end, report_path, headcount, leave_days, absence_days, gap_days, review_items, request_ref]
-    text: "Hello {first_name}. The leave report for {period_start} to {period_end} is ready at {report_path}. It counts {headcount} employees, {leave_days} days of approved leave, {absence_days} days of unapproved absence and {gap_days} days with a data gap. {review_items} items need HR review. Reference: {request_ref}. Rule: REPORT-05."
+    text: "Hello {first_name}. The leave report for {period_start} to {period_end} is ready at {report_path}. Employees counted: {headcount}. Approved leave days: {leave_days}. Unapproved absence days: {absence_days}. Data gap days: {gap_days}. Days that need HR review: {review_items}. Reference: {request_ref}. Rule: REPORT-05."
   TPL-13:
     when: "unverified sender, notice to the official address on record"
     slots: [first_name, request_ref]
