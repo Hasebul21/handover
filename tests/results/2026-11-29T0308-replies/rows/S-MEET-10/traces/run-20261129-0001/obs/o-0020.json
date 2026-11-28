@@ -1,0 +1,18 @@
+{
+ "call_id": "c-0022",
+ "data": {
+  "end_at": "2026-12-09T15:30:00+06:00",
+  "event_id": "[redacted n=7 sha=c0c42551]",
+  "members": [
+   "E011",
+   "E012",
+   "E013",
+   "E014",
+   "E015"
+  ],
+  "start_at": "2026-12-09T14:30:00+06:00",
+  "status": "[redacted n=6 sha=6796883f]"
+ },
+ "obs_id": "o-0020",
+ "truncated": false
+}

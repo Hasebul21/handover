@@ -1,0 +1,10 @@
+{
+  "run_id": "2026-11-29T0308-replies",
+  "what": "handover eval --model stub --save, for the outbox files in replies.md",
+  "commit": "a3e8314581fdc41c88404268b8aa391ef4997b07",
+  "tracked_files_changed": 2,
+  "rules_hash": "2209dd310ea58674cdbd9df2a9c907b952b20697b6d51341c5e3bb8acb0820be",
+  "model_id": "anthropic/claude-haiku-5.5",
+  "date": "2026-11-29T03:08:12+0600",
+  "timezone": "Asia/Dhaka"
+}
