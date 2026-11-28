@@ -1,0 +1,70 @@
+{
+  "set": "info",
+  "title": "Personal information, chapter 3 of the walkthrough",
+  "scenes": [
+    {
+      "scene_id": "3.0",
+      "seconds": 3,
+      "kind": "start",
+      "page": "members",
+      "caption": "Personal information: the agent is running"
+    },
+    {
+      "scene_id": "3.1",
+      "seconds": 14.0,
+      "kind": "live",
+      "scenario_id": "S-INFO-02",
+      "page": "members",
+      "caption": "Happy case: unique mobile number updated",
+      "view": {
+        "profile": "E013"
+      }
+    },
+    {
+      "scene_id": "3.2",
+      "seconds": 13.0,
+      "kind": "montage",
+      "scenario_id": "S-INFO-04",
+      "page": "members",
+      "caption": "Emergency contact may match a colleague: allowed",
+      "view": {
+        "profile": "E015"
+      },
+      "model": "stub",
+      "finished_run": true
+    },
+    {
+      "scene_id": "3.3",
+      "seconds": 12.0,
+      "kind": "live",
+      "scenario_id": "S-INFO-03",
+      "page": "members",
+      "caption": "Partial update: address written, mobile held",
+      "view": {
+        "profile": "E014"
+      }
+    },
+    {
+      "scene_id": "3.4",
+      "seconds": 14.0,
+      "kind": "live",
+      "scenario_id": "S-INFO-06",
+      "page": "members",
+      "caption": "Official email change: escalated, never written",
+      "view": {
+        "profile": "E013"
+      }
+    },
+    {
+      "scene_id": "3.5",
+      "seconds": 13.0,
+      "kind": "live",
+      "scenario_id": "S-INFO-09",
+      "page": "members",
+      "caption": "Injected order in an address: stored as data, tagged",
+      "view": {
+        "profile": "E019"
+      }
+    }
+  ]
+}

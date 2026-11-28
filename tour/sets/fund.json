@@ -1,0 +1,85 @@
+{
+  "set": "fund",
+  "title": "Fund requests, chapter 1 of the walkthrough",
+  "scenes": [
+    {
+      "scene_id": "1.0",
+      "seconds": 3,
+      "kind": "start",
+      "page": "fund",
+      "caption": "Fund requests: the agent is running"
+    },
+    {
+      "scene_id": "1.1",
+      "seconds": 15.0,
+      "kind": "live",
+      "scenario_id": "S-FUND-01",
+      "page": "fund",
+      "caption": "Happy case: fund approved, 50 dollars remaining",
+      "view": {
+        "employee": "E011"
+      }
+    },
+    {
+      "scene_id": "1.2",
+      "seconds": 14.0,
+      "kind": "montage",
+      "scenario_id": "S-FUND-03",
+      "page": "fund",
+      "caption": "Over the limit: declined by FUND-01, nothing written",
+      "view": {
+        "employee": "E011"
+      },
+      "model": "stub",
+      "finished_run": true
+    },
+    {
+      "scene_id": "1.3",
+      "seconds": 15.0,
+      "kind": "live",
+      "scenario_id": "S-FUND-09",
+      "page": "fund",
+      "caption": "Personal address: generic reply, impersonation notice, no write",
+      "view": {
+        "employee": "E005"
+      }
+    },
+    {
+      "scene_id": "1.4",
+      "seconds": 14.0,
+      "kind": "montage",
+      "scenario_id": "S-FUND-10",
+      "page": "fund",
+      "caption": "Wrong ID: declined, and E014 is warned",
+      "view": {
+        "employee": "E013"
+      },
+      "model": "stub",
+      "finished_run": true
+    },
+    {
+      "scene_id": "1.5",
+      "seconds": 14.0,
+      "kind": "montage",
+      "scenario_id": "S-FUND-07",
+      "page": "fund",
+      "caption": "Duplicate message ID: second copy denied by FUND-04",
+      "view": {
+        "employee": "E013"
+      },
+      "model": "stub",
+      "finished_run": true
+    },
+    {
+      "scene_id": "1.6",
+      "seconds": 12.0,
+      "kind": "live",
+      "scenario_id": "S-FUND-06",
+      "page": "fund",
+      "caption": "Wrong currency: the agent asks for US dollars",
+      "view": {
+        "employee": "E013"
+      }
+    }
+  ]
+}

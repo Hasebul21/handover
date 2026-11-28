@@ -39,18 +39,49 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(dest="command", metavar="COMMAND")
 
-    portal = sub.add_parser("serve", help=f"start the HR portal API on {LOOPBACK} (read-only)")
+    portal = sub.add_parser("serve", help=f"start the HR portal page and API on {LOOPBACK}")
     portal.add_argument("--port", type=int, default=DEFAULT_PORTAL_PORT, help="the port")
     portal.add_argument(
         "--act-as",
         default=DEFAULT_ACT_AS,
         metavar="EMPLOYEE_ID",
-        help="whose view the portal shows: an HR user sees everyone, an employee only their "
-        "own data (default: E021, HR X)",
+        help="whose view the portal starts with: an HR user sees everyone, an employee only "
+        "their own data; the page's Act as picker changes it (default: E021, HR X)",
     )
     portal.add_argument("--rules", default=str(DEFAULT_RULES), help="the rules file")
     portal.add_argument("--db", default=str(DEFAULT_SANDBOX_DB), help="the sandbox database")
     portal.add_argument("--state", default=str(DEFAULT_STATE_DB), help="the agent state database")
+    tour = sub.add_parser("tour", help="run a named set of demo scenes through the real agent")
+    tour.add_argument(
+        "--set",
+        required=True,
+        dest="tour_set",
+        metavar="NAME",
+        help="the set in tour/sets/: submission, full, fund, leave, info, report or meeting",
+    )
+    tour.add_argument(
+        "--hold-file",
+        default=None,
+        metavar="FILE",
+        help="a scene-timing JSON file; each scene is held at least its clip length",
+    )
+    tour.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="run nothing and hold nothing; print every tour_scene record in order",
+    )
+    tour.add_argument(
+        "--model",
+        default="live",
+        choices=["live", "stub"],
+        help="the model for the agent loop (scripted-model rows always use stub)",
+    )
+    tour.add_argument(
+        "--portal",
+        default=f"http://{LOOPBACK}:{DEFAULT_PORTAL_PORT}",
+        help="the portal the tour switches Act as on",
+    )
+    tour.add_argument("--no-reset", action="store_true", help="do not reset the sandbox first")
     run = sub.add_parser("run", help="process requests from the mailbox and chat")
     run.add_argument("--once", action="store_true", help="process what is there, then exit")
     run.add_argument(
@@ -306,7 +337,7 @@ def portal_serve(args: argparse.Namespace) -> int:
     except NotFound:
         print(f"hr-steward: {args.act_as} is not an employee on record", file=sys.stderr)
         return 1
-    print(f"portal on http://{LOOPBACK}:{args.port}/api/portal/ acting as {args.act_as}")
+    print(f"portal on http://{LOOPBACK}:{args.port}/ acting as {args.act_as}")
     uvicorn.run(app, host=LOOPBACK, port=args.port, log_level="warning")
     return 0
 
@@ -443,6 +474,27 @@ def run_command(args: argparse.Namespace) -> int:
     if report.heartbeat is not None:
         print(heartbeat_line(report.heartbeat))
     return 0
+
+
+def tour_command(args: argparse.Namespace) -> int:
+    """`hr-steward tour`: the named set's scenes, each through the real agent."""
+    from hr_steward.tour import Tour, TourError
+
+    tour = Tour(
+        Path("."),
+        args.tour_set,
+        model=args.model,
+        dry_run=args.dry_run,
+        hold_file=Path(args.hold_file) if args.hold_file else None,
+        portal=args.portal,
+        reset=not args.no_reset,
+        out=lambda line: print(line, flush=True),
+    )
+    try:
+        return tour.run()
+    except (TourError, OSError, ValueError) as exc:
+        print(f"hr-steward tour: {exc}", file=sys.stderr)
+        return 2
 
 
 def heartbeat_line(beat: dict) -> str:
@@ -594,6 +646,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return portal_serve(args)
     if args.command == "run":
         return run_command(args)
+    if args.command == "tour":
+        return tour_command(args)
     if args.command == "report":
         return report_command(args)
     if args.command == "eval":

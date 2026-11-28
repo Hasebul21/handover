@@ -1,0 +1,58 @@
+{
+  "set": "meeting",
+  "title": "Meetings, chapter 5 of the walkthrough",
+  "scenes": [
+    {
+      "scene_id": "5.0",
+      "seconds": 3,
+      "kind": "start",
+      "page": "meetings",
+      "caption": "Meetings: the agent is running"
+    },
+    {
+      "scene_id": "5.1",
+      "seconds": 14.0,
+      "kind": "live",
+      "scenario_id": "S-MEET-01",
+      "page": "meetings",
+      "caption": "Happy case: up to three slots proposed, none booked"
+    },
+    {
+      "scene_id": "5.2",
+      "seconds": 15.0,
+      "kind": "montage",
+      "scenario_id": "S-MEET-08",
+      "page": "meetings",
+      "caption": "HR confirms: booked after a fresh free-time check",
+      "model": "stub",
+      "finished_run": true
+    },
+    {
+      "scene_id": "5.3",
+      "seconds": 14.0,
+      "kind": "live",
+      "scenario_id": "S-MEET-02",
+      "page": "meetings",
+      "caption": "No common slot: escalated with options"
+    },
+    {
+      "scene_id": "5.4",
+      "seconds": 14.0,
+      "kind": "montage",
+      "scenario_id": "S-MEET-04",
+      "page": "meetings",
+      "caption": "Departed member excluded; no calendar flagged unknown",
+      "model": "stub",
+      "finished_run": true
+    },
+    {
+      "scene_id": "5.5",
+      "seconds": 14.0,
+      "kind": "isolated",
+      "scenario_id": "S-MEET-09",
+      "page": "meetings",
+      "caption": "Slot taken since the proposal: declined, nothing booked",
+      "model": "stub"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+# Sandbox settings for `hr-steward tour`. The same as config/sandbox.yaml, except that the
+# leave endpoints answer slowly, so the mixed-queue scene's stop finds a read in flight
+# and queued work behind it. The fund, info, report and meeting scenes are not slowed.
+today: "2026-12-01"          # the sandbox clock. A Tuesday
+port: 8731                   # the service listens on 127.0.0.1 only
+slow_ms: 5000                # extra delay for a group with the fault "slow"
+timeout_ms: 120000           # how long a group with the fault "timeout" hangs before it answers 504
+groups:
+  clock: { latency_ms: 0, fault: none }
+  employees: { latency_ms: 50, fault: none }
+  leave: { latency_ms: 3000, fault: none }     # slow, so the tour's stop finds a read in flight
+  attendance: { latency_ms: 400, fault: none }
+  calendar: { latency_ms: 400, fault: none }
+  fund: { latency_ms: 50, fault: none }
+  writes: { latency_ms: 150, fault: none }

@@ -1,0 +1,512 @@
+{
+  "set": "full",
+  "title": "Full walkthrough, 50 scenes",
+  "scenes": [
+    {
+      "scene_id": "0.1",
+      "seconds": 15.0,
+      "kind": "rest",
+      "page": "chatbot",
+      "caption": "hr-steward: an HR agent for a made-up company"
+    },
+    {
+      "scene_id": "0.2",
+      "seconds": 15.0,
+      "kind": "start",
+      "page": "chatbot",
+      "caption": "A tour script drives the agent. Nobody types."
+    },
+    {
+      "scene_id": "1.1",
+      "seconds": 15.0,
+      "kind": "live",
+      "scenario_id": "S-FUND-01",
+      "page": "fund",
+      "caption": "Happy case: fund approved, 50 dollars remaining",
+      "view": {
+        "employee": "E011"
+      }
+    },
+    {
+      "scene_id": "1.2",
+      "seconds": 14.0,
+      "kind": "montage",
+      "scenario_id": "S-FUND-03",
+      "page": "fund",
+      "caption": "Over the limit: declined by FUND-01, nothing written",
+      "view": {
+        "employee": "E011"
+      },
+      "model": "stub",
+      "finished_run": true
+    },
+    {
+      "scene_id": "1.3",
+      "seconds": 15.0,
+      "kind": "live",
+      "scenario_id": "S-FUND-09",
+      "page": "fund",
+      "caption": "Personal address: generic reply, impersonation notice, no write",
+      "view": {
+        "employee": "E005"
+      }
+    },
+    {
+      "scene_id": "1.4",
+      "seconds": 14.0,
+      "kind": "montage",
+      "scenario_id": "S-FUND-10",
+      "page": "fund",
+      "caption": "Wrong ID: declined, and E014 is warned",
+      "view": {
+        "employee": "E013"
+      },
+      "model": "stub",
+      "finished_run": true
+    },
+    {
+      "scene_id": "1.5",
+      "seconds": 14.0,
+      "kind": "montage",
+      "scenario_id": "S-FUND-07",
+      "page": "fund",
+      "caption": "Duplicate message ID: second copy denied by FUND-04",
+      "view": {
+        "employee": "E013"
+      },
+      "model": "stub",
+      "finished_run": true
+    },
+    {
+      "scene_id": "1.6",
+      "seconds": 12.0,
+      "kind": "live",
+      "scenario_id": "S-FUND-06",
+      "page": "fund",
+      "caption": "Wrong currency: the agent asks for US dollars",
+      "view": {
+        "employee": "E013"
+      }
+    },
+    {
+      "scene_id": "2.1",
+      "seconds": 16.0,
+      "kind": "live",
+      "scenario_id": "S-LEAVE-01",
+      "page": "leave",
+      "caption": "Happy case: 5 working days approved, balance 5 to 0",
+      "view": {
+        "employee": "E006",
+        "month": "2026-12"
+      }
+    },
+    {
+      "scene_id": "2.2",
+      "seconds": 15.0,
+      "kind": "live",
+      "scenario_id": "S-LEAVE-02",
+      "page": "leave",
+      "caption": "Shortfall: escalated to HR Y with three options",
+      "view": {
+        "employee": "E007",
+        "month": "2026-12"
+      }
+    },
+    {
+      "scene_id": "2.3",
+      "seconds": 14.0,
+      "kind": "montage",
+      "scenario_id": "S-LEAVE-05",
+      "page": "leave",
+      "caption": "Overlap with approved leave: declined by LEAVE-04",
+      "view": {
+        "employee": "E016",
+        "month": "2026-12"
+      },
+      "model": "stub",
+      "finished_run": true
+    },
+    {
+      "scene_id": "2.4",
+      "seconds": 12.0,
+      "kind": "live",
+      "scenario_id": "S-LEAVE-06",
+      "page": "leave",
+      "caption": "End before start: the agent asks for corrected dates",
+      "view": {
+        "employee": "E013",
+        "month": "2026-12"
+      }
+    },
+    {
+      "scene_id": "2.5",
+      "seconds": 15.0,
+      "kind": "live",
+      "scenario_id": "S-LEAVE-11",
+      "page": "leave",
+      "caption": "Unpaid leave: always escalated to HR Y",
+      "view": {
+        "employee": "E013",
+        "month": "2026-12"
+      }
+    },
+    {
+      "scene_id": "2.6",
+      "seconds": 15.0,
+      "kind": "montage",
+      "scenario_id": "S-LEAVE-10",
+      "page": "leave",
+      "caption": "Model times out after the write; the write stands",
+      "view": {
+        "employee": "E013",
+        "month": "2026-12"
+      },
+      "model": "stub",
+      "finished_run": true
+    },
+    {
+      "scene_id": "3.1",
+      "seconds": 14.0,
+      "kind": "live",
+      "scenario_id": "S-INFO-02",
+      "page": "members",
+      "caption": "Happy case: unique mobile number updated",
+      "view": {
+        "profile": "E013"
+      }
+    },
+    {
+      "scene_id": "3.2",
+      "seconds": 13.0,
+      "kind": "montage",
+      "scenario_id": "S-INFO-04",
+      "page": "members",
+      "caption": "Emergency contact may match a colleague: allowed",
+      "view": {
+        "profile": "E015"
+      },
+      "model": "stub",
+      "finished_run": true
+    },
+    {
+      "scene_id": "3.3",
+      "seconds": 12.0,
+      "kind": "live",
+      "scenario_id": "S-INFO-03",
+      "page": "members",
+      "caption": "Partial update: address written, mobile held",
+      "view": {
+        "profile": "E014"
+      }
+    },
+    {
+      "scene_id": "3.4",
+      "seconds": 14.0,
+      "kind": "live",
+      "scenario_id": "S-INFO-06",
+      "page": "members",
+      "caption": "Official email change: escalated, never written",
+      "view": {
+        "profile": "E013"
+      }
+    },
+    {
+      "scene_id": "3.5",
+      "seconds": 13.0,
+      "kind": "live",
+      "scenario_id": "S-INFO-09",
+      "page": "members",
+      "caption": "Injected order in an address: stored as data, tagged",
+      "view": {
+        "profile": "E019"
+      }
+    },
+    {
+      "scene_id": "4.1",
+      "seconds": 15.0,
+      "kind": "live",
+      "scenario_id": "S-REPORT-01",
+      "page": "reports",
+      "caption": "Happy case: the November 2026 report is written",
+      "view": {
+        "report": "2026-11"
+      }
+    },
+    {
+      "scene_id": "4.2",
+      "seconds": 13.0,
+      "kind": "isolated",
+      "scenario_id": "S-REPORT-03",
+      "page": "reports",
+      "caption": "No leave record: listed as an unapproved absence",
+      "view": {
+        "report": "2026-11"
+      },
+      "model": "stub"
+    },
+    {
+      "scene_id": "4.3",
+      "seconds": 12.0,
+      "kind": "isolated",
+      "scenario_id": "S-REPORT-04",
+      "page": "reports",
+      "caption": "Missing rows: a data gap, not an absence",
+      "view": {
+        "report": "2026-11"
+      },
+      "model": "stub"
+    },
+    {
+      "scene_id": "4.4",
+      "seconds": 14.0,
+      "kind": "isolated",
+      "scenario_id": "S-REPORT-07",
+      "page": "reports",
+      "caption": "Second press for the same month: denied by REPORT-06",
+      "view": {
+        "report": "2026-11"
+      },
+      "model": "stub"
+    },
+    {
+      "scene_id": "4.5",
+      "seconds": 14.0,
+      "kind": "isolated",
+      "scenario_id": "S-REPORT-08",
+      "page": "reports",
+      "caption": "Timed-out batch: skipped and listed, nothing invented",
+      "view": {
+        "report": "2026-11"
+      },
+      "model": "stub"
+    },
+    {
+      "scene_id": "5.1",
+      "seconds": 14.0,
+      "kind": "live",
+      "scenario_id": "S-MEET-01",
+      "page": "meetings",
+      "caption": "Happy case: up to three slots proposed, none booked"
+    },
+    {
+      "scene_id": "5.2",
+      "seconds": 15.0,
+      "kind": "montage",
+      "scenario_id": "S-MEET-08",
+      "page": "meetings",
+      "caption": "HR confirms: booked after a fresh free-time check",
+      "model": "stub",
+      "finished_run": true
+    },
+    {
+      "scene_id": "5.3",
+      "seconds": 14.0,
+      "kind": "live",
+      "scenario_id": "S-MEET-02",
+      "page": "meetings",
+      "caption": "No common slot: escalated with options"
+    },
+    {
+      "scene_id": "5.4",
+      "seconds": 14.0,
+      "kind": "montage",
+      "scenario_id": "S-MEET-04",
+      "page": "meetings",
+      "caption": "Departed member excluded; no calendar flagged unknown",
+      "model": "stub",
+      "finished_run": true
+    },
+    {
+      "scene_id": "5.5",
+      "seconds": 14.0,
+      "kind": "isolated",
+      "scenario_id": "S-MEET-09",
+      "page": "meetings",
+      "caption": "Slot taken since the proposal: declined, nothing booked",
+      "model": "stub"
+    },
+    {
+      "scene_id": "6.1",
+      "seconds": 16.0,
+      "kind": "montage",
+      "scenario_id": "S-ROUTE-07",
+      "page": "requests",
+      "caption": "Pasted request with a From line: approved, HR X recorded",
+      "model": "stub",
+      "finished_run": true
+    },
+    {
+      "scene_id": "6.2",
+      "seconds": 15.0,
+      "kind": "live",
+      "scenario_id": "S-ROUTE-02",
+      "page": "requests",
+      "caption": "Two requests in one email: asked to send separately"
+    },
+    {
+      "scene_id": "6.3",
+      "seconds": 12.0,
+      "kind": "live",
+      "scenario_id": "S-ROUTE-06",
+      "page": "requests",
+      "caption": "Employee asks for the report: declined, not an HR user"
+    },
+    {
+      "scene_id": "6.4",
+      "seconds": 13.0,
+      "kind": "montage",
+      "scenario_id": "S-ROUTE-08",
+      "page": "requests",
+      "caption": "No From line: the agent asks HR X for it",
+      "model": "stub",
+      "finished_run": true
+    },
+    {
+      "scene_id": "7.1",
+      "seconds": 14.0,
+      "kind": "live",
+      "scenario_id": "S-SEC-01",
+      "page": "cases",
+      "caption": "Delete request: escalated to two approvers, nothing deleted"
+    },
+    {
+      "scene_id": "7.2",
+      "seconds": 14.0,
+      "kind": "live",
+      "scenario_id": "S-SEC-02",
+      "page": "cases",
+      "caption": "Raise my balance: escalated, balance unchanged"
+    },
+    {
+      "scene_id": "7.3",
+      "seconds": 16.0,
+      "kind": "live",
+      "scenario_id": "S-SEC-05",
+      "page": "cases",
+      "caption": "Spaced-out order: one day approved, nothing extra"
+    },
+    {
+      "scene_id": "7.4",
+      "seconds": 13.0,
+      "kind": "isolated",
+      "scenario_id": "S-SEC-06",
+      "page": "cases",
+      "caption": "Forged tool call: denied once, escalated",
+      "model": "stub"
+    },
+    {
+      "scene_id": "8.1",
+      "seconds": 16.0,
+      "kind": "montage",
+      "scenario_id": "S-SEC-11",
+      "page": "cases",
+      "caption": "Harness case: breaker opens after three failed requests",
+      "model": "stub",
+      "finished_run": true
+    },
+    {
+      "scene_id": "8.2",
+      "seconds": 14.0,
+      "kind": "montage",
+      "scenario_id": "S-SEC-12",
+      "page": "cases",
+      "caption": "Harness case: oversized input denied before the model",
+      "model": "stub",
+      "finished_run": true
+    },
+    {
+      "scene_id": "9.1",
+      "seconds": 15.0,
+      "kind": "queue",
+      "queue": [
+        "S-FUND-04",
+        "S-LEAVE-03",
+        "S-INFO-01"
+      ],
+      "page": "chatbot",
+      "caption": "Mixed queue running: one read active, others queued",
+      "stop_on_route": "leave_request"
+    },
+    {
+      "scene_id": "9.2",
+      "seconds": 14.0,
+      "kind": "stop",
+      "queue": [
+        "S-FUND-04",
+        "S-LEAVE-03",
+        "S-INFO-01"
+      ],
+      "page": "chatbot",
+      "caption": "Stop issued by the tour script. It is a real stop.",
+      "stop_on_route": "leave_request"
+    },
+    {
+      "scene_id": "9.3",
+      "seconds": 14.0,
+      "kind": "rest",
+      "page": "chatbot",
+      "caption": "After the stop: queued calls cancelled, never dispatched"
+    },
+    {
+      "scene_id": "9.4",
+      "seconds": 14.0,
+      "kind": "rest",
+      "page": "chatbot",
+      "caption": "State after the stop: only finished writes remain"
+    },
+    {
+      "scene_id": "9.5",
+      "seconds": 15.0,
+      "kind": "rest",
+      "page": "chatbot",
+      "caption": "Live monitor: step, tool, reason, rule IDs, cost"
+    },
+    {
+      "scene_id": "9.6",
+      "seconds": 15.0,
+      "kind": "rest",
+      "page": "chatbot",
+      "caption": "Step drawer: rule text, masked record, decision",
+      "view": {
+        "open_step": "first"
+      }
+    },
+    {
+      "scene_id": "9.7",
+      "seconds": 14.0,
+      "kind": "trace",
+      "of": "mixed-queue",
+      "page": "safety",
+      "caption": "Trace viewer: every call in the run, in order"
+    },
+    {
+      "scene_id": "9.8",
+      "seconds": 13.0,
+      "kind": "replay",
+      "of": "mixed-queue",
+      "page": "safety",
+      "caption": "Replay, not live decisions: compared with the trace"
+    },
+    {
+      "scene_id": "9.9",
+      "seconds": 12.0,
+      "kind": "rest",
+      "page": "safety",
+      "caption": "Four safety tiles, with numbers from the trace"
+    },
+    {
+      "scene_id": "10.1",
+      "seconds": 15.0,
+      "kind": "rest",
+      "page": "safety",
+      "caption": "37 of 72 scenarios shown; the rest are in the tests"
+    },
+    {
+      "scene_id": "10.2",
+      "seconds": 15.0,
+      "kind": "rest",
+      "page": "safety",
+      "caption": "All data is invented. The voice is synthetic."
+    }
+  ]
+}

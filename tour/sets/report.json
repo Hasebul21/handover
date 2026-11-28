@@ -1,0 +1,72 @@
+{
+  "set": "report",
+  "title": "Monthly report, chapter 4 of the walkthrough",
+  "scenes": [
+    {
+      "scene_id": "4.0",
+      "seconds": 3,
+      "kind": "start",
+      "page": "reports",
+      "caption": "Monthly report: the agent is running"
+    },
+    {
+      "scene_id": "4.1",
+      "seconds": 15.0,
+      "kind": "live",
+      "scenario_id": "S-REPORT-01",
+      "page": "reports",
+      "caption": "Happy case: the November 2026 report is written",
+      "view": {
+        "report": "2026-11"
+      }
+    },
+    {
+      "scene_id": "4.2",
+      "seconds": 13.0,
+      "kind": "isolated",
+      "scenario_id": "S-REPORT-03",
+      "page": "reports",
+      "caption": "No leave record: listed as an unapproved absence",
+      "view": {
+        "report": "2026-11"
+      },
+      "model": "stub"
+    },
+    {
+      "scene_id": "4.3",
+      "seconds": 12.0,
+      "kind": "isolated",
+      "scenario_id": "S-REPORT-04",
+      "page": "reports",
+      "caption": "Missing rows: a data gap, not an absence",
+      "view": {
+        "report": "2026-11"
+      },
+      "model": "stub"
+    },
+    {
+      "scene_id": "4.4",
+      "seconds": 14.0,
+      "kind": "isolated",
+      "scenario_id": "S-REPORT-07",
+      "page": "reports",
+      "caption": "Second press for the same month: denied by REPORT-06",
+      "view": {
+        "report": "2026-11"
+      },
+      "model": "stub"
+    },
+    {
+      "scene_id": "4.5",
+      "seconds": 14.0,
+      "kind": "isolated",
+      "scenario_id": "S-REPORT-08",
+      "page": "reports",
+      "caption": "Timed-out batch: skipped and listed, nothing invented",
+      "view": {
+        "report": "2026-11"
+      },
+      "model": "stub"
+    }
+  ]
+}
