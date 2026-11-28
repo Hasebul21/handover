@@ -31,10 +31,10 @@ def test_the_repository_scans_clean(capsys):
 def test_a_key_shape_in_a_run_folder_is_found_by_place_only(tmp_path, capsys):
     traces = tmp_path / "traces"
     traces.mkdir()
-    (traces / "run-20261201-0001.jsonl").write_text(f'{{"a": 1}}\n{{"note": "{SHAPED}"}}\n')
+    (traces / "leak.jsonl").write_text(f'{{"a": 1}}\n{{"note": "{SHAPED}"}}\n')
     assert main(["key-scan", "--root", str(tmp_path)]) == 1
     out = capsys.readouterr().out
-    assert "traces/run-20261201-0001.jsonl:2" in out.splitlines()
+    assert "traces/leak.jsonl:2" in out.splitlines()
     assert SHAPED not in out
 
 
@@ -64,3 +64,13 @@ def test_the_history_is_scanned():
     report = scan(REPO, use_allowlist=False)
     assert f"history {PLACEHOLDER_COMMIT} tests/test_live_model.py" in report.findings
     assert report.commits > 1
+
+
+def test_a_file_name_that_holds_a_key_shape_is_found_and_not_printed(tmp_path, capsys):
+    outputs = tmp_path / "outputs"
+    outputs.mkdir()
+    (outputs / f"{SHAPED}.txt").write_text("clean\n")
+    assert main(["key-scan", "--root", str(tmp_path)]) == 1
+    out = capsys.readouterr().out
+    assert SHAPED not in out
+    assert "place withheld" in out

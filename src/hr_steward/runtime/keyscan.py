@@ -13,6 +13,7 @@ in the runtime package because it starts `git`, and only the runtime may start a
 Video frames are checked by hand before submission; this scan does not read images.
 """
 
+import hashlib
 import os
 import subprocess
 from collections.abc import Iterator
@@ -69,8 +70,24 @@ def _git(root: Path, *args: str) -> str:
     return done.stdout if done.returncode == 0 else ""
 
 
+def _holds_secret(text: str, key: str | None) -> bool:
+    return (key is not None and key in text) or SECRET.search(text) is not None
+
+
+def safe_place(place: str, key: str | None) -> str:
+    """A place that is safe to print. A name that holds a secret is replaced by a short hash,
+    and control characters are escaped."""
+    if _holds_secret(place, key):
+        digest = hashlib.sha256(place.encode("utf-8", errors="replace")).hexdigest()[:12]
+        return f"[place withheld, its name holds a secret, sha={digest}]"
+    return "".join(ch if ch.isprintable() else f"\\x{ord(ch):02x}" for ch in place)
+
+
 def _line_findings(text: str, where: str, key: str | None) -> Iterator[tuple[str, bool]]:
-    """(place, is the configured key) for each line that holds a secret."""
+    """(place, is the configured key) for each line that holds a secret. A file name that
+    holds one is a finding too."""
+    if _holds_secret(where, key):
+        yield where, key is not None and key in where
     for number, line in enumerate(text.splitlines(), start=1):
         if key is not None and key in line:
             yield f"{where}:{number}", True
@@ -104,15 +121,18 @@ def scan(root: Path, *, history: bool = True, use_allowlist: bool = True) -> Key
                 commit, commits = line.split()[1], commits + 1
             elif line.startswith("+++ b/"):
                 current_file = line[6:]
+                if _holds_secret(current_file, key):
+                    found.append((f"history {commit} {current_file}", key in current_file))
             elif line.startswith("+") and not line.startswith("+++"):
                 if key is not None and key in line:
                     found.append((f"history {commit} {current_file}", True))
                 elif SECRET.search(line):
                     found.append((f"history {commit} {current_file}", False))
     allow = allowed_places(root) if use_allowlist else set()
-    # The configured key is never allowed, wherever it is found.
-    findings = sorted({p for p, is_key in found if is_key or p not in allow})
-    allowed = sorted({p for p, is_key in found if not is_key and p in allow})
+    # The configured key is never allowed, wherever it is found. Every place is made safe
+    # to print before it leaves this function.
+    findings = sorted({safe_place(p, key) for p, is_key in found if is_key or p not in allow})
+    allowed = sorted({safe_place(p, key) for p, is_key in found if not is_key and p in allow})
     return KeyScanReport(findings, allowed, files, commits)
 
 
