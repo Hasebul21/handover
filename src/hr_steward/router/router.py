@@ -49,7 +49,7 @@ Kind = Literal["routed", "unclear", "needs_input", "unsupported", "failed", "can
 class RouteDecision:
     kind: Kind
     route: str | None = None
-    decided_by: Literal["channel", "model"] | None = None
+    decided_by: Literal["channel", "model", "code"] | None = None
     confidence: float | None = None
     intent_count: int | None = None
     injection_suspected: bool = False

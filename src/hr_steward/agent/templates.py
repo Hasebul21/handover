@@ -20,6 +20,8 @@ PLACEHOLDER = re.compile(r"\{(\w+)\}")
 OPTIONAL = re.compile(r"\s*\[([^\[\]]*)\]")
 REFERENCE = re.compile(r"(?:req|CASE)-\d{8}-\d{4}")
 EMPLOYEE_ID = re.compile(r"E\d{3}")
+# A saved monthly report, always under outputs/reports/ (REPORT-07).
+REPORT_PATH = re.compile(r"outputs/reports/leave-report-\d{4}-\d{2}-run-\d{8}-\d{4}\.(?:md|csv)")
 # A slot value may never carry these into the text: braces, brackets or a line break.
 UNSAFE = re.compile(r"[{}\[\]\r\n\x00-\x1f\x7f]")
 PHRASE_SLOTS = {"need": "need_phrase", "result_phrase": "result_phrase"}
@@ -41,6 +43,7 @@ SUBJECTS = {
     "TPL-12": "Your request to HR",
     "TPL-13": "A request that used your name",
     "TPL-14": "The HR service is busy",
+    "TPL-15": "Monthly leave report ready",
 }
 
 
@@ -155,6 +158,10 @@ def _format(name: str, value: Any, slot_type: Any, rules: Rules) -> str:
     if kind == "reference":
         if not isinstance(value, str) or not REFERENCE.fullmatch(value):
             raise RenderError(f"slot {name} must be a request or case reference")
+        return value
+    if kind == "report_path":
+        if not isinstance(value, str) or not REPORT_PATH.fullmatch(value):
+            raise RenderError(f"slot {name} must be a saved report under outputs/reports/")
         return value
     if kind == "employee_id":
         if not isinstance(value, str) or not EMPLOYEE_ID.fullmatch(value):

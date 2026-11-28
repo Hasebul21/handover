@@ -589,6 +589,7 @@ SlotKind = Literal[
     "blocker_list",
     "change_list",
     "value_list",
+    "report_path",
 ]
 
 

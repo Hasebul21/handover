@@ -193,7 +193,7 @@ def _templates(doc: RulesDocument, raw: dict[str, Any]) -> list[str]:
         for template_id in sorted(contract.TEMPLATE_IDS - set(templates))
     ]
     problems += [
-        f"templates.{template_id}: not one of the templates TPL-01 to TPL-14"
+        f"templates.{template_id}: not one of the templates TPL-01 to {contract.LAST_TEMPLATE_ID}"
         for template_id in sorted(set(templates) - contract.TEMPLATE_IDS)
     ]
     for template_id, template in templates.items():
