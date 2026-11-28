@@ -6,16 +6,6 @@ import pytest
 from hr_steward import __version__
 from hr_steward.cli import NOT_BUILT, main
 
-STUB_COMMANDS = [
-    (["serve"], "serve"),
-]
-
-
-@pytest.mark.parametrize(("argv", "name"), STUB_COMMANDS)
-def test_stub_subcommand_says_not_built(argv, name, capsys):
-    assert main(argv) == 0
-    assert capsys.readouterr().out.strip() == f"hr-steward {name}: {NOT_BUILT}"
-
 
 @pytest.mark.parametrize(
     "argv",
@@ -50,10 +40,10 @@ def test_version_flag(capsys):
 
 def test_module_entry_point_runs():
     result = subprocess.run(
-        [sys.executable, "-m", "hr_steward", "serve"],
+        [sys.executable, "-m", "hr_steward", "--version"],
         capture_output=True,
         text=True,
         check=False,
     )
     assert result.returncode == 0
-    assert NOT_BUILT in result.stdout
+    assert __version__ in result.stdout

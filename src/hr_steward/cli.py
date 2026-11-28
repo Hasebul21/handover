@@ -1,4 +1,4 @@
-"""The `hr-steward` command. Every subcommand is a stub until its step is built."""
+"""The `hr-steward` command."""
 
 import argparse
 import sys
@@ -29,7 +29,9 @@ DEFAULT_STATE_DB = Path("data") / "agent_state.db"
 DEFAULT_SANDBOX_SETTINGS = Path("config") / "sandbox.yaml"
 DEFAULT_ROWS = Path("tests") / "fixtures" / "scenarios"
 DEFAULT_TRACES = Path("traces")
-LOOPBACK = "127.0.0.1"  # the sandbox service listens here and nowhere else
+LOOPBACK = "127.0.0.1"  # the sandbox service and the portal listen here and nowhere else
+DEFAULT_PORTAL_PORT = 8730
+DEFAULT_ACT_AS = "E021"  # HR X
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -37,7 +39,18 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(dest="command", metavar="COMMAND")
 
-    sub.add_parser("serve", help="start the web UI and API")
+    portal = sub.add_parser("serve", help=f"start the HR portal API on {LOOPBACK} (read-only)")
+    portal.add_argument("--port", type=int, default=DEFAULT_PORTAL_PORT, help="the port")
+    portal.add_argument(
+        "--act-as",
+        default=DEFAULT_ACT_AS,
+        metavar="EMPLOYEE_ID",
+        help="whose view the portal shows: an HR user sees everyone, an employee only their "
+        "own data (default: E021, HR X)",
+    )
+    portal.add_argument("--rules", default=str(DEFAULT_RULES), help="the rules file")
+    portal.add_argument("--db", default=str(DEFAULT_SANDBOX_DB), help="the sandbox database")
+    portal.add_argument("--state", default=str(DEFAULT_STATE_DB), help="the agent state database")
     run = sub.add_parser("run", help="process requests from the mailbox and chat")
     run.add_argument("--once", action="store_true", help="process what is there, then exit")
     run.add_argument(
@@ -268,6 +281,33 @@ def sandbox_serve(db: Path, rules_path: Path, settings_path: str | None, port: i
         return 1
     app = create_app(db, settings, policy=SeedPolicy.from_rules(rules))
     uvicorn.run(app, host=LOOPBACK, port=port or settings.port, log_level="warning")
+    return 0
+
+
+def portal_serve(args: argparse.Namespace) -> int:
+    """Run the HR portal API. It listens on loopback only and reads the workspace."""
+    from hr_steward.portal.viewer import NotFound
+    from hr_steward.portal.workspace import Workspace
+    from hr_steward.web.app import create_app as create_portal
+
+    workspace = Workspace.at(
+        Path("."), rules_path=args.rules, sandbox_db=args.db, state_db=args.state
+    )
+    if not workspace.sandbox_db.is_file():
+        print(
+            f"hr-steward: no sandbox database at {args.db}. Run `hr-steward sandbox seed` first.",
+            file=sys.stderr,
+        )
+        return 1
+    try:
+        app = create_portal(workspace, act_as=args.act_as)
+    except RulesError as exc:
+        return _refuse_to_start(exc)
+    except NotFound:
+        print(f"hr-steward: {args.act_as} is not an employee on record", file=sys.stderr)
+        return 1
+    print(f"portal on http://{LOOPBACK}:{args.port}/api/portal/ acting as {args.act_as}")
+    uvicorn.run(app, host=LOOPBACK, port=args.port, log_level="warning")
     return 0
 
 
@@ -550,6 +590,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.sandbox_command == "seed":
             return sandbox_seed(Path(args.db), Path(args.state), Path(args.rules))
         return sandbox_serve(Path(args.db), Path(args.rules), args.settings, args.port)
+    if args.command == "serve":
+        return portal_serve(args)
     if args.command == "run":
         return run_command(args)
     if args.command == "report":
