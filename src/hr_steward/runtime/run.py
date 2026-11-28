@@ -3,10 +3,11 @@
 import re
 import time
 from collections.abc import Callable
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from hr_steward import clock
 from hr_steward.policy.hooks import build_hooks
 from hr_steward.policy.rules import Rules
 from hr_steward.runtime.anchor import write_head
@@ -21,7 +22,7 @@ from hr_steward.runtime.summary import RUN_OUTCOMES, summarize
 from hr_steward.runtime.tools import ToolRegistry
 from hr_steward.runtime.trace import TraceWriter, read_trace, utc_now
 
-COMPANY_TZ = timezone(timedelta(hours=6))  # Asia/Dhaka, no daylight saving
+COMPANY_TZ = clock.COMPANY_TZ
 RUN_FILE = re.compile(r"^run-(\d{8})-(\d{4})\.jsonl$")
 
 
@@ -68,8 +69,7 @@ class Runtime:
             hooks = build_hooks(rules, cost_cap_usd=cost_cap_usd).merged(hooks or HookSet())
         today = (
             self.clock_today
-            or (rules.clock_today() if rules is not None else None)
-            or datetime.now(COMPANY_TZ).date().isoformat()
+            or clock.today(rules.data.clock if rules is not None else None).isoformat()
         )
         writer.append(
             {
@@ -120,7 +120,7 @@ class Runtime:
     def _new_trace(self) -> tuple[str, TraceWriter, RunLock]:
         """Take the run lock first, then create the trace, so recovery never sees a live
         run without its lock."""
-        day = datetime.now(COMPANY_TZ).strftime("%Y%m%d")
+        day = clock.day_stamp()
         used = [
             int(m.group(2))
             for p in self.traces_dir.glob(f"run-{day}-*.jsonl")

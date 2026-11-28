@@ -8,11 +8,11 @@ that cannot be read has no trusted message ID, so it needs a record of its own.
 
 import os
 import sqlite3
-from datetime import UTC, datetime
 from pathlib import Path
 from types import TracebackType
 from typing import Any
 
+from hr_steward import clock
 from hr_steward.dbfile import holds_something_else, is_folder
 from hr_steward.policy import contract
 
@@ -250,7 +250,7 @@ class AgentState:
         handled_at: str | None = None,
     ) -> None:
         """Record that an inbox file is finished with. The first mark of a file stands."""
-        when = handled_at or datetime.now(UTC).isoformat(timespec="seconds")
+        when = handled_at or clock.utc_now().isoformat(timespec="seconds")
         self.execute(
             "INSERT INTO inbox_files (file_name, message_id, disposition, handled_at) "
             "VALUES (?, ?, ?, ?) ON CONFLICT (file_name) DO NOTHING",

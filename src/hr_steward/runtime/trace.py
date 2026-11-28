@@ -20,6 +20,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from hr_steward import clock
+
 HEAD_FIELDS = ("run_id", "seq", "type", "ts")
 CHAIN_FIELDS = ("prev_hash", "hash")
 GENESIS_PREFIX = "hr-steward-trace:"
@@ -51,7 +53,7 @@ class TraceCorruptError(ValueError):
 
 
 def utc_now() -> datetime:
-    return datetime.now(UTC)
+    return clock.utc_now()
 
 
 def format_ts(moment: datetime) -> str:

@@ -10,9 +10,9 @@ import hashlib
 import json
 import sqlite3
 from dataclasses import dataclass
-from datetime import UTC, datetime
 from typing import Any, Literal
 
+from hr_steward import clock
 from hr_steward.state import AgentState
 
 ClaimKind = Literal["new", "resume", "duplicate", "conflict", "already_done"]
@@ -34,7 +34,7 @@ class Claim:
 
 
 def _now() -> str:
-    return datetime.now(UTC).isoformat(timespec="seconds")
+    return clock.utc_now().isoformat(timespec="seconds")
 
 
 class Claims:

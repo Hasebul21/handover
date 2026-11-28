@@ -10,15 +10,16 @@ import os
 import re
 import uuid
 from collections.abc import Callable, Iterable
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from hr_steward import clock
 from hr_steward.mailbox.address import domain_of
 from hr_steward.runtime.trace import utc_now
 
 KINDS = ("reply", "escalation", "notice")
-DHAKA = timezone(timedelta(hours=6))  # Asia/Dhaka, no daylight saving
+DHAKA = clock.COMPANY_TZ
 NUMBERED = re.compile(r"^\d{8}T\d{6}Z-(\d{4})(?:-.*)?\.json$")
 TEMPLATE_ID = re.compile(r"TPL-\d{2}")
 EFFECT_RULE = "EFFECT-02"

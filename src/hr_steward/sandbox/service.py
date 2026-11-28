@@ -13,7 +13,7 @@ import asyncio
 import json
 import sqlite3
 from collections.abc import Callable, Iterator
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -21,11 +21,12 @@ from fastapi import Depends, FastAPI, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from hr_steward import clock as company_clock
 from hr_steward.phone import is_valid_bd_mobile, normalise_mobile
 from hr_steward.sandbox.seed import SeedPolicy, seed_database, table_digest
 from hr_steward.sandbox.settings import SandboxSettings, SettingsError
 
-DHAKA = timezone(timedelta(hours=6))  # Asia/Dhaka, no daylight saving
+DHAKA = company_clock.COMPANY_TZ
 WRITABLE = ("name", "address", "mobile_number", "emergency_contact")
 EMPLOYEE_FIELDS = (
     "employee_id, full_name, team_id, official_email, mobile_number, address, "
@@ -198,7 +199,7 @@ def create_app(
     app.state.db_path = Path(db_path)
     app.state.settings = settings or SandboxSettings()
     app.state.policy = policy or SeedPolicy()
-    app.state.clock = clock or (lambda: datetime.now(DHAKA))
+    app.state.clock = clock or company_clock.now
 
     @app.exception_handler(ServiceError)
     async def service_error(request: Request, exc: ServiceError) -> JSONResponse:

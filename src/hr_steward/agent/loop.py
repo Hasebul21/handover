@@ -14,10 +14,11 @@ import signal
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from hr_steward import clock
 from hr_steward.agent.cases import CaseStore
 from hr_steward.agent.chat import CHANNEL as CHAT_CHANNEL
 from hr_steward.agent.chat import ChatItem, parse_paste, scan_chat
@@ -53,7 +54,7 @@ from hr_steward.sandbox.settings import SandboxSettings
 from hr_steward.state import AgentState
 from hr_steward.tools.files import FileTools
 
-DHAKA = timezone(timedelta(hours=6))
+DHAKA = clock.COMPANY_TZ
 DEFAULT_STUB_FOLDERS = (
     Path("tests") / "fixtures" / "scenarios",
     Path("tests") / "fixtures" / "stub",
@@ -356,7 +357,7 @@ class _Worker:
         return await self._mail(run, scope, item)
 
     def _day(self) -> str:
-        return datetime.now(DHAKA).strftime("%Y%m%d")
+        return clock.day_stamp()
 
     def _context(self, run, scope, incoming, request_id) -> RequestContext:
         return RequestContext(
@@ -368,7 +369,7 @@ class _Worker:
             incoming=incoming,
             request_id=request_id,
             day=self._day(),
-            now=lambda: datetime.now(DHAKA),
+            now=clock.now,
             sleep=asyncio.sleep,
         )
 
@@ -704,7 +705,7 @@ class _Worker:
             chat_user=None,
             subject="",
             body="",
-            date=datetime.now(DHAKA),
+            date=clock.now(),
             in_reply_to=None,
             file_name=file_name,
             payload={},

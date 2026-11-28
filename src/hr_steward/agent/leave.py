@@ -21,9 +21,10 @@ stated day count included, is grounded in the sender's text. Code does the rest:
 The approval reply renders only after the read-back shows the written record.
 """
 
-from datetime import date, timedelta, timezone
+from datetime import date
 from typing import Any
 
+from hr_steward import clock
 from hr_steward.agent.common import (
     claimed_id,
     commit,
@@ -42,7 +43,7 @@ from hr_steward.runtime.plan import Plan, PlanStep
 
 ROUTE = "leave_request"
 RULE = "LEAVE-02"
-DHAKA = timezone(timedelta(hours=6))
+DHAKA = clock.COMPANY_TZ
 DEFAULT_TYPE = "annual"  # a leave request that names no type is annual leave
 
 
@@ -466,10 +467,7 @@ def _email_day(ctx: Ctx) -> date:
 
 def _today(ctx: Ctx) -> date:
     """The sandbox clock: the fixed day in the rules file, or today in Asia/Dhaka."""
-    clock = ctx.rules.data.clock
-    if clock.mode == "fixed":
-        return date.fromisoformat(clock.today)
-    return ctx.now().astimezone(DHAKA).date()
+    return clock.today(ctx.rules.data.clock, at=ctx.now())
 
 
 def _whole(value: Any) -> int | None:

@@ -12,13 +12,14 @@ import json
 import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from rich.console import Console
 from rich.markup import escape
 
+from hr_steward import clock
 from hr_steward.runtime.rule_hits import record_rules, top_rules
 
 DECISION_STATES = ("allowed", "denied")
@@ -273,7 +274,7 @@ def monitor(
 
     def emit(record: dict[str, Any], line: str) -> None:
         console.print(line)
-        printed_at = datetime.now(UTC)
+        printed_at = clock.utc_now()
         lag = round((printed_at - parse_ts(str(record["ts"]))).total_seconds() * 1000)
         if on_line is not None:
             on_line(Printed(int(record["seq"]), line, lag))
