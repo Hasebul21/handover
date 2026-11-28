@@ -12,7 +12,14 @@ from pathlib import Path
 from typing import Any, Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationError,
+    field_validator,
+    model_serializer,
+)
 
 GROUPS = ("clock", "employees", "leave", "attendance", "calendar", "fund", "writes")
 Fault = Literal["none", "slow", "timeout", "error"]
@@ -37,6 +44,23 @@ class GroupSettings(BaseModel):
 
     latency_ms: int = Field(ge=0, le=600_000)
     fault: Fault = "none"
+    # When set, the fault applies only to calls for these employees, so one batch of reads
+    # can fail while the rest answer. Empty: the fault applies to every call of the group.
+    employee_ids: list[str] = Field(default_factory=list, max_length=25)
+
+    @field_validator("employee_ids")
+    @classmethod
+    def _ids(cls, value: list[str]) -> list[str]:
+        if any(not re.fullmatch(r"E\d{3}", v) for v in value):
+            raise ValueError("must hold employee IDs such as E011")
+        return value
+
+    @model_serializer(mode="wrap")
+    def _drop_empty_ids(self, handler: Any) -> dict[str, Any]:
+        out = handler(self)
+        if not out.get("employee_ids"):
+            out.pop("employee_ids", None)
+        return out
 
 
 def _default_groups() -> dict[str, GroupSettings]:

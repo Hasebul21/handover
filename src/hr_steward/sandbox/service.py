@@ -93,6 +93,8 @@ def gate(group: str) -> Callable[[Request], Any]:
         settings: SandboxSettings = request.app.state.settings
         spec = settings.groups[group]
         await asyncio.sleep(spec.latency_ms / 1000)
+        if spec.employee_ids and request.query_params.get("employee_id") not in spec.employee_ids:
+            return  # the fault is limited to other employees
         if spec.fault == "slow":
             await asyncio.sleep(settings.slow_ms / 1000)
         elif spec.fault == "timeout":
@@ -224,10 +226,19 @@ def create_app(
         return {"today": request.app.state.settings.today, "time_zone": "Asia/Dhaka"}
 
     @app.get("/v1/employees", dependencies=[Depends(gate("employees"))])
-    def list_employees(conn: Db) -> dict[str, Any]:
-        rows = conn.execute(
-            "SELECT employee_id, start_date, end_date FROM employees ORDER BY employee_id"
-        )
+    def list_employees(
+        conn: Db, with_team: Annotated[bool, Query()] = False
+    ) -> dict[str, Any]:
+        if with_team:
+            # The monthly report shows each employee's team. Still no name and no contact.
+            rows = conn.execute(
+                "SELECT e.employee_id, e.start_date, e.end_date, t.name AS team FROM employees e "
+                "JOIN teams t ON t.team_id = e.team_id ORDER BY e.employee_id"
+            )
+        else:
+            rows = conn.execute(
+                "SELECT employee_id, start_date, end_date FROM employees ORDER BY employee_id"
+            )
         return {"employees": [dict(r) for r in rows]}
 
     @app.get("/v1/employees/{employee_id}", dependencies=[Depends(gate("employees"))])
@@ -484,18 +495,25 @@ def create_app(
 
     @app.get("/v1/leave/records", dependencies=[Depends(gate("leave"))])
     def leave_records(
-        employee_id: Annotated[str, Query()],
         conn: Db,
+        employee_id: Annotated[str | None, Query()] = None,
+        employee_ids: Annotated[str | None, Query(max_length=400)] = None,
         start: Annotated[str | None, Query()] = None,
         end: Annotated[str | None, Query()] = None,
         status: Annotated[str | None, Query()] = None,
     ) -> dict[str, Any]:
         first, last = _range(start, end)
+        # One employee, or a comma-separated list of them (the monthly report reads them all).
+        ids = [employee_id] if employee_id is not None else (employee_ids or "").split(",")
+        ids = [i for i in ids if i]
+        if not ids or (employee_id is not None and employee_ids is not None):
+            raise ServiceError(422, "bad_employee_ids")
+        marks = ", ".join("?" for _ in ids)
         query = (
-            f"SELECT {LEAVE_COLUMNS} FROM leave_records WHERE employee_id = ? "
+            f"SELECT {LEAVE_COLUMNS} FROM leave_records WHERE employee_id IN ({marks}) "
             "AND end_date >= COALESCE(?, '0000-00-00') AND start_date <= COALESCE(?, '9999-99-99')"
         )
-        args: list[Any] = [employee_id, first, last]
+        args: list[Any] = [*ids, first, last]
         if status is not None:
             query += " AND status = ?"
             args.append(status)

@@ -41,7 +41,11 @@ SANDBOX_TOOLS = (
     "record_leave_approval",
     "check_mobile_unique",
     "update_employee_fields",
+    "list_employees",
+    "read_attendance",
 )
+MAX_LEAVE_IDS = 50  # one leave-record read for every employee of a report
+MAX_RANGE_DAYS = 31  # an attendance read never spans more than one month
 MOBILE_TEXT = re.compile(r"[\w +().\-]{1,30}")
 
 
@@ -479,10 +483,20 @@ class SandboxClient:
         return ToolResult(summary=summary, data=data)
 
     async def get_leave_records(self, args: dict[str, Any]) -> ToolResult:
-        """Leave records that overlap a range: the overlap check (LEAVE-04), and later the
-        report and the meeting feature."""
-        employee_id = _employee_id(args)
-        params: dict[str, Any] = {"employee_id": employee_id}
+        """Leave records that overlap a range: the overlap check (LEAVE-04), the monthly
+        report (`employee_ids`, every employee in one call) and the meeting feature."""
+        params: dict[str, Any] = {}
+        if "employee_ids" in args:
+            ids = args["employee_ids"]
+            if (
+                not isinstance(ids, list)
+                or not 1 <= len(ids) <= MAX_LEAVE_IDS
+                or not all(isinstance(i, str) and EMPLOYEE_ID.fullmatch(i) for i in ids)
+            ):
+                raise ToolError("tool_error", "the employee IDs must be a list of 1 to 50 IDs")
+            params["employee_ids"] = ",".join(ids)
+        else:
+            params["employee_id"] = _employee_id(args)
         for key in ("start", "end"):
             value = args.get(key)
             if value is not None:
@@ -499,6 +513,59 @@ class SandboxClient:
         )
         records = [_leave_record(r) for r in _json_ok(response)["records"]]
         return ToolResult(summary=f"{len(records)} leave records", data={"records": records})
+
+    # --- the monthly report (REPORT-01 to REPORT-04) ---
+
+    async def list_employees(self, args: dict[str, Any]) -> ToolResult:
+        """Every employee's ID, start and end dates and team: the report's list of people.
+        No name and no contact detail comes back."""
+        response = await self._send(
+            "GET", "/v1/employees", params={"with_team": "true"}, timeout_s=self.read_timeout_s
+        )
+        people = [
+            {
+                "employee_id": p["employee_id"],
+                "start_date": p["start_date"],
+                "end_date": p.get("end_date"),
+                "team": p.get("team"),
+            }
+            for p in _json_ok(response)["employees"]
+        ]
+        return ToolResult(summary=f"{len(people)} employees", data={"employees": people})
+
+    async def read_attendance(self, args: dict[str, Any]) -> ToolResult:
+        """The attendance rows of one employee in a date range. A note in a row is free text
+        and comes back marked as untrusted data; the report never reads it."""
+        employee_id = _employee_id(args)
+        start, end = args.get("start"), args.get("end")
+        for key, value in (("start", start), ("end", end)):
+            if not isinstance(value, str) or not ISO_DAY.fullmatch(value):
+                raise ToolError("tool_error", f"{key} must be an ISO date")
+        try:
+            span = (datetime.fromisoformat(end) - datetime.fromisoformat(start)).days
+        except ValueError as exc:
+            raise ToolError("tool_error", "the range must hold real dates") from exc
+        if not 0 <= span < MAX_RANGE_DAYS:
+            raise ToolError("tool_error", "the range must run forward and stay within a month")
+        response = await self._send(
+            "GET",
+            "/v1/attendance",
+            params={"employee_id": employee_id, "start": start, "end": end},
+            timeout_s=self.read_timeout_s,
+        )
+        rows = [
+            {
+                "work_date": r["work_date"],
+                "status": r["status"],
+                "source": r.get("source"),
+                "note": r.get("note"),
+            }
+            for r in _json_ok(response)["rows"]
+        ]
+        return ToolResult(
+            summary=f"{len(rows)} attendance rows",
+            data={"employee_id": employee_id, "start": start, "end": end, "rows": rows},
+        )
 
     async def record_leave_approval(self, args: dict[str, Any]) -> ToolResult:
         """LEAVE-02: record an approved leave and deduct its days. The sandbox re-checks the
