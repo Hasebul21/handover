@@ -205,6 +205,37 @@ def build_parser() -> argparse.ArgumentParser:
     demo.add_argument("--out", default=None, metavar="DIR", help="where to save the result")
     demo.add_argument("--run-id", default=None, metavar="ID", help="the ID saved in the result")
 
+    evidence = sub.add_parser(
+        "evidence",
+        help="write tests/results/EVIDENCE.md and replies.md from saved traces and outboxes",
+    )
+    evidence.add_argument(
+        "--live",
+        default="tests/results/2026-11-29T0225-live-suite-final",
+        metavar="DIR",
+        help="a saved live eval (live-r*/rows/ROW/traces)",
+    )
+    evidence.add_argument(
+        "--tour",
+        default=None,
+        metavar="DIR",
+        help="a saved tour run of the submission set (DIR/traces)",
+    )
+    evidence.add_argument("--out", default="tests/results/EVIDENCE.md", help="the evidence page")
+    evidence.add_argument(
+        "--replies-from",
+        default=None,
+        metavar="DIR",
+        help="a saved run whose mailbox-outbox files make replies.md",
+    )
+    evidence.add_argument(
+        "--replies-out", default="tests/results/replies.md", help="the replies page"
+    )
+    evidence.add_argument("--rules", default=str(DEFAULT_RULES), help="the rules file")
+    evidence.add_argument(
+        "--scenarios", default="tests/fixtures/scenarios", help="the scenario rows"
+    )
+
     rules = sub.add_parser("rules", help="work with the rules file")
     rules_sub = rules.add_subparsers(dest="rules_command", metavar="ACTION", required=True)
     check = rules_sub.add_parser(
@@ -671,6 +702,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return report_command(args)
     if args.command == "eval":
         return eval_command(args)
+    if args.command == "evidence":
+        from handover.evals.evidence import evidence_command
+
+        return evidence_command(args)
     if args.command == "demo-check":
         from handover.evals.demo_check import demo_check_command
 
