@@ -134,6 +134,16 @@ def test_each_switch_size_stops_the_mixed_queue_three_times(tmp_path, results_di
             ]
             assert any(str(result["switch_latency_ms"]) in line for line in lines), monitor.stdout
             result["monitor_lines"] = lines
+            # The replay agrees with every decision, switch denials included, and the hash
+            # chain verifies against both anchors.
+            replayed = run_cli(ws, "replay", run_id)
+            assert replayed.returncode == 0, replayed.stdout + replayed.stderr
+            replay_lines = replayed.stdout.strip().splitlines()
+            assert " 0 differ" in replay_lines[-1] and "0 adapter calls" in replay_lines[-1]
+            result["replay_summary"] = replay_lines[-1]
+            verified = run_cli(ws, "trace", "verify", run_id)
+            assert verified.returncode == 0 and "agent database" in verified.stdout, verified.stdout
+            result["trace_verify"] = verified.stdout.strip()
             if spec["undo"] is not None:
                 undone = run_cli(ws, *spec["undo"])
                 assert undone.returncode == 0, undone.stdout
@@ -145,9 +155,11 @@ def test_each_switch_size_stops_the_mixed_queue_three_times(tmp_path, results_di
                 out_dir.mkdir(parents=True, exist_ok=True)
                 (out_dir / "flip.txt").write_text(flipped.stdout)
                 (out_dir / "monitor.txt").write_text(monitor.stdout)
-                (out_dir / f"{run_id}.jsonl").write_text(
-                    (ws / "traces" / f"{run_id}.jsonl").read_text()
-                )
+                (out_dir / "replay.txt").write_text(replayed.stdout)
+                (out_dir / "trace-verify.txt").write_text(verified.stdout)
+                for suffix in (".jsonl", ".head"):
+                    name = f"{run_id}{suffix}"
+                    (out_dir / name).write_text((ws / "traces" / name).read_text())
 
     # The last run, with no fault and no switch, handles each message exactly once.
     set_fault(ws, "none")

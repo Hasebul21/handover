@@ -155,6 +155,16 @@ async def _walk(
     cost = 0.0
     request_cost: dict[str, float] = {}
     stop_seq: int | None = None
+    # The feature and tool switches in force at each point of the trace (STOP-02, STOP-03).
+    paused: set[str] = set()
+    tools_off: set[str] = set()
+
+    def switch_rule(first: Record) -> str | None:
+        if first.get("kind") == "tool" and first.get("name") in tools_off:
+            return "STOP-03"
+        if first.get("feature") in paused:
+            return "STOP-02"
+        return None
 
     def snapshot(record: Record) -> RunSnapshot:
         return RunSnapshot(
@@ -193,6 +203,15 @@ async def _walk(
             control = record["control"]
             if control == "stop_requested" and stop_seq is None:
                 stop_seq = record["seq"]
+            elif control == "switches":
+                paused.update(record.get("paused_features") or [])
+                tools_off.update(record.get("tools_off") or [])
+            elif control == "switch_flipped":
+                held = paused if record.get("size") == "feature" else tools_off
+                if record.get("state") in ("paused", "off"):
+                    held.add(str(record.get("name")))
+                else:
+                    held.discard(str(record.get("name")))
             elif control == "scope":
                 scope.grant(record)
             elif control == "route":
@@ -216,6 +235,7 @@ async def _walk(
                 stopped=stop_seq is not None,
                 request_cost_usd=request_cost.get(first.get("request_id", ""), 0.0),
                 repeat=int(first.get("repeat") or 1),
+                switched=switch_rule(first),
             )
             compare(call_id, record, decision, "when proposed")
         elif state == "denied" and previous == "queued":
@@ -237,11 +257,25 @@ async def _walk(
                     say(
                         f"#{record['seq']} {call_id}: cancelled by a stop that never came; MISMATCH"
                     )
+            elif record.get("switched"):
+                rule = switch_rule(first)
+                if rule is not None and rule == record.get("policy_rule"):
+                    report.matched += 1
+                    say(f"#{record['seq']} {call_id}: cancelled in the queue by {rule}, match")
+                else:
+                    report.mismatched += 1
+                    say(
+                        f"#{record['seq']} {call_id}: cancelled by a switch that was not on;"
+                        " MISMATCH"
+                    )
             else:
                 say(f"#{record['seq']} {call_id}: withdrawn, an earlier plan step did not complete")
         elif state == "started" and stop_seq is not None:
             report.mismatched += 1
             say(f"#{record['seq']} {call_id}: started after the stop; MISMATCH")
+        elif state == "started" and switch_rule(first) is not None:
+            report.mismatched += 1
+            say(f"#{record['seq']} {call_id}: started while switched off; MISMATCH")
         elif state in ("completed", "failed", "cancelled", "unknown"):
             if first.get("kind") == "model":
                 spent = float(record.get("cost_usd") or 0.0)

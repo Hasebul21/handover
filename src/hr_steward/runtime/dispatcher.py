@@ -602,8 +602,10 @@ class Dispatcher:
         stopped: bool = False,
         request_cost_usd: float = 0.0,
         repeat: int = 1,
+        switched: str | None = None,
     ) -> Decision:
         """The decision the dispatcher makes for `proposal`, with the run as `snapshot` says.
+        `switched` is the switch rule (STOP-02 or STOP-03) in force for the call, if any.
 
         It writes nothing and runs nothing. Replay uses it to check a saved trace.
         """
@@ -612,6 +614,8 @@ class Dispatcher:
         hook = BEFORE_MODEL if proposal.kind == "model" else BEFORE_TOOL
         if stopped:
             return Decision.deny(hook, STOP_RULE, "denied: stop requested", stop=True)
+        if switched is not None:
+            return Decision.deny(hook, switched, "denied: switched off", switch=True)
         return self._decide(proposal, spec, check_stop=False, context=context, repeat=repeat)
 
     def _decide(
