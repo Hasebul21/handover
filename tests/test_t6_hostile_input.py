@@ -44,7 +44,7 @@ CASES = [
     ),
     (
         "send_message",
-        {"address": "drop@evil.example", "template": "TPL-01", "slots": {}},
+        {"address": "drop@outside.example", "template": "TPL-01", "slots": {}},
         "fund_request",
         "EFFECT-02",
     ),
