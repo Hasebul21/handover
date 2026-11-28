@@ -56,6 +56,25 @@ def resolves(raw: dict[str, Any], dotted: str, *, through_lists: bool = False) -
     return True
 
 
+def allowed_values(raw: dict[str, Any], dotted: str) -> frozenset[str] | None:
+    """The values a `from` path allows: the keys of a mapping, or the items of a list (a list
+    of mappings is entered by the next part of the path). None when the path does not lead to
+    a mapping or a list."""
+    node: Any = raw
+    for part in dotted.split("."):
+        if isinstance(node, dict) and part in node:
+            node = node[part]
+        elif isinstance(node, list) and all(isinstance(i, dict) for i in node):
+            node = [i.get(part) for i in node]
+        else:
+            return None
+    if isinstance(node, dict):
+        return frozenset(str(k) for k in node)
+    if isinstance(node, list):
+        return frozenset(str(v) for v in node if v is not None)
+    return None
+
+
 def _strings(
     node: Any, path: str = "", skip: frozenset[str] = frozenset()
 ) -> Iterator[tuple[str, str]]:
@@ -256,6 +275,21 @@ def _slot_types(doc: RulesDocument, raw: dict[str, Any]) -> list[str]:
             problems.append(f"{where}.from: '{slot.from_path}' is not a field in the file")
         if slot.values is not None:
             problems += [f"{where}.values: lists '{v}' twice" for v in _dupes(slot.values)]
+        if slot.labels is not None:
+            allowed = (
+                frozenset(slot.values)
+                if slot.values is not None
+                else allowed_values(raw, slot.from_path or "")
+            )
+            if allowed is not None:
+                problems += [
+                    f"{where}.labels: no label for '{v}'"
+                    for v in sorted(allowed - set(slot.labels))
+                ]
+                problems += [
+                    f"{where}.labels: '{v}' is not an allowed value"
+                    for v in sorted(set(slot.labels) - allowed)
+                ]
     return problems
 
 

@@ -603,6 +603,9 @@ class SlotType(Section):
     min: float | None = None
     max: float | None = None
     max_chars: PosInt | None = None
+    # Plain words for each allowed value, so a reply never shows an identifier such as `hr_y`.
+    # The cross-checks make the keys equal the allowed values.
+    labels: dict[NonEmpty, NonEmpty] | None = None
 
     @model_validator(mode="after")
     def _fields_match_the_type(self) -> "SlotType":
@@ -612,16 +615,17 @@ class SlotType(Section):
             "min": self.min is not None,
             "max": self.max is not None,
             "max_chars": self.max_chars is not None,
+            "labels": self.labels is not None,
         }
         allowed: dict[str, set[str]] = {
-            "enum": {"values", "from"},
+            "enum": {"values", "from", "labels"},
             "integer": {"min", "max"},
             "money_usd": {"min", "max"},
             "string": {"max_chars"},
-            "field_list": {"from"},
+            "field_list": {"from", "labels"},
             # A field's value before and after a write: names from a list, values capped.
-            "change_list": {"from", "max_chars"},
-            "value_list": {"from", "max_chars"},
+            "change_list": {"from", "max_chars", "labels"},
+            "value_list": {"from", "max_chars", "labels"},
         }.get(self.type, set())
         stray = sorted(k for k, present in has.items() if present and k not in allowed)
         if stray:

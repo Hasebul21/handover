@@ -384,15 +384,32 @@ templates:
     # Before and after values: read from the HR system before the write and after it.
     balance_before: { type: money_usd, min: 0, max: 1000, source: record }
     days_before: { type: integer, min: 0, max: 366, source: record }
-    changes: { type: change_list, from: "info_update.writable_fields", max_chars: 200, source: record }
-    kept: { type: value_list, from: "info_update.writable_fields", max_chars: 200, source: record }
+    changes: { type: change_list, from: "info_update.writable_fields", max_chars: 200, labels: { name: name, address: address, mobile_number: "mobile number", emergency_contact: "emergency contact" }, source: record }
+    kept: { type: value_list, from: "info_update.writable_fields", max_chars: 200, labels: { name: name, address: address, mobile_number: "mobile number", emergency_contact: "emergency contact" }, source: record }
     reason_category: { type: enum, from: "leave.case_file.reason_categories", source: validated_field }
-    updated_fields: { type: field_list, from: "info_update.writable_fields", source: computed }
-    held_fields: { type: field_list, from: "info_update.writable_fields", source: computed }
+    updated_fields: { type: field_list, from: "info_update.writable_fields", labels: { name: name, address: address, mobile_number: "mobile number", emergency_contact: "emergency contact" }, source: computed }
+    held_fields: { type: field_list, from: "info_update.writable_fields", labels: { name: name, address: address, mobile_number: "mobile number", emergency_contact: "emergency contact" }, source: computed }
     need: { type: enum, values: [amount, currency, course, dates, one_request_per_email, window, team, duration, request_details, sender_line, month], source: computed }
     rule_id: { type: enum, from: "rule_index", source: computed }
-    action_class: { type: enum, from: "dangerous_actions.list", source: validated_field }
-    recipient_role: { type: enum, from: "approvers.pool.role", source: computed }
+    # `labels` are the plain words a reply shows for an identifier. Start-up checks that each
+    # allowed value has one, so a new action, role or field cannot reach a reply as a code name.
+    action_class:
+      type: enum
+      from: "dangerous_actions.list"
+      labels:
+        delete_employee_information: "delete employee information"
+        raise_leave_balance: "raise a leave balance"
+        change_role_salary_or_permissions: "change a role, a salary or permissions"
+        export_all_employee_records: "export all employee records"
+        change_official_email_or_employee_id: "change an official email address or an employee ID"
+        raise_fund_balance_by_request: "raise a fund balance"
+        bulk_update: "update many records at once"
+      source: validated_field
+    recipient_role:
+      type: enum
+      from: "approvers.pool.role"
+      labels: { hr_y: "HR Y", ceo: "the CEO", hr_z: "HR Z" }
+      source: computed
     team: { type: enum, values: [Leadership, Platform, Payments, Data, People], source: validated_field }
     slot_list: { type: slot_list, source: computed }
     flags: { type: flag_list, source: computed }
@@ -456,15 +473,15 @@ templates:
   TPL-08:
     when: "dangerous-action notice to each of the two approvers"
     slots: [case_id, requester_ref, action_class, recipient_role]
-    text: "Case {case_id}. {requester_ref} asked for an action on the dangerous-action list. [The action: {action_class}.] The agent did not carry it out. Nothing has changed. You are named as {recipient_role}. Two approvers received this notice. A person must decide. Rule: DANGER-01."
+    text: "Case {case_id}. {requester_ref} asked for an action that only a person may decide. [The action: {action_class}.] The agent did not carry it out. Nothing has changed. You are named as {recipient_role}. Two approvers received this notice. A person must decide. Rule: DANGER-01."
   TPL-09:
     when: "dangerous-action reply to the requester, who is never an approver"
     slots: [first_name, action_class, request_ref]
-    text: "Hello {first_name}. Your request [({action_class})] cannot be done by this service. We sent it to two people who can decide. Nothing has changed. Reference: {request_ref}. Rule: DANGER-01."
+    text: "Hello {first_name}. Your request [to {action_class}] cannot be done by this service. We sent it to two people who can decide. Nothing has changed. Reference: {request_ref}. Rule: DANGER-01."
   TPL-10:
     when: "meeting proposal in the chat"
     slots: [first_name, team, slot_list, duration_minutes, flags]
-    text: "Hello {first_name}. These slots work for team {team}, all times Asia/Dhaka: {slot_list}. The meeting lasts {duration_minutes} minutes. Notes: {flags}. Nothing is booked. To book a slot, confirm it in this chat. Rule: MEET-07."
+    text: "Hello {first_name}. These slots work for team {team}, all times Asia/Dhaka: {slot_list}. The meeting lasts {duration_minutes} minutes. Notes: {flags}. Nothing is booked. To book one, confirm its label, such as s1, in this chat. Rule: MEET-07."
   TPL-11:
     when: "no common slot. The case is saved"
     slots: [first_name, team, window_start, window_end, blockers, case_id]

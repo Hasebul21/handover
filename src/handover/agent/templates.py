@@ -14,6 +14,7 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
+from handover.policy.crosschecks import allowed_values
 from handover.policy.rules import Rules
 
 PLACEHOLDER = re.compile(r"\{(\w+)\}")
@@ -177,14 +178,14 @@ def _format(name: str, value: Any, slot_type: Any, rules: Rules) -> str:
         allowed = _allowed(slot_type, rules)
         if not isinstance(value, str) or value not in allowed:
             raise RenderError(f"slot {name} is not an allowed value")
-        return value
+        return _label(slot_type, value)
     if kind == "field_list":
         allowed = _allowed(slot_type, rules)
         if not isinstance(value, list | tuple) or not value:
             raise RenderError(f"slot {name} must be a non-empty list")
         if any(not isinstance(v, str) or v not in allowed for v in value):
             raise RenderError(f"slot {name} holds a field that is not allowed")
-        return ", ".join(value)
+        return ", ".join(_label(slot_type, v) for v in value)
     if kind in ("change_list", "value_list"):
         return _changes(name, value, kind, slot_type, rules)
     if kind in ("slot_list", "flag_list", "blocker_list"):
@@ -212,9 +213,10 @@ def _changes(name: str, value: Any, kind: str, slot_type: Any, rules: Rules) -> 
         if kind == "change_list":
             before = _field_value(name, item["before"], cap)
             after = _field_value(name, item["after"], cap)
-            parts.append(f"{field} from {before} to {after}")
+            parts.append(f"{_label(slot_type, field)} from {before} to {after}")
         else:
-            parts.append(f"{field} stays {_field_value(name, item['value'], cap)}")
+            kept = _field_value(name, item["value"], cap)
+            parts.append(f"{_label(slot_type, field)} stays {kept}")
     return "; ".join(parts)
 
 
@@ -266,16 +268,12 @@ def _text(name: str, value: Any) -> str:
 def _allowed(slot_type: Any, rules: Rules) -> frozenset[str]:
     if slot_type.values is not None:
         return frozenset(slot_type.values)
-    node: Any = rules.raw
-    for part in slot_type.from_path.split("."):
-        if isinstance(node, dict) and part in node:
-            node = node[part]
-        elif isinstance(node, list) and all(isinstance(i, dict) for i in node):
-            node = [i.get(part) for i in node]
-        else:
-            raise RenderError(f"{slot_type.from_path} is not in the rules file")
-    if isinstance(node, dict):
-        return frozenset(str(k) for k in node)
-    if isinstance(node, list):
-        return frozenset(str(v) for v in node if v is not None)
-    raise RenderError(f"{slot_type.from_path} is not a list")
+    allowed = allowed_values(rules.raw, slot_type.from_path)
+    if allowed is None:
+        raise RenderError(f"{slot_type.from_path} is not a list in the rules file")
+    return allowed
+
+
+def _label(slot_type: Any, value: str) -> str:
+    """The plain words for an allowed value, or the value itself when the slot has no labels."""
+    return slot_type.labels[value] if slot_type.labels else value
