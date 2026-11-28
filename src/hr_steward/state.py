@@ -131,6 +131,13 @@ CREATE TABLE IF NOT EXISTS request_status_events (
     PRIMARY KEY (request_id, seq)
 );
 
+-- BUDGET-12: chat messages told once that the service is busy; the message still waits.
+CREATE TABLE IF NOT EXISTS busy_replies (
+    file_name TEXT PRIMARY KEY,
+    request_id TEXT NOT NULL,
+    sent_at TEXT NOT NULL
+);
+
 -- The head anchor of each finished run's hash chain (`hr-steward trace verify`).
 CREATE TABLE IF NOT EXISTS trace_heads (
     run_id TEXT PRIMARY KEY,
@@ -250,6 +257,17 @@ class AgentState:
             run_id,
             records,
             head_hash,
+        )
+
+    def told_busy(self, file_name: str) -> bool:
+        return bool(self.query("SELECT 1 FROM busy_replies WHERE file_name = ?", file_name))
+
+    def mark_told_busy(self, file_name: str, request_id: str) -> None:
+        self.execute(
+            "INSERT OR IGNORE INTO busy_replies (file_name, request_id, sent_at) "
+            "VALUES (?, ?, datetime('now'))",
+            file_name,
+            request_id,
         )
 
     def trace_head(self, run_id: str) -> tuple[int, str] | None:

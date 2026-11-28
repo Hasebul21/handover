@@ -11,6 +11,7 @@ lets the current request finish, leaves the rest for the next run, and exits cle
 import asyncio
 import hashlib
 import signal
+import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
@@ -80,6 +81,8 @@ class LoopConfig:
     install_signals: bool = True
     # A test or the eval runner may supply the model, for example a scripted one.
     model_client: ModelClient | None = None
+    # The clock that ages queued requests (BUDGET-13). A test may move it forward.
+    clock: Callable[[], float] = time.monotonic
 
     def path(self, relative: Path | str) -> Path:
         relative = Path(relative)
@@ -220,6 +223,7 @@ class _Worker:
         self.outbox = Outbox.from_rules(self.rules, cfg.root)
         self.runtime = Runtime(cfg.path("traces"))
         self.previous: dict[str, Any] | None = None
+        self._expired_wait: float | None = None
 
     def scan(self) -> list[InboxItem | ChatItem]:
         mail: list[InboxItem | ChatItem] = list(self.inbox.scan())
@@ -276,13 +280,37 @@ class _Worker:
         watcher = asyncio.create_task(_watch_stop_file(stop_file, run, stop))
         switch_watcher = asyncio.create_task(_watch_switches(traces, run))
         count = 0
+        budgets = self.rules.data.budgets
+        # BUDGET-12: the batch takes in at most max_queue_depth items. Mail past it stays
+        # unmarked in the inbox for the next poll; a chat message past it is told once.
+        taken, overflow = items[: budgets.max_queue_depth], items[budgets.max_queue_depth :]
+        taken_at = self.cfg.clock()
+        expiry_s = budgets.queue_expiry_minutes * 60
         try:
-            for item in items:
+            if overflow:
+                run.dispatcher.record_control(
+                    "backpressure",
+                    max_queue_depth=budgets.max_queue_depth,
+                    taken=len(taken),
+                    mail_left_in_inbox=sum(1 for i in overflow if isinstance(i, InboxItem)),
+                    chat_waiting=sum(1 for i in overflow if isinstance(i, ChatItem)),
+                    rule_ids=["BUDGET-12"],
+                )
+                for item in overflow:
+                    if isinstance(item, ChatItem) and item.status == "ok":
+                        await self._busy(run, scope, item)
+            for item in taken:
                 if stop.is_set() or run.dispatcher.stop is not None:
                     break
                 if not run.accepting_requests:
                     break
-                handled = await self.process(run, scope, item)
+                waited = self.cfg.clock() - taken_at
+                # BUDGET-13: a request that waited past the expiry ends failed with a case.
+                self._expired_wait = waited if waited > expiry_s else None
+                try:
+                    handled = await self.process(run, scope, item)
+                finally:
+                    self._expired_wait = None
                 count += 1 if handled else 0
         finally:
             watcher.cancel()
@@ -426,6 +454,8 @@ class _Worker:
         request_id = claim.request_id
         _bind_principal(run, request_id, incoming)
         ctx = self._context(run, scope, incoming, request_id)
+        if self._expired_wait is not None and claim.kind in ("new", "resume"):
+            return await self._expire(run, scope, ctx, incoming, claim, self._expired_wait)
         decision = None
         try:
             if claim.kind in ("new", "resume"):
@@ -494,6 +524,90 @@ class _Worker:
             self.claims.finish(incoming.key, request_id, outcome.outcome)
             return "claimed"
         return "duplicate"
+
+    async def _expire(self, run, scope, ctx, incoming: Incoming, claim, waited_s: float) -> str:
+        """BUDGET-13: the request waited past queue_expiry_minutes. It ends failed with cause
+        queue_expired and a case for HR. No model call is made and nothing else is written."""
+        request_id = claim.request_id
+        run.start_request(request_id, **self._start_fields(incoming, claim))
+        minutes = self.rules.data.budgets.queue_expiry_minutes
+        try:
+            case = await ctx.save_case(
+                purpose="queue_expired",
+                case_type="queue_expired",
+                outcome="failed",
+                rule_ids=["BUDGET-13"],
+                route=GENERIC,
+                identity=None,
+                writes_made=0,
+                detail={"waited_s": round(waited_s), "queue_expiry_minutes": minutes},
+            )
+        finally:
+            scope.close(request_id)
+        self.claims.decide(incoming.key, request_id, "failed")
+        run.end_request(
+            request_id,
+            "failed",
+            cause="queue_expired",
+            rule_ids=["BUDGET-13"],
+            case_file=case,
+            waited_s=round(waited_s),
+        )
+        self.claims.finish(incoming.key, request_id, "failed")
+        return "claimed"
+
+    async def _busy(self, run: Run, scope: RequestScope, item: ChatItem) -> None:
+        """BUDGET-12: tell the HR user once, with TPL-14, that the message waits. The chat file
+        is not marked, so a later batch takes it in when there is room."""
+        name = f"chat/{item.file_name}"
+        if self.state.told_busy(name) or not item.hr_user:
+            return
+        request_id = self.claims.next_id("req", self._day())
+        run.dispatcher.bind_principal(request_id, item.hr_user)
+        run.start_request(
+            request_id,
+            channel=CHAT_CHANNEL,
+            submitted_by=item.hr_user,
+            message_key=item.key,
+            file_name=name,
+            busy=True,
+        )
+        incoming = Incoming(
+            key=item.key,
+            message_id=None,
+            channel=CHAT_CHANNEL,
+            sender=None,
+            sender_unproven=True,
+            chat_user=item.hr_user,
+            subject="",
+            body="",
+            date=item.timestamp,
+            in_reply_to=None,
+            file_name=name,
+            payload={},
+        )
+        ctx = self._context(run, scope, incoming, request_id)
+        sent = False
+        try:
+            record = await ctx.lookup(
+                item.hr_user, GENERIC, "Find the HR user to say the service is busy."
+            )
+            if record is not None:
+                sent = await ctx.send(
+                    template="TPL-14",
+                    slots={"request_ref": request_id},
+                    address=record["official_email"],
+                    route=GENERIC,
+                    recipient_id=record["employee_id"],
+                    rule_ids=["BUDGET-12"],
+                )
+        finally:
+            scope.close(request_id)
+        run.end_request(
+            request_id, "cancelled", cause="queue_full", rule_ids=["BUDGET-12"], reply_sent=sent
+        )
+        if sent:
+            self.state.mark_told_busy(name, request_id)
 
     def _start_fields(self, incoming: Incoming, claim) -> dict[str, Any]:
         raw = incoming.body.encode("utf-8")

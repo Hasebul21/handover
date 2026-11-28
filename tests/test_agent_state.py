@@ -25,6 +25,8 @@ TABLES = {
     "request_status_events",
     # Step 6a: the head anchor of each finished run's hash chain.
     "trace_heads",
+    # Step 6a: chat messages told once that the service is busy (BUDGET-12).
+    "busy_replies",
 }
 
 
