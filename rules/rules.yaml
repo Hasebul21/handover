@@ -317,12 +317,15 @@ budgets:
   actions_per_decision: 5
   tool_read_attempts: 2
   identical_calls_limit: 3                 # BUDGET-09: the same call this often in a row stops the request
-  # BUDGET-10, provisional from the live costs of Steps 3 to 5, re-derived in Step 10. The
-  # check adds the most the next call can cost: about 0.0022 USD at the size cap (20000
-  # prompt bytes at 0.10 USD and 400 output tokens at 0.50 USD per million). Two prompts
-  # with three attempts each is 0.0132 USD, rounded up. The highest live request so far
-  # cost 0.000555 USD.
-  cost_cap_usd_per_request: 0.02
+  # BUDGET-10, set on November 29, 2026 from 150 live requests (tests/results/
+  # 2026-11-29T0215-cost-cap/). The check compares what the request has spent plus the most the
+  # next call can cost with this cap. That check value was 0.001436 USD at the 99th percentile
+  # and 0.001461 at most, and a request itself cost 0.000733 at the 99th percentile. The cap is
+  # twice the check value's 99th percentile, rounded up. It still passes the first two calls
+  # for an English email at the body size cap (about 0.0025 USD). It denies a call for a very
+  # long email in a script that takes three bytes a character, because the bound counts bytes.
+  # It was 0.02 USD.
+  cost_cap_usd_per_request: 0.003
   total_denials_limit: 6                   # BUDGET-11: denials in one run before it pauses
   # BUDGET-12: the most items one batch takes in. Mail past it stays unmarked in the inbox
   # for the next poll, and a chat message past it gets the TPL-14 busy reply once. 20 is
