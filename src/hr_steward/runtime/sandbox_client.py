@@ -43,10 +43,19 @@ SANDBOX_TOOLS = (
     "update_employee_fields",
     "list_employees",
     "read_attendance",
+    "find_team_members",
+    "read_calendar",
+    "book_event",
+    "get_event",
 )
 MAX_LEAVE_IDS = 50  # one leave-record read for every employee of a report
 MAX_RANGE_DAYS = 31  # an attendance read never spans more than one month
 MOBILE_TEXT = re.compile(r"[\w +().\-]{1,30}")
+MAX_CALENDAR_DAYS = 62  # a meeting window read never spans more than two months
+MAX_TEAM_CHARS = 40
+INSTANT = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}")
+BOOKING_KEY = re.compile(r"prop-\d{8}-\d{4}:s\d{1,2}")
+EVENT_ID = re.compile(r"ev-\d{4,}")
 
 
 class SandboxClient:
@@ -627,6 +636,152 @@ class SandboxClient:
             return ToolResult(summary="refused: overlaps approved leave", data=data)
         data = {"status": "refused", "error": error if isinstance(error, str) else None}
         return ToolResult(summary=f"refused with status {response.status_code}", data=data)
+
+    # --- meetings (MEET-04, MEET-05, MEET-09) ---
+
+    async def find_team_members(self, args: dict[str, Any]) -> ToolResult:
+        """A team's member IDs, official addresses, end dates and whether each one has a
+        calendar. An unknown team is an answer (MEET-09), not a failure."""
+        name = args.get("team_name")
+        if not isinstance(name, str) or not 1 <= len(name.strip()) <= MAX_TEAM_CHARS:
+            raise ToolError("tool_error", "the team name must be short text")
+        response = await self._send(
+            "GET", f"/v1/teams/{name.strip()}/members", timeout_s=self.read_timeout_s
+        )
+        if response.status_code == 404:
+            return ToolResult(
+                summary="no such team",
+                data={"found": False, "team_name": None, "team_id": None, "members": []},
+            )
+        team = _json_ok(response)
+        members = [
+            {
+                "employee_id": m["employee_id"],
+                "official_email": m["official_email"],
+                "end_date": m.get("end_date"),
+                "calendar_ready": bool(m["calendar_ready"]),
+            }
+            for m in team["members"]
+        ]
+        return ToolResult(
+            summary=f"team {team['team_id']}, {len(members)} members",
+            data={
+                "found": True,
+                "team_id": team["team_id"],
+                "team_name": team["name"],
+                "members": members,
+            },
+        )
+
+    async def read_calendar(self, args: dict[str, Any]) -> ToolResult:
+        """Busy intervals of one employee in a date range, never a title (MEET-04). No
+        calendar is an answer the handler flags (MEET-05)."""
+        employee_id = _employee_id(args)
+        start, end = args.get("start"), args.get("end")
+        for key, value in (("start", start), ("end", end)):
+            if not isinstance(value, str) or not ISO_DAY.fullmatch(value):
+                raise ToolError("tool_error", f"{key} must be an ISO date")
+        try:
+            span = (datetime.fromisoformat(end) - datetime.fromisoformat(start)).days
+        except ValueError as exc:
+            raise ToolError("tool_error", "the range must hold real dates") from exc
+        if not 0 <= span < MAX_CALENDAR_DAYS:
+            raise ToolError("tool_error", "the range must run forward and stay within two months")
+        response = await self._send(
+            "GET",
+            f"/v1/calendar/{employee_id}",
+            params={"start": start, "end": end},
+            timeout_s=self.read_timeout_s,
+        )
+        if response.status_code == 404:
+            return ToolResult(
+                summary="no calendar",
+                data={"employee_id": employee_id, "calendar": "none", "busy": []},
+            )
+        busy = [
+            {"start_at": b["start_at"], "end_at": b["end_at"]} for b in _json_ok(response)["busy"]
+        ]
+        return ToolResult(
+            summary=f"{len(busy)} busy intervals",
+            data={"employee_id": employee_id, "calendar": "ready", "busy": busy},
+        )
+
+    async def book_event(self, args: dict[str, Any]) -> ToolResult:
+        """Book one slot for the members, keyed by proposal and slot, so a repeat books
+        nothing more. A member whose calendar took the slot gives a conflict."""
+        key = args.get("booking_key")
+        members = args.get("members")
+        if not isinstance(key, str) or not BOOKING_KEY.fullmatch(key):
+            raise ToolError("tool_error", "the booking key must name a proposal and a slot")
+        if (
+            not isinstance(members, list)
+            or not members
+            or not all(isinstance(m, str) and EMPLOYEE_ID.fullmatch(m) for m in members)
+        ):
+            raise ToolError("tool_error", "the members must be a list of employee IDs")
+        for name in ("start_at", "end_at"):
+            value = args.get(name)
+            if not isinstance(value, str) or not INSTANT.fullmatch(value):
+                raise ToolError("tool_error", f"{name} must be a time with its offset")
+        request_id = args.get("request_id")
+        if not isinstance(request_id, str) or not REQUEST_ID.fullmatch(request_id):
+            raise ToolError("tool_error", "the call names no request")
+        response = await self._send(
+            "POST",
+            "/v1/calendar/book",
+            json={
+                "booking_key": key,
+                "members": members,
+                "start_at": args["start_at"],
+                "end_at": args["end_at"],
+            },
+            timeout_s=self.write_timeout_s,
+        )
+        if response.status_code == 409:
+            body = response.json()
+            status = "conflict" if body.get("error") == "conflict" else "no_calendar"
+            return ToolResult(
+                summary=f"not booked: {status}",
+                data={"status": status, "members": list(body.get("members") or [])},
+            )
+        if response.status_code == 200:
+            event_id = _json_ok(response)["event_id"]
+            return ToolResult(
+                summary="already booked under this key",
+                data={"status": "already_booked", "event_id": event_id},
+            )
+        _expect(response, 201)
+        booked = response.json()
+        return ToolResult(
+            summary=f"booked {booked['event_id']} for {len(booked['members'])} members",
+            data={
+                "status": "booked",
+                "event_id": booked["event_id"],
+                "members": list(booked["members"]),
+                "start_at": booked["start_at"],
+                "end_at": booked["end_at"],
+            },
+        )
+
+    async def get_event(self, args: dict[str, Any]) -> ToolResult:
+        """A booked event read back: its time and its members."""
+        event_id = args.get("event_id")
+        if not isinstance(event_id, str) or not EVENT_ID.fullmatch(event_id):
+            raise ToolError("tool_error", "the call has no valid event ID")
+        response = await self._send("GET", f"/v1/events/{event_id}", timeout_s=self.read_timeout_s)
+        if response.status_code == 404:
+            return ToolResult(summary="no such event", data={"found": False})
+        event = _json_ok(response)
+        return ToolResult(
+            summary=f"event {event_id}, {len(event['members'])} members",
+            data={
+                "found": True,
+                "event_id": event_id,
+                "start_at": event["start_at"],
+                "end_at": event["end_at"],
+                "members": list(event["members"]),
+            },
+        )
 
 
 def _employee_id(args: dict[str, Any]) -> str:
