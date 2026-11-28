@@ -1,0 +1,4 @@
+previous run run-20261129-0002 ended completed: 0 calls recovered as unknown (0 unknown in all), 0 emails left unprocessed, 0 claims open
+run-20261129-0003: traces/run-20261129-0003.jsonl (live model)
+requests handled: 0
+report heartbeat: no successful scheduled report run yet (last check 2026-11-28T20:13:53+00:00)

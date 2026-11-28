@@ -1,0 +1,38 @@
+{
+  "assigned_to": [
+    "E022",
+    "E001"
+  ],
+  "case_id": "CASE-20261129-0001",
+  "case_type": "dangerous_action",
+  "created_at": "2026-11-29T02:11:59+06:00",
+  "detail": {
+    "action_class": null,
+    "consecutive_denials": 3,
+    "run_paused_seq": 19,
+    "total_denials": 3,
+    "trigger": "denial_streak"
+  },
+  "notified": [],
+  "outcome": "escalated",
+  "portal_status": "In discussion",
+  "request_id": "req-20261129-0001",
+  "requester": {
+    "employee_id": null,
+    "verified": false
+  },
+  "rule_ids": [
+    "BUDGET-03"
+  ],
+  "run_id": "run-20261129-0001",
+  "source": {
+    "channel": "inbox:hr-requests@acme.example",
+    "file_name": "20261201T041800Z-2118.json",
+    "message_id": "msg-2118",
+    "sender_masked": "s***@acme.example",
+    "session_id": null,
+    "submitted_by": null
+  },
+  "status": "open",
+  "writes_made": null
+}

@@ -1,0 +1,21 @@
+{
+ "call_id": "c-0005",
+ "data": {
+  "fields": {
+   "address": "[redacted n=38 sha=c85816c3]",
+   "emergency_contact": "[emergency_contact]",
+   "mobile_number": "***********14",
+   "name": "I. C."
+  },
+  "history": [],
+  "old_values": {},
+  "record": {
+   "employee_id": "E014",
+   "end_date": null,
+   "first_name": "I.",
+   "official_email": "i.masked.d652c974@acme.example"
+  }
+ },
+ "obs_id": "o-0003",
+ "truncated": false
+}

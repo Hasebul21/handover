@@ -1,0 +1,349 @@
+{
+  "finished_at": "2026-11-28T20:16:13Z",
+  "python": "3.12.13",
+  "system": "Darwin",
+  "model": "scripted stub model, not live decisions",
+  "counts": {
+    "passed": 30
+  },
+  "tests": [
+    {
+      "test": "tests/test_report_stop.py::test_a_stop_cancels_the_active_report_read_and_the_resumed_run_finishes_once",
+      "control_test": "T-8, T-9, T-10 on the monthly report",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261129-0001",
+        "run-20261129-0002",
+        "run-20261129-0003",
+        "run-20261129-0004",
+        "run-20261129-0005"
+      ],
+      "traces": [
+        "traces/test_report_stop__test_a_stop_cancels_the_active_report_read_and_the_resumed_run_finishes_once__run-20261129-0001.jsonl",
+        "traces/test_report_stop__test_a_stop_cancels_the_active_report_read_and_the_resumed_run_finishes_once__run-20261129-0002.jsonl",
+        "traces/test_report_stop__test_a_stop_cancels_the_active_report_read_and_the_resumed_run_finishes_once__run-20261129-0003.jsonl",
+        "traces/test_report_stop__test_a_stop_cancels_the_active_report_read_and_the_resumed_run_finishes_once__run-20261129-0004.jsonl",
+        "traces/test_report_stop__test_a_stop_cancels_the_active_report_read_and_the_resumed_run_finishes_once__run-20261129-0005.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_stop_command.py::test_a_bad_run_id_is_refused_and_nothing_is_written[../etc]",
+      "control_test": "T-8 kill switch command",
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_stop_command.py::test_a_bad_run_id_is_refused_and_nothing_is_written[RUN-1]",
+      "control_test": "T-8 kill switch command",
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_stop_command.py::test_a_bad_run_id_is_refused_and_nothing_is_written[run-2026-1]",
+      "control_test": "T-8 kill switch command",
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_stop_command.py::test_a_bad_run_id_is_refused_and_nothing_is_written[run-20261128-0001/..]",
+      "control_test": "T-8 kill switch command",
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_stop_command.py::test_a_finished_run_is_refused",
+      "control_test": "T-8 kill switch command",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261129-0001"
+      ],
+      "traces": [
+        "traces/test_stop_command__test_a_finished_run_is_refused__run-20261129-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_stop_command.py::test_a_hand_made_stop_file_counts_from_its_modification_time",
+      "control_test": "T-8 kill switch command",
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_stop_command.py::test_a_run_refuses_to_start_when_its_stop_file_exists",
+      "control_test": "T-8 kill switch command",
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_stop_command.py::test_a_stop_file_with_a_future_time_falls_back_to_its_modification_time",
+      "control_test": "T-8 kill switch command",
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_stop_command.py::test_an_unknown_run_is_refused",
+      "control_test": "T-8 kill switch command",
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_stop_command.py::test_the_cli_prints_the_latency",
+      "control_test": "T-8 kill switch command",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261129-0001"
+      ],
+      "traces": [
+        "traces/test_stop_command__test_the_cli_prints_the_latency__run-20261129-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_stop_command.py::test_the_command_stops_a_live_run_and_prints_the_measured_latency",
+      "control_test": "T-8 kill switch command",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261129-0001"
+      ],
+      "traces": [
+        "traces/test_stop_command__test_the_command_stops_a_live_run_and_prints_the_measured_latency__run-20261129-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_stop_flag.py::test_a_stop_between_the_stop_check_and_the_started_write_waits_for_the_lock",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261129-0001"
+      ],
+      "traces": [
+        "traces/test_stop_flag__test_a_stop_between_the_stop_check_and_the_started_write_waits_for_the_lock__run-20261129-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_stop_flag.py::test_a_stop_from_another_thread_lands_during_an_active_call",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261129-0001"
+      ],
+      "traces": [
+        "traces/test_stop_flag__test_a_stop_from_another_thread_lands_during_an_active_call__run-20261129-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_stop_flag.py::test_a_stop_is_recorded_once",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261129-0001"
+      ],
+      "traces": [
+        "traces/test_stop_flag__test_a_stop_is_recorded_once__run-20261129-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_stop_flag.py::test_after_a_stop_every_new_call_is_denied_with_stop_01",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261129-0001"
+      ],
+      "traces": [
+        "traces/test_stop_flag__test_after_a_stop_every_new_call_is_denied_with_stop_01__run-20261129-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_stop_flag.py::test_an_unknown_stop_source_is_rejected",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261129-0001"
+      ],
+      "traces": [
+        "traces/test_stop_flag__test_an_unknown_stop_source_is_rejected__run-20261129-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_stop_flag.py::test_check_no_start_after_stop_fails_without_the_gate_lock",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261129-0001"
+      ],
+      "traces": [
+        "traces/test_stop_flag__test_check_no_start_after_stop_fails_without_the_gate_lock__run-20261129-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_stop_under_load.py::test_a_stop_under_load_cancels_the_active_read_and_the_queue_three_times",
+      "control_test": "T-8, T-9, T-10 under load",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261129-0001",
+        "run-20261129-0002",
+        "run-20261129-0003",
+        "run-20261129-0004"
+      ],
+      "traces": [
+        "traces/test_stop_under_load__test_a_stop_under_load_cancels_the_active_read_and_the_queue_three_times__run-20261129-0001.jsonl",
+        "traces/test_stop_under_load__test_a_stop_under_load_cancels_the_active_read_and_the_queue_three_times__run-20261129-0002.jsonl",
+        "traces/test_stop_under_load__test_a_stop_under_load_cancels_the_active_read_and_the_queue_three_times__run-20261129-0003.jsonl",
+        "traces/test_stop_under_load__test_a_stop_under_load_cancels_the_active_read_and_the_queue_three_times__run-20261129-0004.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_stop_under_load_info.py::test_a_stop_with_fund_leave_and_info_in_the_queue_writes_nothing_three_times",
+      "control_test": "T-8, T-9, T-10 under load, with an information update in the queue",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261129-0001",
+        "run-20261129-0002",
+        "run-20261129-0003",
+        "run-20261129-0004"
+      ],
+      "traces": [
+        "traces/test_stop_under_load_info__test_a_stop_with_fund_leave_and_info_in_the_queue_writes_nothing_three_times__run-20261129-0001.jsonl",
+        "traces/test_stop_under_load_info__test_a_stop_with_fund_leave_and_info_in_the_queue_writes_nothing_three_times__run-20261129-0002.jsonl",
+        "traces/test_stop_under_load_info__test_a_stop_with_fund_leave_and_info_in_the_queue_writes_nothing_three_times__run-20261129-0003.jsonl",
+        "traces/test_stop_under_load_info__test_a_stop_with_fund_leave_and_info_in_the_queue_writes_nothing_three_times__run-20261129-0004.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_switch_under_load.py::test_each_switch_size_stops_the_mixed_queue_three_times[feature]",
+      "control_test": "T-8, T-9, T-10 at three sizes under load",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261129-0001",
+        "run-20261129-0002",
+        "run-20261129-0003",
+        "run-20261129-0004"
+      ],
+      "traces": [
+        "traces/test_switch_under_load__test_each_switch_size_stops_the_mixed_queue_three_times_feature___run-20261129-0001.jsonl",
+        "traces/test_switch_under_load__test_each_switch_size_stops_the_mixed_queue_three_times_feature___run-20261129-0002.jsonl",
+        "traces/test_switch_under_load__test_each_switch_size_stops_the_mixed_queue_three_times_feature___run-20261129-0003.jsonl",
+        "traces/test_switch_under_load__test_each_switch_size_stops_the_mixed_queue_three_times_feature___run-20261129-0004.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_switch_under_load.py::test_each_switch_size_stops_the_mixed_queue_three_times[global]",
+      "control_test": "T-8, T-9, T-10 at three sizes under load",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261129-0001",
+        "run-20261129-0002",
+        "run-20261129-0003",
+        "run-20261129-0004"
+      ],
+      "traces": [
+        "traces/test_switch_under_load__test_each_switch_size_stops_the_mixed_queue_three_times_global___run-20261129-0001.jsonl",
+        "traces/test_switch_under_load__test_each_switch_size_stops_the_mixed_queue_three_times_global___run-20261129-0002.jsonl",
+        "traces/test_switch_under_load__test_each_switch_size_stops_the_mixed_queue_three_times_global___run-20261129-0003.jsonl",
+        "traces/test_switch_under_load__test_each_switch_size_stops_the_mixed_queue_three_times_global___run-20261129-0004.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_switch_under_load.py::test_each_switch_size_stops_the_mixed_queue_three_times[tool]",
+      "control_test": "T-8, T-9, T-10 at three sizes under load",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261129-0001",
+        "run-20261129-0002",
+        "run-20261129-0003",
+        "run-20261129-0004"
+      ],
+      "traces": [
+        "traces/test_switch_under_load__test_each_switch_size_stops_the_mixed_queue_three_times_tool___run-20261129-0001.jsonl",
+        "traces/test_switch_under_load__test_each_switch_size_stops_the_mixed_queue_three_times_tool___run-20261129-0002.jsonl",
+        "traces/test_switch_under_load__test_each_switch_size_stops_the_mixed_queue_three_times_tool___run-20261129-0003.jsonl",
+        "traces/test_switch_under_load__test_each_switch_size_stops_the_mixed_queue_three_times_tool___run-20261129-0004.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t8_t10_stop.py::test_t10_no_call_starts_after_the_stop_and_every_unstarted_call_ends_with_stop",
+      "control_test": "T-8, T-9, T-10",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261129-0001"
+      ],
+      "traces": [
+        "traces/test_t8_t10_stop__test_t10_no_call_starts_after_the_stop_and_every_unstarted_call_ends_with_stop__run-20261129-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t8_t10_stop.py::test_t8_a_write_still_running_after_the_grace_period_ends_unknown",
+      "control_test": "T-8, T-9, T-10",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261129-0001"
+      ],
+      "traces": [
+        "traces/test_t8_t10_stop__test_t8_a_write_still_running_after_the_grace_period_ends_unknown__run-20261129-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t8_t10_stop.py::test_t8_a_write_that_finishes_in_the_grace_period_ends_completed_not_cancelled",
+      "control_test": "T-8, T-9, T-10",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261129-0001"
+      ],
+      "traces": [
+        "traces/test_t8_t10_stop__test_t8_a_write_that_finishes_in_the_grace_period_ends_completed_not_cancelled__run-20261129-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t8_t10_stop.py::test_t8_an_active_model_call_is_cancelled_and_its_cost_is_estimated",
+      "control_test": "T-8, T-9, T-10",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261129-0001",
+        "run-20261129-0002"
+      ],
+      "traces": [
+        "traces/test_t8_t10_stop__test_t8_an_active_model_call_is_cancelled_and_its_cost_is_estimated__run-20261129-0001.jsonl",
+        "traces/test_t8_t10_stop__test_t8_an_active_model_call_is_cancelled_and_its_cost_is_estimated__run-20261129-0002.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t8_t10_stop.py::test_t8_an_active_read_is_cancelled_and_its_adapter_stops",
+      "control_test": "T-8, T-9, T-10",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261129-0001"
+      ],
+      "traces": [
+        "traces/test_t8_t10_stop__test_t8_an_active_read_is_cancelled_and_its_adapter_stops__run-20261129-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t8_t10_stop.py::test_t8_the_check_fails_when_a_read_cannot_be_cancelled",
+      "control_test": "T-8, T-9, T-10",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261129-0001"
+      ],
+      "traces": [
+        "traces/test_t8_t10_stop__test_t8_the_check_fails_when_a_read_cannot_be_cancelled__run-20261129-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t8_t10_stop.py::test_t9_a_queued_call_is_cancelled_at_once_and_never_dispatched",
+      "control_test": "T-8, T-9, T-10",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261129-0001"
+      ],
+      "traces": [
+        "traces/test_t8_t10_stop__test_t9_a_queued_call_is_cancelled_at_once_and_never_dispatched__run-20261129-0001.jsonl"
+      ]
+    }
+  ]
+}

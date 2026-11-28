@@ -1,0 +1,12 @@
+{
+ "call_id": "c-0030",
+ "data": {
+  "fallback_from": null,
+  "path": "[redacted n=42 sha=f14249cc]",
+  "sha256": "[redacted n=64 sha=a835f4c0]",
+  "template_id": "TPL-16",
+  "written": true
+ },
+ "obs_id": "o-0028",
+ "truncated": false
+}

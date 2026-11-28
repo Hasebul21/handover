@@ -1,0 +1,23 @@
+{
+ "call_id": "c-0005",
+ "data": {
+  "records": [
+   {
+    "counted_days": [
+     "2026-12-08"
+    ],
+    "employee_id": "E016",
+    "end_date": "2026-12-08",
+    "leave_id": "[redacted n=5 sha=5da87fce]",
+    "leave_type": "[redacted n=6 sha=ee5e2878]",
+    "message_id": null,
+    "request_id": null,
+    "start_date": "2026-12-08",
+    "status": "[redacted n=8 sha=2687f86e]",
+    "working_days": 1
+   }
+  ]
+ },
+ "obs_id": "o-0003",
+ "truncated": false
+}

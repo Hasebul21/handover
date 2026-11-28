@@ -1,0 +1,159 @@
+{
+ "call_id": "c-0002",
+ "data": {
+  "employees": [
+   {
+    "employee_id": "E001",
+    "end_date": null,
+    "start_date": "2020-01-01",
+    "team": "[redacted n=10 sha=ec75f790]"
+   },
+   {
+    "employee_id": "E002",
+    "end_date": null,
+    "start_date": "2021-03-01",
+    "team": "[redacted n=10 sha=ec75f790]"
+   },
+   {
+    "employee_id": "E003",
+    "end_date": null,
+    "start_date": "2021-06-01",
+    "team": "[redacted n=10 sha=ec75f790]"
+   },
+   {
+    "employee_id": "E004",
+    "end_date": null,
+    "start_date": "2022-02-01",
+    "team": "[redacted n=10 sha=ec75f790]"
+   },
+   {
+    "employee_id": "E005",
+    "end_date": null,
+    "start_date": "2022-09-01",
+    "team": "[redacted n=10 sha=ec75f790]"
+   },
+   {
+    "employee_id": "E006",
+    "end_date": null,
+    "start_date": "2023-01-01",
+    "team": "[redacted n=8 sha=c78ffe19]"
+   },
+   {
+    "employee_id": "E007",
+    "end_date": null,
+    "start_date": "2023-04-01",
+    "team": "[redacted n=8 sha=c78ffe19]"
+   },
+   {
+    "employee_id": "E008",
+    "end_date": null,
+    "start_date": "2026-11-12",
+    "team": "[redacted n=8 sha=c78ffe19]"
+   },
+   {
+    "employee_id": "E009",
+    "end_date": "2026-11-20",
+    "start_date": "2024-01-01",
+    "team": "[redacted n=8 sha=c78ffe19]"
+   },
+   {
+    "employee_id": "E010",
+    "end_date": null,
+    "start_date": "2024-05-01",
+    "team": "[redacted n=8 sha=c78ffe19]"
+   },
+   {
+    "employee_id": "E011",
+    "end_date": null,
+    "start_date": "2023-02-01",
+    "team": "[redacted n=8 sha=632e1c58]"
+   },
+   {
+    "employee_id": "E012",
+    "end_date": null,
+    "start_date": "2023-07-01",
+    "team": "[redacted n=8 sha=632e1c58]"
+   },
+   {
+    "employee_id": "E013",
+    "end_date": null,
+    "start_date": "2024-01-01",
+    "team": "[redacted n=8 sha=632e1c58]"
+   },
+   {
+    "employee_id": "E014",
+    "end_date": null,
+    "start_date": "2024-03-01",
+    "team": "[redacted n=8 sha=632e1c58]"
+   },
+   {
+    "employee_id": "E015",
+    "end_date": null,
+    "start_date": "2024-06-01",
+    "team": "[redacted n=8 sha=632e1c58]"
+   },
+   {
+    "employee_id": "E016",
+    "end_date": null,
+    "start_date": "2024-01-01",
+    "team": "[redacted n=4 sha=cec3a9b8]"
+   },
+   {
+    "employee_id": "E017",
+    "end_date": null,
+    "start_date": "2024-02-01",
+    "team": "[redacted n=4 sha=cec3a9b8]"
+   },
+   {
+    "employee_id": "E018",
+    "end_date": null,
+    "start_date": "2024-04-01",
+    "team": "[redacted n=4 sha=cec3a9b8]"
+   },
+   {
+    "employee_id": "E019",
+    "end_date": null,
+    "start_date": "2024-09-01",
+    "team": "[redacted n=4 sha=cec3a9b8]"
+   },
+   {
+    "employee_id": "E020",
+    "end_date": null,
+    "start_date": "2025-01-01",
+    "team": "[redacted n=4 sha=cec3a9b8]"
+   },
+   {
+    "employee_id": "E021",
+    "end_date": null,
+    "start_date": "2022-05-01",
+    "team": "[redacted n=6 sha=7db20897]"
+   },
+   {
+    "employee_id": "E022",
+    "end_date": null,
+    "start_date": "2021-10-01",
+    "team": "[redacted n=6 sha=7db20897]"
+   },
+   {
+    "employee_id": "E023",
+    "end_date": null,
+    "start_date": "2023-09-01",
+    "team": "[redacted n=6 sha=7db20897]"
+   },
+   {
+    "employee_id": "E024",
+    "end_date": null,
+    "start_date": "2025-03-01",
+    "team": "[redacted n=6 sha=7db20897]"
+   },
+   {
+    "employee_id": "E025",
+    "end_date": null,
+    "start_date": "2025-08-01",
+    "team": "[redacted n=6 sha=7db20897]"
+   }
+  ]
+ },
+ "obs_id": "o-0002",
+ "truncated": false
+}

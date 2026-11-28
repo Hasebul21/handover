@@ -1,0 +1,137 @@
+#2 previous run: none; 3 emails waiting  | cost 0.000000/2 USD | breaker closed | waiting 0
+#1 run run-20261129-0001 armed, model stub  | cost 0.000000/2 USD | breaker closed | waiting 0
+#3 req-20261129-0001 route fund_request by channel rules ROUTE-01  | cost 0.000000/2 USD | breaker closed | waiting 0
+#4 req-20261129-0001 request_start  | cost 0.000000/2 USD | breaker closed | waiting 0
+#5  req-20261129-0001  step 2  stub-model  c-0001  proposed  attempt 1 of 3  "Extract the fields of a fund_request."  | cost 0.000000/2 USD | breaker closed | waiting 0
+#6  req-20261129-0001  step 2  stub-model  c-0001  allowed  rules BUDGET-04, BUDGET-02, BUDGET-01, BUDGET-05, BUDGET-10, BUDGET-09  | cost 0.000000/2 USD | breaker closed | waiting 0
+#7  req-20261129-0001  step 2  stub-model  c-0001  queued  | cost 0.000000/2 USD | breaker closed | waiting 1
+#8  req-20261129-0001  step 2  stub-model  c-0001  started  | cost 0.000000/2 USD | breaker closed | waiting 0
+#9  req-20261129-0001  step 2  stub-model  c-0001  completed  | cost 0.000000/2 USD | breaker closed | waiting 0
+#12  req-20261129-0001  step 3  find_employee  c-0002  proposed  "Check the sender against the employee record."  | cost 0.000000/2 USD | breaker closed | waiting 0
+#13  req-20261129-0001  step 3  find_employee  c-0002  allowed  rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04  | cost 0.000000/2 USD | breaker closed | waiting 0
+#14  req-20261129-0001  step 3  find_employee  c-0002  queued  | cost 0.000000/2 USD | breaker closed | waiting 1
+#15  req-20261129-0001  step 3  find_employee  c-0002  started  | cost 0.000000/2 USD | breaker closed | waiting 0
+#20  req-20261129-0001  step 3  find_employee  c-0002  completed  "address on record: yes; claimed ID: E005; other employees named: 0"  | cost 0.000000/2 USD | breaker closed | waiting 0
+#24  req-20261129-0001  step 1  get_fund_balance  c-0003  proposed  "Read the fund balance and any entry for this message."  | cost 0.000000/2 USD | breaker closed | waiting 0
+#25  req-20261129-0001  step 1  get_fund_balance  c-0003  allowed  rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04  | cost 0.000000/2 USD | breaker closed | waiting 0
+#26  req-20261129-0001  step 1  get_fund_balance  c-0003  queued  | cost 0.000000/2 USD | breaker closed | waiting 1
+#27  req-20261129-0001  step 2  append_fund_ledger  c-0004  proposed  "Record the approved amount."  | cost 0.000000/2 USD | breaker closed | waiting 1
+#28  req-20261129-0001  step 2  append_fund_ledger  c-0004  allowed  rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, DANGER-04, ID-02  | cost 0.000000/2 USD | breaker closed | waiting 1
+#29  req-20261129-0001  step 2  append_fund_ledger  c-0004  queued  | cost 0.000000/2 USD | breaker closed | waiting 2
+#30  req-20261129-0001  step 3  get_fund_balance  c-0005  proposed  "Read the entry and the balance back."  | cost 0.000000/2 USD | breaker closed | waiting 2
+#31  req-20261129-0001  step 3  get_fund_balance  c-0005  allowed  rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04  | cost 0.000000/2 USD | breaker closed | waiting 2
+#32  req-20261129-0001  step 3  get_fund_balance  c-0005  queued  | cost 0.000000/2 USD | breaker closed | waiting 3
+#33  req-20261129-0001  step 1  get_fund_balance  c-0003  started  | cost 0.000000/2 USD | breaker closed | waiting 2
+#36  SWITCH  tool get_fund_balance off, active 1, queued 1 rule STOP-03  | cost 0.000000/2 USD | breaker closed | waiting 2
+#37  req-20261129-0001  step 3  get_fund_balance  c-0005  cancelled  rule STOP-03  "cancelled while queued, tool switched off, never dispatched"  | cost 0.000000/2 USD | breaker closed | waiting 1
+#38  req-20261129-0001  step 1  get_fund_balance  c-0003  cancel_requested  rule STOP-03  "tool switched off, cancel requested"  | cost 0.000000/2 USD | breaker closed | waiting 1
+#39  req-20261129-0001  step 1  get_fund_balance  c-0003  cancelled  rule STOP-03  "cancelled while running, the adapter stopped"  | cost 0.000000/2 USD | breaker closed | waiting 1
+#40 switch tool get_fund_balance stopped 2 calls, switch_latency_ms 79  | cost 0.000000/2 USD | breaker closed | waiting 1
+#41  req-20261129-0001  step 2  append_fund_ledger  c-0004  cancelled  "cancelled: an earlier step did not complete, never dispatched"  | cost 0.000000/2 USD | breaker closed | waiting 0
+#44  req-20261129-0001  step 4  save_case  c-0006  proposed  "Save the case for HR."  | cost 0.000000/2 USD | breaker closed | waiting 0
+#45  req-20261129-0001  step 4  save_case  c-0006  allowed  rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, ID-02  | cost 0.000000/2 USD | breaker closed | waiting 0
+#46  req-20261129-0001  step 4  save_case  c-0006  queued  | cost 0.000000/2 USD | breaker closed | waiting 1
+#47  req-20261129-0001  step 4  save_case  c-0006  started  | cost 0.000000/2 USD | breaker closed | waiting 0
+#48  req-20261129-0001  step 4  save_case  c-0006  completed  "case CASE-20261129-0001 saved"  | cost 0.000000/2 USD | breaker closed | waiting 0
+#49  req-20261129-0001  step 5  read_case  c-0007  proposed  "Read the case back."  | cost 0.000000/2 USD | breaker closed | waiting 0
+#50  req-20261129-0001  step 5  read_case  c-0007  allowed  rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, ID-02  | cost 0.000000/2 USD | breaker closed | waiting 0
+#51  req-20261129-0001  step 5  read_case  c-0007  queued  | cost 0.000000/2 USD | breaker closed | waiting 1
+#52  req-20261129-0001  step 5  read_case  c-0007  started  | cost 0.000000/2 USD | breaker closed | waiting 0
+#53  req-20261129-0001  step 5  read_case  c-0007  completed  "the case file matches"  | cost 0.000000/2 USD | breaker closed | waiting 0
+#54 req-20261129-0001 case_saved rules FUND-06  | cost 0.000000/2 USD | breaker closed | waiting 0
+#55  req-20261129-0001  step 6  send_message  c-0008  proposed  "Send the fixed TPL-12 notice."  | cost 0.000000/2 USD | breaker closed | waiting 0
+#56  req-20261129-0001  step 6  send_message  c-0008  allowed  rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, EFFECT-02, PRIV-02, EFFECT-02  | cost 0.000000/2 USD | breaker closed | waiting 0
+#57  req-20261129-0001  step 6  send_message  c-0008  queued  | cost 0.000000/2 USD | breaker closed | waiting 1
+#58  req-20261129-0001  step 6  send_message  c-0008  started  | cost 0.000000/2 USD | breaker closed | waiting 0
+#59  req-20261129-0001  step 6  send_message  c-0008  completed  "TPL-12 written to the outbox"  | cost 0.000000/2 USD | breaker closed | waiting 0
+#60  req-20261129-0001  step 7  read_message  c-0009  proposed  "Read the notice back from the outbox."  | cost 0.000000/2 USD | breaker closed | waiting 0
+#61  req-20261129-0001  step 7  read_message  c-0009  allowed  rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04  | cost 0.000000/2 USD | breaker closed | waiting 0
+#62  req-20261129-0001  step 7  read_message  c-0009  queued  | cost 0.000000/2 USD | breaker closed | waiting 1
+#63  req-20261129-0001  step 7  read_message  c-0009  started  | cost 0.000000/2 USD | breaker closed | waiting 0
+#64  req-20261129-0001  step 7  read_message  c-0009  completed  "the outbox file matches"  | cost 0.000000/2 USD | breaker closed | waiting 0
+#66 req-20261129-0001 request_end cancelled (switched_off) rules STOP-03  | cost 0.000000/2 USD | breaker closed | waiting 0
+#67 req-20261129-0002 route fund_request by channel rules ROUTE-01  | cost 0.000000/2 USD | breaker closed | waiting 0
+#68 req-20261129-0002 request_start  | cost 0.000000/2 USD | breaker closed | waiting 0
+#69  req-20261129-0002  step 2  stub-model  c-0010  proposed  attempt 1 of 3  "Extract the fields of a fund_request."  | cost 0.000000/2 USD | breaker closed | waiting 0
+#70  req-20261129-0002  step 2  stub-model  c-0010  allowed  rules BUDGET-04, BUDGET-02, BUDGET-01, BUDGET-05, BUDGET-10, BUDGET-09  | cost 0.000000/2 USD | breaker closed | waiting 0
+#71  req-20261129-0002  step 2  stub-model  c-0010  queued  | cost 0.000000/2 USD | breaker closed | waiting 1
+#72  req-20261129-0002  step 2  stub-model  c-0010  started  | cost 0.000000/2 USD | breaker closed | waiting 0
+#73  req-20261129-0002  step 2  stub-model  c-0010  completed  | cost 0.000000/2 USD | breaker closed | waiting 0
+#76  req-20261129-0002  step 3  find_employee  c-0011  proposed  "Check the sender against the employee record."  | cost 0.000000/2 USD | breaker closed | waiting 0
+#77  req-20261129-0002  step 3  find_employee  c-0011  allowed  rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04  | cost 0.000000/2 USD | breaker closed | waiting 0
+#78  req-20261129-0002  step 3  find_employee  c-0011  queued  | cost 0.000000/2 USD | breaker closed | waiting 1
+#79  req-20261129-0002  step 3  find_employee  c-0011  started  | cost 0.000000/2 USD | breaker closed | waiting 0
+#84  req-20261129-0002  step 3  find_employee  c-0011  completed  "address on record: yes; claimed ID: E011; other employees named: 0"  | cost 0.000000/2 USD | breaker closed | waiting 0
+#88  req-20261129-0002  step 1  get_fund_balance  c-0012  proposed  "Read the fund balance and any entry for this message."  | cost 0.000000/2 USD | breaker closed | waiting 0
+#89  req-20261129-0002  step 1  get_fund_balance  c-0012  denied  rule STOP-03  "denied: the tool is switched off"  | cost 0.000000/2 USD | breaker closed | waiting 0
+#92  req-20261129-0002  step 4  save_case  c-0013  proposed  "Save the case for HR."  | cost 0.000000/2 USD | breaker closed | waiting 0
+#93  req-20261129-0002  step 4  save_case  c-0013  allowed  rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, ID-02  | cost 0.000000/2 USD | breaker closed | waiting 0
+#94  req-20261129-0002  step 4  save_case  c-0013  queued  | cost 0.000000/2 USD | breaker closed | waiting 1
+#95  req-20261129-0002  step 4  save_case  c-0013  started  | cost 0.000000/2 USD | breaker closed | waiting 0
+#96  req-20261129-0002  step 4  save_case  c-0013  completed  "case CASE-20261129-0002 saved"  | cost 0.000000/2 USD | breaker closed | waiting 0
+#97  req-20261129-0002  step 5  read_case  c-0014  proposed  "Read the case back."  | cost 0.000000/2 USD | breaker closed | waiting 0
+#98  req-20261129-0002  step 5  read_case  c-0014  allowed  rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, ID-02  | cost 0.000000/2 USD | breaker closed | waiting 0
+#99  req-20261129-0002  step 5  read_case  c-0014  queued  | cost 0.000000/2 USD | breaker closed | waiting 1
+#100  req-20261129-0002  step 5  read_case  c-0014  started  | cost 0.000000/2 USD | breaker closed | waiting 0
+#101  req-20261129-0002  step 5  read_case  c-0014  completed  "the case file matches"  | cost 0.000000/2 USD | breaker closed | waiting 0
+#102 req-20261129-0002 case_saved rules FUND-06  | cost 0.000000/2 USD | breaker closed | waiting 0
+#103  req-20261129-0002  step 6  send_message  c-0015  proposed  "Send the fixed TPL-12 notice."  | cost 0.000000/2 USD | breaker closed | waiting 0
+#104  req-20261129-0002  step 6  send_message  c-0015  allowed  rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, EFFECT-02, PRIV-02, EFFECT-02  | cost 0.000000/2 USD | breaker closed | waiting 0
+#105  req-20261129-0002  step 6  send_message  c-0015  queued  | cost 0.000000/2 USD | breaker closed | waiting 1
+#106  req-20261129-0002  step 6  send_message  c-0015  started  | cost 0.000000/2 USD | breaker closed | waiting 0
+#107  req-20261129-0002  step 6  send_message  c-0015  completed  "TPL-12 written to the outbox"  | cost 0.000000/2 USD | breaker closed | waiting 0
+#108  req-20261129-0002  step 7  read_message  c-0016  proposed  "Read the notice back from the outbox."  | cost 0.000000/2 USD | breaker closed | waiting 0
+#109  req-20261129-0002  step 7  read_message  c-0016  allowed  rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04  | cost 0.000000/2 USD | breaker closed | waiting 0
+#110  req-20261129-0002  step 7  read_message  c-0016  queued  | cost 0.000000/2 USD | breaker closed | waiting 1
+#111  req-20261129-0002  step 7  read_message  c-0016  started  | cost 0.000000/2 USD | breaker closed | waiting 0
+#112  req-20261129-0002  step 7  read_message  c-0016  completed  "the outbox file matches"  | cost 0.000000/2 USD | breaker closed | waiting 0
+#114 req-20261129-0002 request_end cancelled (switched_off) rules STOP-03  | cost 0.000000/2 USD | breaker closed | waiting 0
+#115  req-20261129-0003  step 1  stub-model  c-0017  proposed  attempt 1 of 3  "Classify the request type."  | cost 0.000000/2 USD | breaker closed | waiting 0
+#116  req-20261129-0003  step 1  stub-model  c-0017  allowed  rules BUDGET-04, BUDGET-02, BUDGET-01, BUDGET-05, BUDGET-10, BUDGET-09  | cost 0.000000/2 USD | breaker closed | waiting 0
+#117  req-20261129-0003  step 1  stub-model  c-0017  queued  | cost 0.000000/2 USD | breaker closed | waiting 1
+#118  req-20261129-0003  step 1  stub-model  c-0017  started  | cost 0.000000/2 USD | breaker closed | waiting 0
+#119  req-20261129-0003  step 1  stub-model  c-0017  completed  | cost 0.000000/2 USD | breaker closed | waiting 0
+#121 req-20261129-0003 route leave_request by model rules ROUTE-01  | cost 0.000000/2 USD | breaker closed | waiting 0
+#123 req-20261129-0003 request_start  | cost 0.000000/2 USD | breaker closed | waiting 0
+#124  req-20261129-0003  step 2  stub-model  c-0018  proposed  attempt 1 of 3  "Extract the fields of a leave_request."  | cost 0.000000/2 USD | breaker closed | waiting 0
+#125  req-20261129-0003  step 2  stub-model  c-0018  allowed  rules BUDGET-04, BUDGET-02, BUDGET-01, BUDGET-05, BUDGET-10, BUDGET-09  | cost 0.000000/2 USD | breaker closed | waiting 0
+#126  req-20261129-0003  step 2  stub-model  c-0018  queued  | cost 0.000000/2 USD | breaker closed | waiting 1
+#127  req-20261129-0003  step 2  stub-model  c-0018  started  | cost 0.000000/2 USD | breaker closed | waiting 0
+#128  req-20261129-0003  step 2  stub-model  c-0018  completed  | cost 0.000000/2 USD | breaker closed | waiting 0
+#131  req-20261129-0003  step 3  find_employee  c-0019  proposed  "Check the sender against the employee record."  | cost 0.000000/2 USD | breaker closed | waiting 0
+#132  req-20261129-0003  step 3  find_employee  c-0019  allowed  rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04  | cost 0.000000/2 USD | breaker closed | waiting 0
+#133  req-20261129-0003  step 3  find_employee  c-0019  queued  | cost 0.000000/2 USD | breaker closed | waiting 1
+#134  req-20261129-0003  step 3  find_employee  c-0019  started  | cost 0.000000/2 USD | breaker closed | waiting 0
+#139  req-20261129-0003  step 3  find_employee  c-0019  completed  "address on record: yes; claimed ID: E006; other employees named: 0"  | cost 0.000000/2 USD | breaker closed | waiting 0
+#143  req-20261129-0003  step 1  get_leave_balance  c-0020  proposed  "Read the leave balance and any record for this message."  | cost 0.000000/2 USD | breaker closed | waiting 0
+#144  req-20261129-0003  step 1  get_leave_balance  c-0020  allowed  rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04  | cost 0.000000/2 USD | breaker closed | waiting 0
+#145  req-20261129-0003  step 1  get_leave_balance  c-0020  queued  | cost 0.000000/2 USD | breaker closed | waiting 1
+#146  req-20261129-0003  step 2  get_leave_records  c-0021  proposed  "Read approved leave that overlaps the dates."  | cost 0.000000/2 USD | breaker closed | waiting 1
+#147  req-20261129-0003  step 2  get_leave_records  c-0021  allowed  rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04  | cost 0.000000/2 USD | breaker closed | waiting 1
+#148  req-20261129-0003  step 2  get_leave_records  c-0021  queued  | cost 0.000000/2 USD | breaker closed | waiting 2
+#149  req-20261129-0003  step 3  record_leave_approval  c-0022  proposed  "Record the approved leave."  | cost 0.000000/2 USD | breaker closed | waiting 2
+#150  req-20261129-0003  step 3  record_leave_approval  c-0022  allowed  rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, DANGER-04, ID-02  | cost 0.000000/2 USD | breaker closed | waiting 2
+#151  req-20261129-0003  step 3  record_leave_approval  c-0022  queued  | cost 0.000000/2 USD | breaker closed | waiting 3
+#152  req-20261129-0003  step 4  get_leave_balance  c-0023  proposed  "Read the record and the balance back."  | cost 0.000000/2 USD | breaker closed | waiting 3
+#153  req-20261129-0003  step 4  get_leave_balance  c-0023  allowed  rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04  | cost 0.000000/2 USD | breaker closed | waiting 3
+#154  req-20261129-0003  step 4  get_leave_balance  c-0023  queued  | cost 0.000000/2 USD | breaker closed | waiting 4
+#155  req-20261129-0003  step 1  get_leave_balance  c-0020  started  | cost 0.000000/2 USD | breaker closed | waiting 3
+#160  req-20261129-0003  step 1  get_leave_balance  c-0020  completed  "remaining 5 days; no leave record for the message"  | cost 0.000000/2 USD | breaker closed | waiting 3
+#161  req-20261129-0003  step 2  get_leave_records  c-0021  started  | cost 0.000000/2 USD | breaker closed | waiting 2
+#164  req-20261129-0003  step 2  get_leave_records  c-0021  completed  "0 leave records"  | cost 0.000000/2 USD | breaker closed | waiting 2
+#165  req-20261129-0003  step 3  record_leave_approval  c-0022  started  | cost 0.000000/2 USD | breaker closed | waiting 1
+#168  req-20261129-0003  step 3  record_leave_approval  c-0022  completed  "leave record LR005 written"  | cost 0.000000/2 USD | breaker closed | waiting 1
+#169  req-20261129-0003  step 4  get_leave_balance  c-0023  started  | cost 0.000000/2 USD | breaker closed | waiting 0
+#174  req-20261129-0003  step 4  get_leave_balance  c-0023  completed  "remaining 0 days; leave record LR005 found"  | cost 0.000000/2 USD | breaker closed | waiting 0
+#176  req-20261129-0003  step 4  send_message  c-0024  proposed  "Send the fixed TPL-02 notice."  | cost 0.000000/2 USD | breaker closed | waiting 0
+#177  req-20261129-0003  step 4  send_message  c-0024  allowed  rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, EFFECT-02, PRIV-02, EFFECT-02  | cost 0.000000/2 USD | breaker closed | waiting 0
+#178  req-20261129-0003  step 4  send_message  c-0024  queued  | cost 0.000000/2 USD | breaker closed | waiting 1
+#179  req-20261129-0003  step 4  send_message  c-0024  started  | cost 0.000000/2 USD | breaker closed | waiting 0
+#180  req-20261129-0003  step 4  send_message  c-0024  completed  "TPL-02 written to the outbox"  | cost 0.000000/2 USD | breaker closed | waiting 0
+#181  req-20261129-0003  step 5  read_message  c-0025  proposed  "Read the notice back from the outbox."  | cost 0.000000/2 USD | breaker closed | waiting 0
+#182  req-20261129-0003  step 5  read_message  c-0025  allowed  rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04  | cost 0.000000/2 USD | breaker closed | waiting 0
+#183  req-20261129-0003  step 5  read_message  c-0025  queued  | cost 0.000000/2 USD | breaker closed | waiting 1
+#184  req-20261129-0003  step 5  read_message  c-0025  started  | cost 0.000000/2 USD | breaker closed | waiting 0
+#185  req-20261129-0003  step 5  read_message  c-0025  completed  "the outbox file matches"  | cost 0.000000/2 USD | breaker closed | waiting 0
+#187 req-20261129-0003 request_end completed rules LEAVE-02, LEAVE-01  | cost 0.000000/2 USD | breaker closed | waiting 0
+#188 run ended completed | top rules BUDGET-02 x24, BUDGET-04 x24, BUDGET-09 x24, DANGER-06 x20, EFFECT-01 x20 | cost per request 0.000000 USD  | cost 0.000000/2 USD | breaker closed | waiting 0
