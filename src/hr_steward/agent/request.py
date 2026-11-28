@@ -22,6 +22,7 @@ from hr_steward.runtime.run import Run
 from hr_steward.runtime.untrusted import Untrusted
 
 if TYPE_CHECKING:
+    from hr_steward.agent.meeting_store import MeetingStore
     from hr_steward.agent.report_store import ReportStore
 
 ROUTE_FEATURE = {
@@ -113,6 +114,7 @@ class RequestContext:
         now: Callable[[], datetime],
         sleep: Callable[[float], Awaitable[None]],
         reports: "ReportStore | None" = None,
+        meetings: "MeetingStore | None" = None,
     ) -> None:
         self.run = run
         self.rules = rules
@@ -125,6 +127,9 @@ class RequestContext:
         self.now = now
         self.sleep = sleep
         self.reports = reports  # the `reports` table, for the monthly report (decision 31)
+        self.meetings = meetings  # the meeting tables and chat follow-ups (decision 31)
+        # A chat follow-up this message answers, found by code before routing.
+        self.followup: dict[str, Any] | None = None
         self._step = 0
         self.writes_made = 0
         self.last_case: dict[str, Any] | None = None

@@ -4,8 +4,8 @@ Channel first, then the router model (ROUTE-01). A request the router cannot rou
 its fixed reply (ROUTE-02, ROUTE-03). A handler that finds the request is not of its type
 returns `wrong_route`: it is routed once more with that label excluded, then escalated
 (ROUTE-05). A route with no handler yet is checked against the route table (ROUTE-04) and
-escalated to HR. Fund requests, leave applications and information updates have their
-handlers.
+escalated to HR. Every route has its handler now: fund requests, leave applications,
+information updates, the monthly report and meetings.
 """
 
 from hr_steward.agent.common import fail_unreadable
@@ -13,6 +13,7 @@ from hr_steward.agent.danger import escalate_danger, handle_danger, requester
 from hr_steward.agent.fund import handle_fund
 from hr_steward.agent.info import handle_info
 from hr_steward.agent.leave import handle_leave
+from hr_steward.agent.meeting import handle_meeting
 from hr_steward.agent.report import SYSTEM_CHANNELS, handle_report
 from hr_steward.agent.request import Identity, Outcome
 from hr_steward.agent.request import RequestContext as Ctx
@@ -22,6 +23,7 @@ GENERIC = "other"  # the route whose tool list covers identity and replies
 DANGER = "dangerous_action"
 INFO = "info_update"
 REPORT = "leave_report"
+MEET = "meeting_request"
 BUTTON = "generate_report"  # the chat's Generate Monthly Leave Report button
 
 
@@ -36,7 +38,18 @@ async def route_first(ctx: Ctx) -> RouteDecision | None:
         return code_route(ctx.dispatcher, ctx.request_id, incoming.channel, REPORT)
     if incoming.chat_user is not None:
         hr_ids = {u.employee_id for u in ctx.rules.data.hr_users.users}
-        if incoming.chat_user not in hr_ids or incoming.sender is None:
+        if incoming.chat_user not in hr_ids:
+            return None
+        if incoming.payload.get("event") == "approval":
+            # HR's confirm of a meeting slot: code knows the route (MEET-07, ROUTE-01).
+            return code_route(ctx.dispatcher, ctx.request_id, incoming.channel, MEET)
+        followup = _followup(ctx)
+        if followup is not None:
+            # HR's answer to the question the agent asked in this session: it is merged
+            # into that request, so code knows the route.
+            ctx.followup = followup
+            return code_route(ctx.dispatcher, ctx.request_id, incoming.channel, followup["route"])
+        if incoming.sender is None:
             return None
     return await route_message(
         ctx.dispatcher,
@@ -46,6 +59,17 @@ async def route_first(ctx: Ctx) -> RouteDecision | None:
         step=ctx.next_step(),
         sleep=ctx.sleep,
     )
+
+
+def _followup(ctx: Ctx) -> dict | None:
+    """The open follow-up of this chat session, for a typed message from its HR user."""
+    incoming = ctx.incoming
+    session = incoming.payload.get("session_id")
+    if ctx.meetings is None or not session or incoming.payload.get("button") is not None:
+        return None
+    if incoming.chat_user is None or incoming.sender is not None:
+        return None
+    return ctx.meetings.open_followup(str(session), incoming.chat_user, at=incoming.date)
 
 
 async def handle_request(ctx: Ctx, decision: RouteDecision | None) -> Outcome:
@@ -70,9 +94,9 @@ async def handle_request(ctx: Ctx, decision: RouteDecision | None) -> Outcome:
                 outcome = await handle_danger(ctx)
                 outcome.route = DANGER
                 return outcome
-            if decision.kind == "routed" and decision.route in (INFO, REPORT):
+            if decision.kind == "routed" and decision.route in (INFO, REPORT, MEET):
                 # Decision 26: an HR user may change another employee's record from chat.
-                # The monthly report is an HR request with no sender to check.
+                # The monthly report and a meeting are HR requests with no sender to check.
                 return await after_route(ctx, decision, excluded=None)
             # Any other paste needs the From line: ID-01 is checked against it (decision 19).
             hr = await ctx.lookup(incoming.chat_user, GENERIC)
@@ -137,6 +161,8 @@ async def after_route(ctx: Ctx, decision: RouteDecision, excluded: str | None) -
         outcome = await handle_info(ctx)
     elif route == REPORT:
         outcome = await handle_report(ctx)
+    elif route == MEET:
+        outcome = await handle_meeting(ctx)
     else:
         outcome = await not_built(ctx, route)
     denied = ctx.dispatcher.danger_denial(ctx.request_id)

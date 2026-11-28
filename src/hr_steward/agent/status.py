@@ -126,15 +126,25 @@ class StatusEvents:
             )
         elif control == "request_end":
             case_file = record.get("case_file")
-            self.record(
-                request_id,
-                status_for(
-                    record["outcome"], record.get("route"), partial=bool(record.get("partial"))
-                ),
-                ts=record["ts"],
-                rule_id=rules[0] if rules else None,
-                case_id=Path(case_file).stem if case_file else None,
+            status = status_for(
+                record["outcome"],
+                record.get("route"),
+                partial=bool(record.get("partial")),
+                booked=bool(record.get("booked")),
             )
+            if record["outcome"] == "completed" and record.get("booking") == "cancelled":
+                status = "cancelled"  # HR cancelled the proposal in the chat
+            event = {
+                "ts": record["ts"],
+                "rule_id": rules[0] if rules else None,
+                "case_id": Path(case_file).stem if case_file else None,
+            }
+            self.record(request_id, status, **event)
+            continues = record.get("continues")
+            if isinstance(continues, str) and continues != request_id:
+                # A request this one continues ends the same way: the proposal HR confirmed,
+                # or the chat question HR answered.
+                self.record(continues, status, **event)
             self._holds(record)
 
     def _holds(self, record: dict[str, Any]) -> None:

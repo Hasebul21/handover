@@ -23,6 +23,7 @@ from hr_steward.agent.cases import CaseStore
 from hr_steward.agent.chat import CHANNEL as CHAT_CHANNEL
 from hr_steward.agent.chat import ChatItem, parse_paste, scan_chat
 from hr_steward.agent.claims import Claims, fingerprint
+from hr_steward.agent.meeting_store import MeetingStore
 from hr_steward.agent.pipeline import (
     GENERIC,
     handle_request,
@@ -56,6 +57,7 @@ from hr_steward.sandbox.seed import SeedPolicy
 from hr_steward.sandbox.settings import SandboxSettings
 from hr_steward.state import AgentState
 from hr_steward.tools.files import FileTools
+from hr_steward.tools.meetings import MeetingTools
 from hr_steward.tools.reports import ReportTools
 
 DHAKA = clock.COMPANY_TZ
@@ -278,6 +280,7 @@ class _Worker:
         self.chat_folder = cfg.path("mailbox/chat")
         self.cases = CaseStore(cfg.path("outputs/cases"))
         self.reports = ReportStore(state)
+        self.meetings = MeetingStore(state)
         self.outbox = Outbox.from_rules(self.rules, cfg.root)
         self.runtime = Runtime(cfg.path("traces"))
         self.previous: dict[str, Any] | None = None
@@ -308,6 +311,7 @@ class _Worker:
         ReportTools(root=self.cfg.root, rules=self.rules, run_id=lambda: holder["run_id"]).register(
             registry
         )
+        MeetingTools(self.rules).register(registry)
         run = self.runtime.start_run(
             model=self.model,
             tools=registry,
@@ -534,6 +538,7 @@ class _Worker:
             now=clock.now,
             sleep=asyncio.sleep,
             reports=self.reports,
+            meetings=self.meetings,
         )
 
     async def _mail(self, run: Run, scope: RequestScope, item: InboxItem) -> bool:
@@ -602,6 +607,14 @@ class _Worker:
         if item.button is not None:
             # The chat's Generate button: code knows the route and the month, if one is set.
             payload.update(button=item.button, month=item.month)
+        if item.event is not None:
+            # HR's confirm or cancel of a proposed meeting slot (MEET-07).
+            payload.update(
+                event=item.event,
+                proposal_id=item.proposal_id,
+                slot_id=item.slot_id,
+                decision=item.decision,
+            )
         incoming = Incoming(
             key=item.key,
             message_id=None,
