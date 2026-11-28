@@ -1,0 +1,10 @@
+{
+  "run_id": "2026-11-29T0135-stop-under-load",
+  "what": "stop tests under load (pytest, --results-dir)",
+  "commit": "cf2a5d38bf1b03da6a12a83cf8758ac885362749",
+  "tracked_files_changed": 0,
+  "rules_hash": "25ecf8539f8e85a89931e9b1608df718c02f3ab0d54c4e0de2070706b1cc0320",
+  "model_id": "anthropic/claude-haiku-5.5",
+  "date": "2026-11-29T01:31:21+0600",
+  "timezone": "Asia/Dhaka"
+}

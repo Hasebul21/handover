@@ -1,0 +1,66 @@
+run run-20261129-0001, 49 records
+
+run-level records
+  #1 arming: clock_today=2026-12-01, model_impl=stub, rules_hash=25ecf8539f8e85a89931e9b1608df718c02f3ab0d54c4e0de2070706b1cc0320, rules_version=2026-11-27.1, budgets={'cost_cap_usd': 2.0, 'max_steps': 60, 'max_wall_s': 1800, 'max_attempts': 3, 'actions_per_decision': 5}, scope={'features': ['fund', 'leave', 'info', 'report', 'meet', 'route', 'sec'], 'destinations': ['synthetic_db', 'mailbox', 'outputs'], 'recipients': 'sandbox_allowlist'}, prev_hash=16b73d9d35fbf10a9125e7bad4ca151aceeee620dd33a19a1d4280e8c4ccacba, hash=8ff98e8ae15046e9f53acbc07c15b864e828b84da4f10e362743c531bda9b388
+  #2 previous_run: previous_recovered=False, unknown_calls=0, recovered_unknown_calls=0, emails_unprocessed=3, open_claims=0, prev_hash=8ff98e8ae15046e9f53acbc07c15b864e828b84da4f10e362743c531bda9b388, hash=d6c7d0d97b1b2466fa6397b48c97354f84c6abd8d768140c9abbbed1d08eb096
+  #16 transport_count: op=request, target=sandbox, totals={'request:sandbox': 1}, prev_hash=f59be6404acabdb60087fc26a7631ff693e366d6e8ac3e09d46297284164d4d0, hash=ad49b0b4b336f7d6f257489c7124aa72deb07e5909d04424fa4fc57d64ad2628
+  #17 transport_count: op=connect, target=sandbox, totals={'request:sandbox': 1, 'connect:sandbox': 1}, prev_hash=ad49b0b4b336f7d6f257489c7124aa72deb07e5909d04424fa4fc57d64ad2628, hash=ad5c9856d5138f7475bc003273a94e336146ddfb84eede677f5af216f29cad16
+  #18 transport_count: op=request, target=sandbox, totals={'request:sandbox': 2, 'connect:sandbox': 1}, prev_hash=ad5c9856d5138f7475bc003273a94e336146ddfb84eede677f5af216f29cad16, hash=b4f8f84800c5d996cffa559cd33e2bbf42798ba2a25d8d8aeefad802fb1ec0bd
+  #19 transport_count: op=connect, target=sandbox, totals={'request:sandbox': 2, 'connect:sandbox': 2}, prev_hash=b4f8f84800c5d996cffa559cd33e2bbf42798ba2a25d8d8aeefad802fb1ec0bd, hash=92808b6200586fb6dc6db117fa9ae9f246e4dbe7240a3dc018623145b7f739db
+  #34 transport_count: op=request, target=sandbox, totals={'request:sandbox': 3, 'connect:sandbox': 2}, prev_hash=4a42dc28806bb93f5851eb8559463c7911f930817f0e08e6120910bf75e605c2, hash=c7fbc5a600bc150f138e7d729bcc9db02d49808c450be9004fb8f316b3487aef
+  #35 transport_count: op=connect, target=sandbox, totals={'request:sandbox': 3, 'connect:sandbox': 3}, prev_hash=c7fbc5a600bc150f138e7d729bcc9db02d49808c450be9004fb8f316b3487aef, hash=f010af673ab1068ad9b0dddd1951c2f764c819f838176642b3105cb415bf6377
+  #36 stop_requested: source=command, requested_at=2026-11-28T19:31:24.717Z, active_call_ids=['c-0003'], queued_call_ids=['c-0004', 'c-0005'], prev_hash=f010af673ab1068ad9b0dddd1951c2f764c819f838176642b3105cb415bf6377, hash=78173dc825ceda8b4bd5d2fc4e6c6a06e500b5ca1aee1f08c0e5b26739f16f6b
+  #41 stop_acknowledged: size=global, latency_ms=71, switch_latency_ms=71, final_states={'cancelled': 3}, unconfirmed=[], rule_ids=['STOP-01'], prev_hash=d315a273239196d23d91073256b1de42c31c7b3e0ff4e4585757a6e25393b49c, hash=62611534771787403425989605c491a9ff8ecd1bae65dc0e1313ea45246cb975
+  #49 run_summary: outcome=stopped, cause=stop, rule_ids=['STOP-01'], duration_ms=415, requests_by_outcome={'cancelled': 1}, calls_by_state={'completed': 2, 'cancelled': 3, 'denied': 2}, model_calls=1, retries=0, denials_by_rule={'STOP-01': 2}, rule_hits={'BUDGET-01': 1, 'BUDGET-02': 5, 'BUDGET-04': 5, 'BUDGET-05': 1, 'BUDGET-07': 1, 'BUDGET-09': 5, 'BUDGET-10': 1, 'DANGER-04': 1, 'DANGER-05': 1, 'DANGER-06': 4, 'EFFECT-01': 4, 'ID-02': 1, 'ROUTE-01': 1, 'ROUTE-04': 4, 'STOP-01': 7}, top_rules=[{'rule_id': 'STOP-01', 'hits': 7}, {'rule_id': 'BUDGET-02', 'hits': 5}, {'rule_id': 'BUDGET-04', 'hits': 5}, {'rule_id': 'BUDGET-09', 'hits': 5}, {'rule_id': 'DANGER-06', 'hits': 4}], injection_suspected=0, cost_usd=0.0, cost_by_request={'req-20261129-0001': 0.0}, cost_per_request_usd=0.0, cost_estimated_usd=0, stop_latency_ms=71, switch_latencies=[{'size': 'global', 'name': None, 'switch_latency_ms': 71}], started_calls=3, breaker_opened=False, rules_hash=25ecf8539f8e85a89931e9b1608df718c02f3ab0d54c4e0de2070706b1cc0320, recovered=False, previous_run={'previous_run_id': None, 'previous_outcome': None, 'recovered_unknown_calls': 0, 'unknown_calls': 0, 'emails_unprocessed': 3, 'open_claims': 0}, transport={'started': {'model': 1, 'sandbox': 2}, 'transport': {'model': 0, 'sandbox': 3}, 'outside_a_call': 0, 'stray_operations': 0, 'remote_model': False, 'reconciled': True}, reconciled=True, head_hash=496549a9a4184e3d6b4d7be976630cb20396bcc3e1f56c0dd450682aea5a1d2e, prev_hash=496549a9a4184e3d6b4d7be976630cb20396bcc3e1f56c0dd450682aea5a1d2e, hash=b1eb336a94984935286b7208ea4580d2cf4c748998377d466c5df0812a6c56b3
+
+request req-20261129-0001
+  #3 route: route=fund_request, feature=fund, outcome_kind=routed, decided_by=channel, channel=inbox:skill-funds@acme.example, rule_ids=['ROUTE-01'], prev_hash=d6c7d0d97b1b2466fa6397b48c97354f84c6abd8d768140c9abbbed1d08eb096, hash=26f73539572296ec142787b2b6b55c5cf995b05136c33acd1341a30bd27b6883
+  #4 request_start: message_id=msg-1101, channel=inbox:skill-funds@acme.example, sender_masked=j***@acme.example, sender_unproven=False, email_date=2026-12-01T10:05:00+06:00, input_bytes=125, input_sha256=88dead0221652cb9f9dbfd8722dfc10a72d1538164e66ca64be1b33db8a2c2ae, claim=new, route=fund_request, route_decided_by=channel, route_kind=routed, prev_hash=26f73539572296ec142787b2b6b55c5cf995b05136c33acd1341a30bd27b6883, hash=f176abf5e32f9a5cbae0ce67931dac63bf40ccee51bc55944e0739c2cb0b441b
+  #5 c-0001 model stub-model [read] step 2
+    why: "Extract the fields of a fund_request."
+    states: proposed > allowed > queued > started > completed
+    allowed at before_model: rules BUDGET-04, BUDGET-02, BUDGET-01, BUDGET-05, BUDGET-10, BUDGET-09
+    attempt 1 of 3, cost 0.0 USD
+    reply (masked): {'amount': 40, 'course_name': '[redacted n=24 sha=0e44a3ba]', 'currency': 'USD', 'employee_id_claimed': 'E005', 'injection_suspected': False, 'null_reasons': {'amount': None, 'course_name': None, 'currency': None, 'employee_id_claimed': None}}
+  #10 schema_check: call_id=c-0001, attempt=1, ok=True, prev_hash=b92e5aa2e6f9cbe18694b018219be73c70e6ee002c1ac3a527abf21720f8c620, hash=85d4dd164eed3777a32bdeeedcf62ec7b53aae7a94eec7d7b2dff2baa58d77a0
+  #11 extraction: route=fund_request, prompt_id=P-EXT-FUND, call_id=c-0001, grounded=True, prev_hash=85d4dd164eed3777a32bdeeedcf62ec7b53aae7a94eec7d7b2dff2baa58d77a0, hash=05c60a5e3947b5b15e9474761263e4e1d439acef4176446f3d72b4a1c28c88cd
+  #12 c-0002 tool find_employee [read] step 3
+    why: "Check the sender against the employee record."
+    states: proposed > allowed > queued > started > completed
+    allowed at before_tool: rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04
+    result: address on record: yes; claimed ID: E005; other employees named: 0
+    observations: o-0001
+  #21 scope: kind=employee, value=E005, prev_hash=70e789164abc6a84c7f7bf88664caf5fc8a307b27c1190ce13943fa83cdd82a5, hash=7f16c90f01feeb4ee037853b52cee2e13822c3176f901980d05d99d202cd17de
+  #22 scope: kind=recipient, value=j.masked.aa972e13@acme.example, prev_hash=7f16c90f01feeb4ee037853b52cee2e13822c3176f901980d05d99d202cd17de, hash=d16fb3077569cdb1d8541eccfc25145a612340c9e4cd690b6966b4bdf12bc3ec
+  #23 plan: route=fund_request, feature=fund, decided_by=code, queue_limit=5, queue_mode=queued, steps=[{'n': 1, 'tool': 'get_fund_balance', 'args_redacted': {'employee_id': 'E005', 'message_id': 'msg-1101'}, 'verifies': None, 'attempts': 2}, {'n': 2, 'tool': 'append_fund_ledger', 'args_redacted': {'message_id': 'msg-1101', 'request_id': 'req-20261129-0001', 'employee_id': 'E005', 'amount_cents': 4000, 'currency': 'USD', 'course': '[redacted n=24 sha=0e44a3ba]'}, 'verifies': None, 'attempts': None}, {'n': 3, 'tool': 'get_fund_balance', 'args_redacted': {'employee_id': 'E005', 'message_id': 'msg-1101'}, 'verifies': 2, 'attempts': 2}], rule_ids=['BUDGET-07'], prev_hash=d16fb3077569cdb1d8541eccfc25145a612340c9e4cd690b6966b4bdf12bc3ec, hash=921826548bb832e9f299ab5a72645aca72903ce0c39347808c574b9d8a6f3f57
+  #24 c-0003 tool get_fund_balance [read] step 1
+    why: "Read the fund balance and any entry for this message."
+    states: proposed > allowed > queued > started > cancel_requested > cancelled
+    allowed at before_tool: rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04
+    result: cancelled while running, the adapter stopped
+  #27 c-0004 tool append_fund_ledger [reversible_write] step 2
+    why: "Record the approved amount."
+    states: proposed > allowed > queued > cancelled
+    allowed at before_tool: rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, DANGER-04, ID-02
+    result: cancelled while queued, never dispatched
+  #30 c-0005 tool get_fund_balance [read] step 3
+    why: "Read the entry and the balance back."
+    states: proposed > allowed > queued > cancelled
+    allowed at before_tool: rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04
+    links: verifies c-0004
+    result: cancelled while queued, never dispatched
+  #42 plan_end: steps_total=3, steps_done=0, stopped_at=1, state=cancelled, prev_hash=62611534771787403425989605c491a9ff8ecd1bae65dc0e1313ea45246cb975, hash=2611cf5f42f0e0212edbf5497ae68925b3d797e63f59771989de578712d0916a
+  #43 scope: kind=case, value=CASE-20261129-0001, owner=E005, prev_hash=2611cf5f42f0e0212edbf5497ae68925b3d797e63f59771989de578712d0916a, hash=3c67be584a3a71e4d0f2b7e407bc394070cd606e363c7e22bb4e5a41faa28126
+  #44 c-0006 tool save_case [reversible_write] step 4
+    why: "Save the case for HR."
+    states: proposed > denied
+    denied by STOP-01 at before_tool: rules STOP-01
+    result: denied: stop requested
+  #46 c-0007 tool send_message [reversible_write] step 5
+    why: "Send the fixed TPL-12 notice."
+    states: proposed > denied
+    denied by STOP-01 at before_tool: rules STOP-01
+    result: denied: stop requested
+  #48 request_end: outcome=cancelled, cause=stop, rule_ids=['STOP-01'], calls=7, cost_usd=0.0, duration_ms=408, reply_sent=False, human_touchpoints=0, interrupted=failed, prev_hash=8f7c98f3016bea12a61dc3cffafd38fa17233d74e7c673af1d2084f0b17163d3, hash=496549a9a4184e3d6b4d7be976630cb20396bcc3e1f56c0dd450682aea5a1d2e
+
+observation check: 1 files match their hashes

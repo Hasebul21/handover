@@ -1,0 +1,14 @@
+messages: 24 requests: 24
+messages with more than one request ID: []
+requests with no end: []
+final outcomes: {'declined': 7, 'needs_info': 16, 'failed': 1}
+outbox notices: 20 duplicates: []
+requests with more than one notice: []
+inbox_files: [(24, 24)]
+claims: [('done', 24)]
+sandbox fund_ledger: [(5,)]
+sandbox leave_records: [(4,)]
+sandbox field_history: [(0,)]
+calls recorded unknown: [('run-20261129-0001', 'c-0026', 'req-20261129-0008', 'read')]
+denied calls: 0
+run_paused: 0

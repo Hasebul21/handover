@@ -1,0 +1,6 @@
+E        +  where 1 = CompletedProcess(args=['<home>/hr-steward/.venv/bin/python3', '-m', 'handover', 'demo-check', '--runs', '5', '-... 10000) |\n\ndemo-check: 0 of 5 runs passed (cassette:anthropic/claude-haiku-5.5 (replayed, no network))\n", stderr='').returncode
+
+tests/test_demo_check.py:99: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_demo_check.py::test_the_recorded_cassette_replays_five_runs_with_no_key_and_no_network
+1 failed, 8 passed in 5.84s

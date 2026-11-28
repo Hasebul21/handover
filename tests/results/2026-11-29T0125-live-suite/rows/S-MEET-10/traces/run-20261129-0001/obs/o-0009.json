@@ -1,0 +1,23 @@
+{
+ "call_id": "c-0011",
+ "data": {
+  "absent": {},
+  "busy_days": [
+   "2026-12-07",
+   "2026-12-08",
+   "2026-12-10",
+   "2026-12-11"
+  ],
+  "free_gaps": [],
+  "slots": [
+   {
+    "end": "2026-12-09T15:30:00+06:00",
+    "slot_id": "[redacted n=2 sha=e8bc163c]",
+    "start": "2026-12-09T14:30:00+06:00"
+   }
+  ],
+  "time_zone": "[redacted n=10 sha=d2342499]"
+ },
+ "obs_id": "o-0009",
+ "truncated": false
+}

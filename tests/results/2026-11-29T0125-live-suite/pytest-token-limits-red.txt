@@ -1,0 +1,52 @@
+FF.                                                                      [100%]
+=================================== FAILURES ===================================
+_____ test_the_limits_are_more_than_twice_the_most_tokens_a_call_has_used ______
+
+    def test_the_limits_are_more_than_twice_the_most_tokens_a_call_has_used():
+>       assert ROUTE_MAX_TOKENS >= 2 * MOST_COMPLETION_TOKENS_SEEN
+E       assert 200 >= (2 * 376)
+
+tests/test_token_limits.py:92: AssertionError
+_ test_a_routing_call_that_spends_the_most_seen_tokens_is_answered_first_time __
+
+    def test_a_routing_call_that_spends_the_most_seen_tokens_is_answered_first_time():
+        provider = ReasoningProvider({"type": "other", "confidence": 0.9})
+>       asyncio.run(live(provider).complete(build_route_request(message())))
+
+tests/test_token_limits.py:98: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/homebrew/Cellar/python@3.12/3.12.13/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.12/3.12.13/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.12/3.12.13/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+src/handover/runtime/live_model.py:189: in complete
+    return self._reply(response)
+           ^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = LiveModel(model='vendor/model-x')
+response = ChatCompletion(id='gen-1', choices=[Choice(finish_reason='length', index=0, logprobs=None, message=ChatCompletionMessa...s=200, prompt_tokens=2500, total_tokens=2700, completion_tokens_details=None, prompt_tokens_details=None, cost=0.0004))
+
+    def _reply(self, response: Any) -> ModelReply:
+        tokens_in, tokens_out, cost = self._usage(getattr(response, "usage", None))
+        choices = getattr(response, "choices", None) or []
+        if not choices:
+            raise ModelError("empty", tokens_in=tokens_in, cost_usd=cost)
+        choice = choices[0]
+        message = choice.message
+        finish = choice.finish_reason
+        spent = {"tokens_in": tokens_in, "cost_usd": cost}
+        if finish == "length":
+>           raise ModelError("truncated", **spent)
+E           handover.runtime.model.ModelError: truncated
+
+src/handover/runtime/live_model.py:201: ModelError
+=========================== short test summary info ============================
+FAILED tests/test_token_limits.py::test_the_limits_are_more_than_twice_the_most_tokens_a_call_has_used
+FAILED tests/test_token_limits.py::test_a_routing_call_that_spends_the_most_seen_tokens_is_answered_first_time
+2 failed, 1 passed in 0.38s

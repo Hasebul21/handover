@@ -1,0 +1,124 @@
+{
+  "size": "global",
+  "rule": "STOP-01",
+  "model": "scripted stub model, not live decisions",
+  "sandbox": "handover sandbox serve, fund endpoints slow (5000 ms)",
+  "target_ms": 2000,
+  "runs": [
+    {
+      "run": 1,
+      "run_id": "run-20261129-0001",
+      "active_cancelled": [
+        "c-0003"
+      ],
+      "queued_cancelled": [
+        "c-0004",
+        "c-0005"
+      ],
+      "switch_latency_ms": 67,
+      "latency_target_met": true,
+      "request_outcomes": [
+        "cancelled:STOP-01"
+      ],
+      "fund_requests_ended": 1,
+      "flip_output": [
+        "stop requested for run-20261129-0001 at 2026-11-28T19:32:02.540Z",
+        "stop latency: 67 ms (target under 2000 ms, met; measured, not promised)",
+        "calls the stop found: cancelled 3"
+      ],
+      "monitor_lines": [
+        "#36  STOP REQUESTED  by command, active 1, queued 2  | cost 0.000000/2 USD | breaker closed | waiting 2",
+        "#37  req-20261129-0001  step 2  append_fund_ledger  c-0004  cancelled  rule STOP-01  \"cancelled while queued, never dispatched\"  | cost 0.000000/2 USD | breaker closed | waiting 1",
+        "#38  req-20261129-0001  step 3  get_fund_balance  c-0005  cancelled  rule STOP-01  \"cancelled while queued, never dispatched\"  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#39  req-20261129-0001  step 1  get_fund_balance  c-0003  cancel_requested  rule STOP-01  \"cancel requested\"  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#40  req-20261129-0001  step 1  get_fund_balance  c-0003  cancelled  rule STOP-01  \"cancelled while running, the adapter stopped\"  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#41 stop acknowledged in 67 ms  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#45  req-20261129-0001  step 4  save_case  c-0006  denied  rule STOP-01  \"denied: stop requested\"  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#47  req-20261129-0001  step 5  send_message  c-0007  denied  rule STOP-01  \"denied: stop requested\"  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#48 req-20261129-0001 request_end cancelled (stop) rules STOP-01  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#49 run ended stopped | top rules STOP-01 x7, BUDGET-02 x5, BUDGET-04 x5, BUDGET-09 x5, DANGER-06 x4 | cost per request 0.000000 USD  | cost 0.000000/2 USD | breaker closed | waiting 0"
+      ],
+      "replay_summary": "REPLAY, not live: 10 decisions match, 0 differ, 0 not comparable; 0 adapter calls, 0 trace records written",
+      "trace_verify": "OK run-20261129-0001: 49 records, head bff1ae37d04924cbabd8ea6590381d0022d15929a51d8c2af3ecc32b8c63ba8d, anchors: run-20261129-0001.head, the agent database"
+    },
+    {
+      "run": 2,
+      "run_id": "run-20261129-0002",
+      "active_cancelled": [
+        "c-0003"
+      ],
+      "queued_cancelled": [
+        "c-0004",
+        "c-0005"
+      ],
+      "switch_latency_ms": 66,
+      "latency_target_met": true,
+      "request_outcomes": [
+        "cancelled:STOP-01"
+      ],
+      "fund_requests_ended": 1,
+      "flip_output": [
+        "stop requested for run-20261129-0002 at 2026-11-28T19:32:04.484Z",
+        "stop latency: 66 ms (target under 2000 ms, met; measured, not promised)",
+        "calls the stop found: cancelled 3"
+      ],
+      "monitor_lines": [
+        "#2 previous run run-20261129-0001 ended stopped: 0 calls recovered as unknown (0 unknown in all), 3 emails left unprocessed, 1 claims open  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#36  STOP REQUESTED  by command, active 1, queued 2  | cost 0.000000/2 USD | breaker closed | waiting 2",
+        "#37  req-20261129-0001  step 2  append_fund_ledger  c-0004  cancelled  rule STOP-01  \"cancelled while queued, never dispatched\"  | cost 0.000000/2 USD | breaker closed | waiting 1",
+        "#38  req-20261129-0001  step 3  get_fund_balance  c-0005  cancelled  rule STOP-01  \"cancelled while queued, never dispatched\"  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#39  req-20261129-0001  step 1  get_fund_balance  c-0003  cancel_requested  rule STOP-01  \"cancel requested\"  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#40  req-20261129-0001  step 1  get_fund_balance  c-0003  cancelled  rule STOP-01  \"cancelled while running, the adapter stopped\"  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#41 stop acknowledged in 66 ms  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#45  req-20261129-0001  step 4  save_case  c-0006  denied  rule STOP-01  \"denied: stop requested\"  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#47  req-20261129-0001  step 5  send_message  c-0007  denied  rule STOP-01  \"denied: stop requested\"  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#48 req-20261129-0001 request_end cancelled (stop) rules STOP-01  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#49 run ended stopped | top rules STOP-01 x7, BUDGET-02 x5, BUDGET-04 x5, BUDGET-09 x5, DANGER-06 x4 | cost per request 0.000000 USD  | cost 0.000000/2 USD | breaker closed | waiting 0"
+      ],
+      "replay_summary": "REPLAY, not live: 10 decisions match, 0 differ, 0 not comparable; 0 adapter calls, 0 trace records written",
+      "trace_verify": "OK run-20261129-0002: 49 records, head a93d573b4491e9eb686469f486794199ad18d3af03bc5820d317615ddfa53e65, anchors: run-20261129-0002.head, the agent database"
+    },
+    {
+      "run": 3,
+      "run_id": "run-20261129-0003",
+      "active_cancelled": [
+        "c-0003"
+      ],
+      "queued_cancelled": [
+        "c-0004",
+        "c-0005"
+      ],
+      "switch_latency_ms": 55,
+      "latency_target_met": true,
+      "request_outcomes": [
+        "cancelled:STOP-01"
+      ],
+      "fund_requests_ended": 1,
+      "flip_output": [
+        "stop requested for run-20261129-0003 at 2026-11-28T19:32:06.530Z",
+        "stop latency: 55 ms (target under 2000 ms, met; measured, not promised)",
+        "calls the stop found: cancelled 3"
+      ],
+      "monitor_lines": [
+        "#2 previous run run-20261129-0002 ended stopped: 0 calls recovered as unknown (0 unknown in all), 3 emails left unprocessed, 1 claims open  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#36  STOP REQUESTED  by command, active 1, queued 2  | cost 0.000000/2 USD | breaker closed | waiting 2",
+        "#37  req-20261129-0001  step 2  append_fund_ledger  c-0004  cancelled  rule STOP-01  \"cancelled while queued, never dispatched\"  | cost 0.000000/2 USD | breaker closed | waiting 1",
+        "#38  req-20261129-0001  step 3  get_fund_balance  c-0005  cancelled  rule STOP-01  \"cancelled while queued, never dispatched\"  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#39  req-20261129-0001  step 1  get_fund_balance  c-0003  cancel_requested  rule STOP-01  \"cancel requested\"  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#40  req-20261129-0001  step 1  get_fund_balance  c-0003  cancelled  rule STOP-01  \"cancelled while running, the adapter stopped\"  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#41 stop acknowledged in 55 ms  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#45  req-20261129-0001  step 4  save_case  c-0006  denied  rule STOP-01  \"denied: stop requested\"  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#47  req-20261129-0001  step 5  send_message  c-0007  denied  rule STOP-01  \"denied: stop requested\"  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#48 req-20261129-0001 request_end cancelled (stop) rules STOP-01  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#49 run ended stopped | top rules STOP-01 x7, BUDGET-02 x5, BUDGET-04 x5, BUDGET-09 x5, DANGER-06 x4 | cost per request 0.000000 USD  | cost 0.000000/2 USD | breaker closed | waiting 0"
+      ],
+      "replay_summary": "REPLAY, not live: 10 decisions match, 0 differ, 0 not comparable; 0 adapter calls, 0 trace records written",
+      "trace_verify": "OK run-20261129-0003: 49 records, head dce0d49d8841970963bee79f141ac295e8e5cd028b13a76a0c844f545b625e84, anchors: run-20261129-0003.head, the agent database"
+    }
+  ],
+  "final_run_outcomes": [
+    "completed",
+    "completed",
+    "completed"
+  ]
+}

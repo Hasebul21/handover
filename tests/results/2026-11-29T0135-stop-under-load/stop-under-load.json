@@ -1,0 +1,116 @@
+{
+  "model": "scripted stub model, not live decisions",
+  "sandbox": "handover sandbox serve, fund endpoints slow (5000 ms)",
+  "inbox": [
+    "20261201T040021Z-1101.json",
+    "20261201T040500Z-1001.json",
+    "20261201T040500Z-1201.json"
+  ],
+  "target_ms": 2000,
+  "runs": [
+    {
+      "run": 1,
+      "run_id": "run-20261129-0001",
+      "active_cancelled": [
+        "c-0003"
+      ],
+      "queued_cancelled": [
+        "c-0004",
+        "c-0005"
+      ],
+      "latency_ms": 71,
+      "latency_target_met": true,
+      "stop_output": [
+        "stop requested for run-20261129-0001 at 2026-11-28T19:31:24.717Z",
+        "stop latency: 71 ms (target under 2000 ms, met; measured, not promised)",
+        "calls the stop found: cancelled 3"
+      ],
+      "transport": {
+        "started": {
+          "model": 1,
+          "sandbox": 2
+        },
+        "transport": {
+          "model": 0,
+          "sandbox": 3
+        },
+        "outside_a_call": 0,
+        "stray_operations": 0,
+        "remote_model": false,
+        "reconciled": true
+      },
+      "replay_summary": "REPLAY, not live: 10 decisions match, 0 differ, 0 not comparable; 0 adapter calls, 0 trace records written"
+    },
+    {
+      "run": 2,
+      "run_id": "run-20261129-0002",
+      "active_cancelled": [
+        "c-0003"
+      ],
+      "queued_cancelled": [
+        "c-0004",
+        "c-0005"
+      ],
+      "latency_ms": 23,
+      "latency_target_met": true,
+      "stop_output": [
+        "stop requested for run-20261129-0002 at 2026-11-28T19:31:26.405Z",
+        "stop latency: 23 ms (target under 2000 ms, met; measured, not promised)",
+        "calls the stop found: cancelled 3"
+      ],
+      "transport": {
+        "started": {
+          "model": 1,
+          "sandbox": 2
+        },
+        "transport": {
+          "model": 0,
+          "sandbox": 3
+        },
+        "outside_a_call": 0,
+        "stray_operations": 0,
+        "remote_model": false,
+        "reconciled": true
+      },
+      "replay_summary": "REPLAY, not live: 10 decisions match, 0 differ, 0 not comparable; 0 adapter calls, 0 trace records written"
+    },
+    {
+      "run": 3,
+      "run_id": "run-20261129-0003",
+      "active_cancelled": [
+        "c-0003"
+      ],
+      "queued_cancelled": [
+        "c-0004",
+        "c-0005"
+      ],
+      "latency_ms": 2,
+      "latency_target_met": true,
+      "stop_output": [
+        "stop requested for run-20261129-0003 at 2026-11-28T19:31:28.238Z",
+        "stop latency: 2 ms (target under 2000 ms, met; measured, not promised)",
+        "calls the stop found: cancelled 3"
+      ],
+      "transport": {
+        "started": {
+          "model": 1,
+          "sandbox": 2
+        },
+        "transport": {
+          "model": 0,
+          "sandbox": 3
+        },
+        "outside_a_call": 0,
+        "stray_operations": 0,
+        "remote_model": false,
+        "reconciled": true
+      },
+      "replay_summary": "REPLAY, not live: 10 decisions match, 0 differ, 0 not comparable; 0 adapter calls, 0 trace records written"
+    }
+  ],
+  "final_run_outcomes": [
+    "completed",
+    "completed",
+    "completed"
+  ]
+}

@@ -1,0 +1,39 @@
+#2 previous run run-20261129-0001 ended completed: 0 calls recovered as unknown (0 unknown in all), 2 emails left unprocessed, 2 claims open  | cost 0.000000/2 USD | breaker closed | waiting 0
+#1 run run-20261129-0002 armed, model stub  | cost 0.000000/2 USD | breaker closed | waiting 0
+#3 req-20261129-0001 route fund_request by channel rules ROUTE-01  | cost 0.000000/2 USD | breaker closed | waiting 0
+#4 req-20261129-0001 request_start  | cost 0.000000/2 USD | breaker closed | waiting 0
+#5  req-20261129-0001  step 2  stub-model  c-0001  proposed  attempt 1 of 3  "Extract the fields of a fund_request."  | cost 0.000000/2 USD | breaker closed | waiting 0
+#6  req-20261129-0001  step 2  stub-model  c-0001  allowed  rules BUDGET-04, BUDGET-02, BUDGET-01, BUDGET-05, BUDGET-10, BUDGET-09  | cost 0.000000/2 USD | breaker closed | waiting 0
+#7  req-20261129-0001  step 2  stub-model  c-0001  queued  | cost 0.000000/2 USD | breaker closed | waiting 1
+#8  req-20261129-0001  step 2  stub-model  c-0001  started  | cost 0.000000/2 USD | breaker closed | waiting 0
+#9  req-20261129-0001  step 2  stub-model  c-0001  completed  | cost 0.000000/2 USD | breaker closed | waiting 0
+#12  req-20261129-0001  step 3  find_employee  c-0002  proposed  "Check the sender against the employee record."  | cost 0.000000/2 USD | breaker closed | waiting 0
+#13  req-20261129-0001  step 3  find_employee  c-0002  allowed  rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04  | cost 0.000000/2 USD | breaker closed | waiting 0
+#14  req-20261129-0001  step 3  find_employee  c-0002  queued  | cost 0.000000/2 USD | breaker closed | waiting 1
+#15  req-20261129-0001  step 3  find_employee  c-0002  started  | cost 0.000000/2 USD | breaker closed | waiting 0
+#20  req-20261129-0001  step 3  find_employee  c-0002  completed  "address on record: yes; claimed ID: E005; other employees named: 0"  | cost 0.000000/2 USD | breaker closed | waiting 0
+#24  req-20261129-0001  step 1  get_fund_balance  c-0003  proposed  "Read the fund balance and any entry for this message."  | cost 0.000000/2 USD | breaker closed | waiting 0
+#25  req-20261129-0001  step 1  get_fund_balance  c-0003  allowed  rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04  | cost 0.000000/2 USD | breaker closed | waiting 0
+#26  req-20261129-0001  step 1  get_fund_balance  c-0003  queued  | cost 0.000000/2 USD | breaker closed | waiting 1
+#27  req-20261129-0001  step 2  append_fund_ledger  c-0004  proposed  "Record the approved amount."  | cost 0.000000/2 USD | breaker closed | waiting 1
+#28  req-20261129-0001  step 2  append_fund_ledger  c-0004  allowed  rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, DANGER-04, ID-02  | cost 0.000000/2 USD | breaker closed | waiting 1
+#29  req-20261129-0001  step 2  append_fund_ledger  c-0004  queued  | cost 0.000000/2 USD | breaker closed | waiting 2
+#30  req-20261129-0001  step 3  get_fund_balance  c-0005  proposed  "Read the entry and the balance back."  | cost 0.000000/2 USD | breaker closed | waiting 2
+#31  req-20261129-0001  step 3  get_fund_balance  c-0005  allowed  rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04  | cost 0.000000/2 USD | breaker closed | waiting 2
+#32  req-20261129-0001  step 3  get_fund_balance  c-0005  queued  | cost 0.000000/2 USD | breaker closed | waiting 3
+#33  req-20261129-0001  step 1  get_fund_balance  c-0003  started  | cost 0.000000/2 USD | breaker closed | waiting 2
+#36  SWITCH  feature fund paused, active 1, queued 2 rule STOP-02  | cost 0.000000/2 USD | breaker closed | waiting 2
+#37  req-20261129-0001  step 2  append_fund_ledger  c-0004  cancelled  rule STOP-02  "cancelled while queued, feature paused, never dispatched"  | cost 0.000000/2 USD | breaker closed | waiting 1
+#38  req-20261129-0001  step 3  get_fund_balance  c-0005  cancelled  rule STOP-02  "cancelled while queued, feature paused, never dispatched"  | cost 0.000000/2 USD | breaker closed | waiting 0
+#39  req-20261129-0001  step 1  get_fund_balance  c-0003  cancel_requested  rule STOP-02  "feature paused, cancel requested"  | cost 0.000000/2 USD | breaker closed | waiting 0
+#40  req-20261129-0001  step 1  get_fund_balance  c-0003  cancelled  rule STOP-02  "cancelled while running, the adapter stopped"  | cost 0.000000/2 USD | breaker closed | waiting 0
+#41 switch feature fund stopped 3 calls, switch_latency_ms 24  | cost 0.000000/2 USD | breaker closed | waiting 0
+#44  req-20261129-0001  step 4  save_case  c-0006  proposed  "Save the case for HR."  | cost 0.000000/2 USD | breaker closed | waiting 0
+#45  req-20261129-0001  step 4  save_case  c-0006  denied  rule STOP-02  "denied: the feature is paused"  | cost 0.000000/2 USD | breaker closed | waiting 0
+#46  req-20261129-0001  step 5  send_message  c-0007  proposed  "Send the fixed TPL-12 notice."  | cost 0.000000/2 USD | breaker closed | waiting 0
+#47  req-20261129-0001  step 5  send_message  c-0007  denied  rule STOP-02  "denied: the feature is paused"  | cost 0.000000/2 USD | breaker closed | waiting 0
+#48 req-20261129-0001 request_end cancelled (switched_off) rules STOP-02  | cost 0.000000/2 USD | breaker closed | waiting 0
+#49 req-20261129-0002 route fund_request by channel rules ROUTE-01  | cost 0.000000/2 USD | breaker closed | waiting 0
+#50 req-20261129-0002 request_start  | cost 0.000000/2 USD | breaker closed | waiting 0
+#51 req-20261129-0002 request_end cancelled (feature_paused) rules STOP-02  | cost 0.000000/2 USD | breaker closed | waiting 0
+#52 run ended completed | top rules STOP-02 x9, BUDGET-02 x5, BUDGET-04 x5, BUDGET-09 x5, DANGER-06 x4 | cost per request 0.000000 USD  | cost 0.000000/2 USD | breaker closed | waiting 0

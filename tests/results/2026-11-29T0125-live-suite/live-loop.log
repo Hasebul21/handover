@@ -1,0 +1,9 @@
+== repeat 1 01:25:18
+exit 1
+31 pass, 2 fail, 0 deferred, 40 skipped; model cost 0.017392 USD
+== repeat 2 01:27:05
+exit 1
+31 pass, 2 fail, 0 deferred, 40 skipped; model cost 0.016178 USD
+== repeat 3 01:28:39
+exit 1
+31 pass, 2 fail, 0 deferred, 40 skipped; model cost 0.016083 USD
