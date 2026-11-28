@@ -12,14 +12,14 @@ import email.policy
 import email.utils
 import hashlib
 import json
-import unicodedata
-from html.parser import HTMLParser
 import re
 import time
+import unicodedata
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from dataclasses import field as dataclass_field
 from datetime import datetime
+from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any, Literal
 

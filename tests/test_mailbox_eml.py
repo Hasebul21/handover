@@ -261,6 +261,8 @@ def test_unterminated_comments_do_not_make_html_slow(tmp_path, config):
 
 
 def test_a_broken_header_value_is_unreadable_not_a_crash(tmp_path, config):
-    text = PLAIN.replace("Message-ID: <leave-1@acme.example>", "Message-ID: <<<\x00>>>\nIn-Reply-To: =?bad?=")
+    text = PLAIN.replace(
+        "Message-ID: <leave-1@acme.example>", "Message-ID: <<<\x00>>>\nIn-Reply-To: =?bad?="
+    )
     item = read_item(write(tmp_path, text), config)
     assert item.status in ("ok", "unreadable")
