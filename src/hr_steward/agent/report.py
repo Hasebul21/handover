@@ -122,6 +122,8 @@ async def handle_report(ctx: Ctx) -> Outcome:
             employee_id=requester,
             fields={"report_month": month, "report_trigger": trigger},
         )
+    if claim.ready is not None:
+        return await _resume_ready(ctx, hr, requester, month, first, last, trigger, claim.ready)
     ctx.dispatcher.record_control(
         "report_start",
         request_id=ctx.request_id,
@@ -399,14 +401,28 @@ async def _build(
         flags=flags,
         rule_ids=["REPORT-05", "REPORT-07"],
     )
-    totals = data.totals
-    sent = await ctx.send(
+    sent = await _notify(ctx, hr, first, last, files["md_path"], data.totals)
+    return Outcome(
+        "completed",
+        ["REPORT-05", "REPORT-01", "REPORT-04"],
+        reply_sent=sent,
+        employee_id=requester,
+        fields={**fields, "report_path": files["md_path"], "report_partial": partial},
+    )
+
+
+async def _notify(
+    ctx: Ctx, hr: Identity, first: date, last: date, md_path: str, totals: dict[str, Any]
+) -> bool:
+    """TPL-15 to HR. The outbox key comes from the request, so a request that resumes after
+    a crash finds the notice it already wrote and writes no second one."""
+    return await ctx.send(
         template="TPL-15",
         slots={
             "first_name": hr.first_name,
             "period_start": first.isoformat(),
             "period_end": last.isoformat(),
-            "report_path": files["md_path"],
+            "report_path": md_path,
             "headcount": totals["headcount"],
             "leave_days": totals["approved_leave"],
             "absence_days": totals["unapproved_absence"],
@@ -420,12 +436,41 @@ async def _build(
         recipient_id=hr.sender["employee_id"],
         rule_ids=["REPORT-05"],
     )
+
+
+async def _resume_ready(
+    ctx: Ctx,
+    hr: Identity,
+    requester: str | None,
+    month: str,
+    first: date,
+    last: date,
+    trigger: str,
+    row: dict[str, Any],
+) -> Outcome:
+    """A crash came after this request saved its report. Nothing is read or built again;
+    only the notice is made sure of, and a notice already written stays the only one."""
+    ctx.dispatcher.record_control(
+        "report_resumed_ready",
+        request_id=ctx.request_id,
+        month=month,
+        md_path=row["md_path"],
+        csv_path=row["csv_path"],
+        rule_ids=["REPORT-06"],
+        note="this request saved the report before a crash; it is not built again",
+    )
+    sent = await _notify(ctx, hr, first, last, row["md_path"], row["totals"])
     return Outcome(
         "completed",
         ["REPORT-05", "REPORT-01", "REPORT-04"],
         reply_sent=sent,
         employee_id=requester,
-        fields={**fields, "report_path": files["md_path"], "report_partial": partial},
+        fields={
+            "report_month": month,
+            "report_trigger": trigger,
+            "report_path": row["md_path"],
+            "report_partial": bool(row["partial"]),
+        },
     )
 
 
