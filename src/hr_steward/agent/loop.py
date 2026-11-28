@@ -388,6 +388,10 @@ class _Worker:
             extra["source_format"] = "eml"
             extra["ignored_parts"] = list(message.ignored_parts)
             extra["attachments_listed"] = len(message.attachments)
+            if message.hidden_html_words:
+                extra["hidden_html_words"] = message.hidden_html_words
+        if message.invisible_removed:
+            extra["invisible_removed"] = message.invisible_removed
         disposition = await self._claimed(run, scope, incoming, extra)
         if disposition is not None:
             self.inbox.mark(item, disposition)

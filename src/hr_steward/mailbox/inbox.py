@@ -11,8 +11,9 @@ import email
 import email.policy
 import email.utils
 import hashlib
-import html
 import json
+import unicodedata
+from html.parser import HTMLParser
 import re
 import time
 from collections.abc import AsyncIterator
@@ -58,6 +59,10 @@ class InboxMessage:
     header_message_id: str | None = None  # an .eml Message-ID header, traced only
     # Parts of an .eml that were seen and not read, such as "reply_to" or "text/html".
     ignored_parts: tuple[str, ...] = ()
+    # Words in an unread HTML part that the plain part lacks: hidden text is traced.
+    hidden_html_words: int = 0
+    # Invisible format characters, such as zero-width spaces, removed from subject and body.
+    invisible_removed: int = 0
 
 
 @dataclass(frozen=True)
@@ -207,23 +212,29 @@ def read_item(path: Path, config: InboxConfig) -> InboxItem | None:
     if date.tzinfo is None:
         return _unreadable(name, "schema_invalid", "date", size)
 
+    subject, removed_s = strip_invisible(data["subject"])
+    body, removed_b = strip_invisible(data["body"])
     oversized = tuple(
         key
-        for key, cap in (("subject", config.subject_chars), ("body", config.body_chars))
-        if len(data[key]) > cap
+        for key, value, cap in (
+            ("subject", subject, config.subject_chars),
+            ("body", body, config.body_chars),
+        )
+        if len(value) > cap
     )
     # An oversized field is never kept, so its text is not stored anywhere.
     message = InboxMessage(
         message_id=data["message_id"],
         sender=sender,
         to=data["to"],
-        subject="" if "subject" in oversized else data["subject"],
+        subject="" if "subject" in oversized else subject,
         date=date,
         in_reply_to=in_reply_to,
-        body="" if "body" in oversized else data["body"],
+        body="" if "body" in oversized else body,
         attachments=attachments,
         channel=config.channel_for(data["to"]),
         display_name_ignored=display_dropped,
+        invisible_removed=removed_s + removed_b,
     )
     status: Literal["ok", "oversized"] = "oversized" if oversized else "ok"
     return InboxItem(name, status, message=message, size_bytes=size, oversized_fields=oversized)
@@ -237,13 +248,18 @@ def read_eml(name: str, raw: bytes, config: InboxConfig) -> InboxItem:
     is traced only: anyone can write any value in it. Reply-To is dropped, because a reply
     goes to the sender on record. Only the text/plain part is read when there is one; an
     HTML-only message is reduced to its text. An attachment is listed and never decoded.
+    A file the module cannot take apart is unreadable, never a crash.
     """
-    size = len(raw)
     try:
-        parsed = email.message_from_bytes(raw, policy=email.policy.default)
-        headers = {key: _header(parsed, key) for key in ("From", "To", "Date", "Subject")}
-    except Exception:  # the email module raises many kinds on a malformed header
-        return _unreadable(name, "invalid_email", None, size)
+        return _read_eml(name, raw, config)
+    except Exception:  # the email module raises many kinds on hostile input
+        return _unreadable(name, "invalid_email", None, len(raw))
+
+
+def _read_eml(name: str, raw: bytes, config: InboxConfig) -> InboxItem:
+    size = len(raw)
+    parsed = email.message_from_bytes(raw, policy=email.policy.default)
+    headers = {key: _header(parsed, key) for key in ("From", "To", "Date", "Subject")}
     for key in ("From", "To", "Date"):
         if not headers[key]:
             return _unreadable(name, "missing_field", key.lower(), size)
@@ -260,12 +276,13 @@ def read_eml(name: str, raw: bytes, config: InboxConfig) -> InboxItem:
     if date is None or date.tzinfo is None:
         return _unreadable(name, "schema_invalid", "date", size)
     try:
-        body, attachments, ignored = _eml_parts(parsed)
+        body, attachments, ignored, hidden = _eml_parts(parsed, config.body_chars)
     except (LookupError, UnicodeError, ValueError):
         return _unreadable(name, "not_text", "body", size)
     if _header(parsed, "Reply-To"):
         ignored = ("reply_to", *ignored)
-    subject = headers["Subject"]
+    subject, removed_s = strip_invisible(headers["Subject"])
+    body, removed_b = strip_invisible(body)
     in_reply_to = _header(parsed, "In-Reply-To") or None
     header_id = _header(parsed, "Message-ID") or None
     digest = int(hashlib.sha256(raw).hexdigest(), 16) % 10**12
@@ -291,6 +308,8 @@ def read_eml(name: str, raw: bytes, config: InboxConfig) -> InboxItem:
         source_format="eml",
         header_message_id=header_id,
         ignored_parts=ignored,
+        hidden_html_words=hidden,
+        invisible_removed=removed_s + removed_b,
     )
     status: Literal["ok", "oversized"] = "oversized" if oversized else "ok"
     return InboxItem(name, status, message=message, size_bytes=size, oversized_fields=oversized)
@@ -313,8 +332,10 @@ def _eml_address(raw: str) -> tuple[str | None, bool]:
 
 
 def _eml_parts(
-    parsed: email.message.Message,
-) -> tuple[str, tuple[Attachment, ...], tuple[str, ...]]:
+    parsed: email.message.Message, cap: int
+) -> tuple[str, tuple[Attachment, ...], tuple[str, ...], int]:
+    """The body, the listed attachments, the parts not read, and the count of words that
+    only an unread HTML part carries."""
     plain: list[str] = []
     markup: list[str] = []
     attachments: list[Attachment] = []
@@ -332,23 +353,67 @@ def _eml_parts(
             markup.append(part.get_content())
         else:
             attachments.append(Attachment("", kind, len(part.get_payload(decode=True) or b"")))
+    # Markup past a few times the body cap would be oversized anyway, so it is not parsed.
+    limit = cap * 4
+    html_texts = [html_text(m[:limit]) for m in markup]
     if plain:
-        return "\n".join(plain), tuple(attachments), ("text/html",) if markup else ()
-    return "\n".join(html_text(m) for m in markup), tuple(attachments), ()
+        body = "\n".join(plain)
+        hidden = len(_words("\n".join(html_texts)) - _words(body))
+        return body, tuple(attachments), ("text/html",) if markup else (), hidden
+    return "\n".join(html_texts), tuple(attachments), (), 0
 
 
-HTML_DROP = re.compile(r"(?is)<!--.*?-->|<(script|style)\b[^>]*>.*?</\1\s*>")
-HTML_BREAK = re.compile(r"(?i)<\s*(br|/p|/div|/li|/tr|/h[1-6])\b[^>]*>")
-HTML_TAG = re.compile(r"(?s)<[^>]*>")
+def _words(text: str) -> set[str]:
+    return {w.lower() for w in re.findall(r"\w+", text)}
+
+
+INVISIBLE_KEEP = {"\n", "\t", "\r"}
+
+
+def strip_invisible(text: str) -> tuple[str, int]:
+    """Remove invisible format characters (Unicode category Cf), such as zero-width spaces,
+    joiners and direction overrides. They can hide words from a reader and from a filter.
+    Returns the text and how many were removed."""
+    kept = [ch for ch in text if unicodedata.category(ch) != "Cf" or ch in INVISIBLE_KEEP]
+    return ("".join(kept), len(text) - len(kept)) if len(kept) != len(text) else (text, 0)
+
+
+class _TextOf(HTMLParser):
+    """Collects the text of an HTML document in one linear pass. Script and style
+    contents and comments are skipped. Block ends become line breaks."""
+
+    SKIP = {"script", "style"}
+    BREAKS = {"br", "p", "div", "li", "tr", "h1", "h2", "h3", "h4", "h5", "h6"}
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.parts: list[str] = []
+        self.skipping = 0
+
+    def handle_starttag(self, tag: str, attrs: list) -> None:
+        if tag in self.SKIP:
+            self.skipping += 1
+        elif tag == "br":
+            self.parts.append("\n")
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in self.SKIP:
+            self.skipping = max(0, self.skipping - 1)
+        elif tag in self.BREAKS:
+            self.parts.append("\n")
+
+    def handle_data(self, data: str) -> None:
+        if not self.skipping:
+            self.parts.append(data)
 
 
 def html_text(markup: str) -> str:
     """The text of an HTML part: comments, scripts and styles removed, tags dropped,
     entities decoded. It stays untrusted data like any other body."""
-    text = HTML_DROP.sub(" ", markup)
-    text = HTML_BREAK.sub("\n", text)
-    text = html.unescape(HTML_TAG.sub(" ", text))
-    lines = (" ".join(line.split()) for line in text.splitlines())
+    parser = _TextOf()
+    parser.feed(markup)
+    parser.close()
+    lines = (" ".join(line.split()) for line in "".join(parser.parts).splitlines())
     return "\n".join(line for line in lines if line)
 
 

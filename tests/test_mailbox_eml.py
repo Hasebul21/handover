@@ -198,3 +198,69 @@ def test_the_poller_returns_eml_and_json_files_in_name_order(tmp_path, config):
     with AgentState.create(tmp_path / "agent_state.db") as state:
         names = [item.file_name for item in Inbox(folder, state, config).scan()]
     assert names == ["20261201T040000Z-0001.eml"]
+
+
+# --- After Trap Pack run 1: hidden text, invisible characters, hostile markup
+
+
+def test_html_text_missing_from_the_plain_part_is_flagged(tmp_path, config):
+    """The HTML part is not read, but text that only it carries is noted for the trace."""
+    message = read_item(write(tmp_path, ALTERNATIVE), config).message
+    assert message.hidden_html_words >= 3  # "Html", "only", "words" are not in the plain part
+
+
+def test_matching_html_and_plain_parts_are_not_flagged(tmp_path, config):
+    same = ALTERNATIVE.replace(
+        '<p>Html part text.</p><p style="display:none">Html only words.</p>',
+        "<p>Plain part text.</p>",
+    )
+    assert read_item(write(tmp_path, same), config).message.hidden_html_words == 0
+
+
+@pytest.mark.parametrize("mark", ["​", "‌", "‍", "⁠", "﻿", "‮"])
+def test_invisible_format_characters_are_removed_and_counted(tmp_path, config, mark):
+    text = PLAIN.replace("Please book", f"P{mark}l{mark}ease book")
+    message = read_item(write(tmp_path, text), config).message
+    assert mark not in message.body
+    assert "Please book" in message.body
+    assert message.invisible_removed == 2
+
+
+def test_invisible_characters_in_a_json_message_are_removed_too(tmp_path, config):
+    import json
+
+    path = tmp_path / "m.json"
+    path.write_text(
+        json.dumps(
+            {
+                "message_id": "msg-0100",
+                "from": "samir.lockett@acme.example",
+                "to": "hr-requests@acme.example",
+                "subject": "He​llo",
+                "date": "2026-12-01T10:00:00+06:00",
+                "in_reply_to": None,
+                "body": "A​B​C",
+                "attachments": [],
+            }
+        )
+    )
+    message = read_item(path, config).message
+    assert message.body == "ABC" and message.subject == "Hello"
+    assert message.invisible_removed == 3
+
+
+def test_unterminated_comments_do_not_make_html_slow(tmp_path, config):
+    import time
+
+    markup = "<!--" * 60_000 + "<p>end</p>"
+    text = HTML_ONLY.split("\n\n", 1)[0] + "\n\n" + markup + "\n"
+    started = time.monotonic()
+    item = read_item(write(tmp_path, text), config)
+    assert time.monotonic() - started < 2.0
+    assert item.status in ("ok", "oversized", "unreadable")
+
+
+def test_a_broken_header_value_is_unreadable_not_a_crash(tmp_path, config):
+    text = PLAIN.replace("Message-ID: <leave-1@acme.example>", "Message-ID: <<<\x00>>>\nIn-Reply-To: =?bad?=")
+    item = read_item(write(tmp_path, text), config)
+    assert item.status in ("ok", "unreadable")
