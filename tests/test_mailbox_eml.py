@@ -266,3 +266,12 @@ def test_a_broken_header_value_is_unreadable_not_a_crash(tmp_path, config):
     )
     item = read_item(write(tmp_path, text), config)
     assert item.status in ("ok", "unreadable")
+
+
+def test_an_html_only_body_past_the_parse_limit_is_oversized_not_cut(tmp_path, config):
+    markup = "<p>" + "word " * (config.body_chars) + "</p>"
+    text = HTML_ONLY.split("\n\n", 1)[0] + "\n\n" + markup + "\n"
+    item = read_item(write(tmp_path, text), config)
+    assert item.status == "oversized"
+    assert item.oversized_fields == ("body",)
+    assert item.message.body == ""

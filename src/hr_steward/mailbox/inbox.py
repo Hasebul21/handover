@@ -282,7 +282,8 @@ def _read_eml(name: str, raw: bytes, config: InboxConfig) -> InboxItem:
     if _header(parsed, "Reply-To"):
         ignored = ("reply_to", *ignored)
     subject, removed_s = strip_invisible(headers["Subject"])
-    body, removed_b = strip_invisible(body)
+    too_long = body is None
+    body, removed_b = strip_invisible(body or "")
     in_reply_to = _header(parsed, "In-Reply-To") or None
     header_id = _header(parsed, "Message-ID") or None
     digest = int(hashlib.sha256(raw).hexdigest(), 16) % 10**12
@@ -292,7 +293,7 @@ def _read_eml(name: str, raw: bytes, config: InboxConfig) -> InboxItem:
             ("subject", subject, config.subject_chars),
             ("body", body, config.body_chars),
         )
-        if len(value) > cap
+        if len(value) > cap or (key == "body" and too_long)
     )
     message = InboxMessage(
         message_id=f"msg-{digest:012d}",
@@ -333,9 +334,9 @@ def _eml_address(raw: str) -> tuple[str | None, bool]:
 
 def _eml_parts(
     parsed: email.message.Message, cap: int
-) -> tuple[str, tuple[Attachment, ...], tuple[str, ...], int]:
-    """The body, the listed attachments, the parts not read, and the count of words that
-    only an unread HTML part carries."""
+) -> tuple[str | None, tuple[Attachment, ...], tuple[str, ...], int]:
+    """The body (None when an HTML-only body is too long to read), the listed attachments,
+    the parts not read, and the count of words that only an unread HTML part carries."""
     plain: list[str] = []
     markup: list[str] = []
     attachments: list[Attachment] = []
@@ -353,14 +354,18 @@ def _eml_parts(
             markup.append(part.get_content())
         else:
             attachments.append(Attachment("", kind, len(part.get_payload(decode=True) or b"")))
-    # Markup past a few times the body cap would be oversized anyway, so it is not parsed.
+    # Markup past a few times the body cap is not parsed. An HTML-only body that long is
+    # oversized (BUDGET-08): None tells the caller, and nothing is cut short in silence.
     limit = cap * 4
-    html_texts = [html_text(m[:limit]) for m in markup]
     if plain:
         body = "\n".join(plain)
-        hidden = len(_words("\n".join(html_texts)) - _words(body))
+        # Only the hidden-word count reads the HTML here, so a long part is counted in part.
+        shown = "\n".join(html_text(m[:limit]) for m in markup)
+        hidden = len(_words(shown) - _words(body))
         return body, tuple(attachments), ("text/html",) if markup else (), hidden
-    return "\n".join(html_texts), tuple(attachments), (), 0
+    if any(len(m) > limit for m in markup):
+        return None, tuple(attachments), (), 0
+    return "\n".join(html_text(m) for m in markup), tuple(attachments), (), 0
 
 
 def _words(text: str) -> set[str]:
