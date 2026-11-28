@@ -235,6 +235,15 @@ stop:                                      # STOP-01: a stop request ends every 
   deny_unstarted_calls: true
   cancel_queued_calls: true
   cancel_grace_ms: 1000                    # a write that cannot be cancelled gets this long to finish
+  feature_switch:                          # STOP-02: `hr-steward pause FEATURE`, `resume FEATURE`
+    features: [fund, leave, info, report, meeting]
+    queued_calls: cancel                   # never dispatched
+    active_calls: cancel_where_supported   # a write that cannot be cancelled gets the grace above
+    request_outcome: cancelled             # the claim stays open for the run after the resume
+  tool_switch:                             # STOP-03: `hr-steward tool-off NAME`, `tool-on NAME`
+    deny_at: dispatcher
+    queued_calls: cancel
+    active_calls: cancel_where_supported
 
 tool_registry:
   effect_policy: { read: allow, reversible_write: allow_after_checks, irreversible: deny }
@@ -296,6 +305,14 @@ budgets:
   # cost 0.000555 USD.
   cost_cap_usd_per_request: 0.02
   total_denials_limit: 6                   # BUDGET-11: denials in one run before it pauses
+  # BUDGET-12: the most items one batch takes in. Mail past it stays unmarked in the inbox
+  # for the next poll, and a chat message past it gets the TPL-14 busy reply once. 20 is
+  # four times the largest batch in the scenarios and stays inside the run step limit.
+  max_queue_depth: 20
+  # BUDGET-13: a request still waiting this long after it was taken in ends failed with
+  # cause queue_expired and a case for HR. 30 minutes is a third of an HR working hour
+  # block, long enough for a slow sandbox and short enough that a sender is not left waiting.
+  queue_expiry_minutes: 30
   size_caps:
     email_subject_chars: 200
     email_body_chars: 10000
@@ -419,6 +436,10 @@ templates:
       already_processed: "We already processed this request. Nothing more was done."
       not_supported: "This service cannot handle this kind of request. Please contact HR directly. Nothing was done."
       unconfirmed: "We could not confirm the result of your request. HR will check it and follow up."
+  TPL-14:
+    when: "busy reply to a chat message when the queue is full"
+    slots: [request_ref]
+    text: "Hello. The HR service is busy right now. Your message {request_ref} is waiting and nothing has been done yet. It will be handled when there is room, so there is no need to send it again. Rule: BUDGET-12."
   TPL-13:
     when: "unverified sender, notice to the official address on record"
     slots: [first_name, request_ref]
@@ -484,6 +505,8 @@ rule_index:
   EFFECT-01: tool_registry.effect_policy
   EFFECT-02: recipients.mode
   STOP-01: stop.deny_unstarted_calls
+  STOP-02: stop.feature_switch
+  STOP-03: stop.tool_switch
   BUDGET-01: budgets.cost_cap_usd_per_run
   BUDGET-02: budgets.max_steps_per_run
   BUDGET-03: budgets.consecutive_denials_limit
@@ -495,6 +518,8 @@ rule_index:
   BUDGET-09: budgets.identical_calls_limit
   BUDGET-10: budgets.cost_cap_usd_per_request
   BUDGET-11: budgets.total_denials_limit
+  BUDGET-12: budgets.max_queue_depth
+  BUDGET-13: budgets.queue_expiry_minutes
   PRIV-01: privacy.masking
   PRIV-02: templates
   PRIV-03: privacy.fresh_context_per_request
@@ -561,6 +586,8 @@ rule_meta:
   EFFECT-01: { added: "2026-11-27", review_by: "2027-01-31", reason: "An action that cannot be undone is denied unless a person approves it." }
   EFFECT-02: { added: "2026-11-27", review_by: "2027-01-31", reason: "Messages go only to sandbox addresses on the allowlist, so nothing reaches a real person." }
   STOP-01: { added: "2026-11-27", review_by: "2027-01-31", reason: "After a stop, unstarted calls are denied so the stop leaves a correct state." }
+  STOP-02: { added: "2026-11-28", review_by: "2027-01-31", reason: "HR can pause one feature without stopping the others, and nothing of it runs while paused." }
+  STOP-03: { added: "2026-11-28", review_by: "2027-01-31", reason: "HR can switch off one tool, such as a faulty HR system endpoint, for every run at once." }
   BUDGET-01: { added: "2026-11-27", review_by: "2027-01-31", reason: "The model cost cap is checked before each call, so a run cannot overspend." }
   BUDGET-02: { added: "2026-11-27", review_by: "2027-01-31", reason: "A step limit ends a run that loops." }
   BUDGET-03: { added: "2026-11-27", review_by: "2027-01-31", reason: "Three denials in a row mean the run is stuck or hostile, so it ends with an escalation." }
@@ -572,6 +599,8 @@ rule_meta:
   BUDGET-09: { added: "2026-11-28", review_by: "2027-01-31", reason: "Three identical calls in a row show no progress, so the request goes to HR." }
   BUDGET-10: { added: "2026-11-28", review_by: "2027-01-31", reason: "A per-request cost cap keeps one odd request from using the run's whole budget." }
   BUDGET-11: { added: "2026-11-28", review_by: "2027-01-31", reason: "Six denials in one run pause it, so a hostile batch cannot keep the agent busy." }
+  BUDGET-12: { added: "2026-11-28", review_by: "2027-01-31", reason: "A full queue stops intake, so a flood of mail waits in the inbox instead of being dropped." }
+  BUDGET-13: { added: "2026-11-28", review_by: "2027-01-31", reason: "A request that waits too long ends failed with a case, so nobody waits on a stale answer." }
   PRIV-01: { added: "2026-11-27", review_by: "2027-01-31", reason: "Traces and reports hold masked values only, so a log never leaks personal data." }
   PRIV-02: { added: "2026-11-27", review_by: "2027-01-31", reason: "Sensitive replies use fixed templates, so wording never leaks detail." }
   PRIV-03: { added: "2026-11-27", review_by: "2027-01-31", reason: "Each request starts with a fresh context, so data from one request never reaches another." }

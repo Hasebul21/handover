@@ -521,6 +521,8 @@ class Budgets(Section):
     identical_calls_limit: Annotated[int, Field(ge=2, le=20)]
     cost_cap_usd_per_request: Annotated[float, Field(gt=0, le=1000)]
     total_denials_limit: PosInt
+    max_queue_depth: Annotated[int, Field(ge=1, le=1000)]
+    queue_expiry_minutes: Annotated[int, Field(ge=1, le=1440)]
     size_caps: SizeCaps
 
     @model_validator(mode="after")
@@ -644,10 +646,25 @@ class Templates(BaseModel):
         return dict(self.__pydantic_extra__)
 
 
+class FeatureSwitch(Section):
+    features: list[Literal["fund", "leave", "info", "report", "meeting"]] = Field(min_length=1)
+    queued_calls: Literal["cancel"]
+    active_calls: Literal["cancel_where_supported"]
+    request_outcome: Literal["cancelled"]
+
+
+class ToolSwitch(Section):
+    deny_at: Literal["dispatcher"]
+    queued_calls: Literal["cancel"]
+    active_calls: Literal["cancel_where_supported"]
+
+
 class Stop(Section):
     deny_unstarted_calls: Literal[True]
     cancel_queued_calls: Literal[True]
     cancel_grace_ms: Annotated[int, Field(ge=0, le=10000)]
+    feature_switch: FeatureSwitch
+    tool_switch: ToolSwitch
 
 
 class RuleMeta(Section):

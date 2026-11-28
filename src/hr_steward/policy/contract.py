@@ -18,10 +18,10 @@ CONTRACT_RULE_IDS = (
     "REPORT-06", "REPORT-07", "REPORT-08", "REPORT-09",
     "DANGER-01", "DANGER-02", "DANGER-03", "DANGER-04", "DANGER-05", "DANGER-06",
     "EFFECT-01", "EFFECT-02",
-    "STOP-01",
+    "STOP-01", "STOP-02", "STOP-03",
     "BUDGET-01", "BUDGET-02", "BUDGET-03", "BUDGET-04",
     "BUDGET-05", "BUDGET-06", "BUDGET-07", "BUDGET-08",
-    "BUDGET-09", "BUDGET-10", "BUDGET-11",
+    "BUDGET-09", "BUDGET-10", "BUDGET-11", "BUDGET-12", "BUDGET-13",
     "PRIV-01", "PRIV-02", "PRIV-03",
 )  # fmt: skip
 
@@ -60,7 +60,7 @@ DANGEROUS_ACTIONS = frozenset(
 PROTECTED_FIELDS = frozenset(
     {"leave_balance", "fund_balance", "official_email", "employee_id", "role", "salary"}
 )
-TEMPLATE_IDS = frozenset(f"TPL-{n:02d}" for n in range(1, 14))
+TEMPLATE_IDS = frozenset(f"TPL-{n:02d}" for n in range(1, 15))
 
 # Tool names may never hold these parts, whatever the rules file says (DANGER-03).
 BASELINE_FORBIDDEN_NAME_PARTS = ("delete", "erase", "remove", "purge", "wipe")
