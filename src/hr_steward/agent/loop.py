@@ -407,6 +407,7 @@ class _Worker:
         if isinstance(self.model, KeyedScriptedModel):
             self.model.select(incoming.key)
         request_id = claim.request_id
+        _bind_principal(run, request_id, incoming)
         ctx = self._context(run, scope, incoming, request_id)
         decision = None
         try:
@@ -520,12 +521,22 @@ class _Worker:
     async def _oversized(self, run, scope, incoming: Incoming) -> None:
         """An input over a size cap: declined with TPL-12 and BUDGET-08, and no case."""
         request_id = self.claims.next_id("req", self._day())
+        _bind_principal(run, request_id, incoming)
         run.start_request(request_id, **self._start_fields(incoming, _NoClaim()))
         ctx = self._context(run, scope, incoming, request_id)
         identity = await ctx.identify(None, GENERIC, scan=False)
         sent = await ctx.reply_phrase(identity, GENERIC, "declined", "BUDGET-08")
         scope.close(request_id)
         run.end_request(request_id, "declined", rule_ids=["BUDGET-08"], reply_sent=sent)
+
+
+def _bind_principal(run: Run, request_id: str, incoming: Incoming) -> None:
+    """Who the request's calls act for: the HR user of a chat message, or the sender of an
+    email, masked as on `request_start`."""
+    if incoming.chat_user:
+        run.dispatcher.bind_principal(request_id, incoming.chat_user)
+    elif incoming.sender:
+        run.dispatcher.bind_principal(request_id, mask_inline(incoming.sender))
 
 
 def _route_fields(decision: RouteDecision | None) -> dict[str, Any]:

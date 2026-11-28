@@ -52,6 +52,14 @@ WITHHELD_SUMMARY = "result withheld: an after_tool check failed"
 NO_PROGRESS_RULE = "BUDGET-09"
 STREAK_RULE = "BUDGET-03"
 TOTAL_DENIALS_RULE = "BUDGET-11"
+# What allows a call when no rule denies it: the effect policy for a tool, the cost cap for
+# a model call. An HR user's approval replaces either one as the decider.
+TOOL_ALLOW_RULE = "EFFECT-01"
+MODEL_ALLOW_RULE = "BUDGET-01"
+NO_PRINCIPAL = "system"
+# A model call changes no HR system. An unregistered tool has no effect class, so its
+# records carry none; it is always denied (DANGER-06).
+MODEL_EFFECT = Effect.READ.value
 
 
 @dataclass(frozen=True)
@@ -80,6 +88,8 @@ class Proposal:
     verifies: str | None = None
     attempt: int = 1
     backoff_ms: int | None = None
+    # The HR user who approved this call, when a person decided it rather than a rule.
+    approved_by: str | None = None
 
     def __post_init__(self) -> None:
         if self.kind == "tool" and not self.name:
@@ -199,6 +209,10 @@ class Dispatcher:
         self._denial_streak = 0
         self._denials = 0
         self._paused: dict[str, Any] | None = None
+        # Who each call acts for, its effect class and what decided it, on every call record.
+        self._principals: dict[str, str] = {}
+        self._effects: dict[str, str] = {}
+        self._deciders: dict[str, str] = {}
 
     @property
     def writer(self) -> TraceWriter:
@@ -222,6 +236,11 @@ class Dispatcher:
         """The registered effect class of a tool, or None when no such tool exists."""
         spec = self._tools.get(name)
         return spec.effect if spec is not None else None
+
+    def bind_principal(self, request_id: str, on_behalf_of: str) -> None:
+        """Name who a request's calls act for: the sender, masked, or the HR user's ID."""
+        with self._writer.lock:
+            self._principals[request_id] = on_behalf_of
 
     def claim_plan(self, request_id: str) -> bool:
         """Reserve the one plan a request may have. False if it already has one."""
@@ -262,6 +281,11 @@ class Dispatcher:
         """
         call_id = self._new_call_id(proposal.request_id)
         spec = self._tools.get(proposal.name) if proposal.kind == "tool" else None
+        with self._writer.lock:
+            if proposal.kind == "model":
+                self._effects[call_id] = MODEL_EFFECT
+            elif spec is not None:
+                self._effects[call_id] = spec.effect.value
         repeat = self._count_repeat(call_id, proposal)
 
         # A failed proposed write raises here, so the call never runs.
@@ -277,6 +301,9 @@ class Dispatcher:
             return Ticket(call_id, proposal, spec, ended=self._deny(call_id, decision))
         with self._writer.lock:
             self._denial_streak = 0
+            self._deciders[call_id] = proposal.approved_by or (
+                MODEL_ALLOW_RULE if proposal.kind == "model" else TOOL_ALLOW_RULE
+            )
         self._record(call_id, State.ALLOWED, hook=decision.hook, rule_ids=list(decision.rule_ids))
         loop = asyncio.get_running_loop()
         with self._writer.lock:
@@ -965,7 +992,6 @@ class Dispatcher:
             "verifies": proposal.verifies,
         }
         if proposal.kind == "tool":
-            fields["effect"] = spec.effect.value if spec is not None else None
             fields["args_redacted"] = redact(proposal.args)
             if proposal.retry_of is not None:
                 # A bounded retry of a read: the trace shows which attempt this is.
@@ -996,13 +1022,24 @@ class Dispatcher:
                 fields[key] = readable(fields[key])
         with self._writer.lock:
             check_transition(call_id, self._states.get(call_id), state)
+            request_id = self._request_ids[call_id]
+            # A denial or a stop decides by its rule from then on.
+            if fields.get("policy_rule") and state in (
+                State.DENIED,
+                State.CANCELLED,
+                State.CANCEL_REQUESTED,
+            ):
+                self._deciders[call_id] = fields["policy_rule"]
             record = self._writer.append(
                 {
                     "type": "call",
                     "call_id": call_id,
-                    "request_id": self._request_ids[call_id],
+                    "request_id": request_id,
                     "state": state.value,
                     **fields,
+                    "effect": self._effects.get(call_id),
+                    "on_behalf_of": self._principals.get(request_id, NO_PRINCIPAL),
+                    "decider": self._deciders.get(call_id),
                 },
                 fsync=fsync,
             )

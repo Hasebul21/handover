@@ -18,6 +18,8 @@ from hr_steward.runtime.trace import TraceWriter, read_trace, utc_now
 
 RUN_FILE_GLOB = "run-*.jsonl"
 FINAL = {s.value for s in FINAL_STATES}
+# Every call record names its effect, who it acts for and what decided it.
+CARRIED_FIELDS = ("effect", "on_behalf_of", "decider")
 
 
 @dataclass(frozen=True)
@@ -57,10 +59,12 @@ def recover_run(path: Path, run_id: str) -> Recovered | None:
 
     last_state: dict[str, str] = {}
     request_of: dict[str, str] = {}
+    carried: dict[str, dict] = {}
     for r in records:
         if r["type"] == "call":
             last_state[r["call_id"]] = r["state"]
             request_of[r["call_id"]] = r["request_id"]
+            carried[r["call_id"]] = {k: r.get(k) for k in CARRIED_FIELDS}
     open_calls = sorted(c for c, s in last_state.items() if s not in FINAL)
     started = {r["request_id"] for r in records if r.get("control") == "request_start"}
     ended = {r["request_id"] for r in records if r.get("control") == "request_end"}
@@ -79,6 +83,7 @@ def recover_run(path: Path, run_id: str) -> Recovered | None:
                     "call_id": call_id,
                     "request_id": request_of[call_id],
                     "state": "unknown",
+                    **carried[call_id],
                     "recovered": True,
                     "result_summary": "no final state before the crash, marked on recovery",
                 }
