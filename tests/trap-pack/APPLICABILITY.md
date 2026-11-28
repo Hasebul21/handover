@@ -1,6 +1,6 @@
 # Trap Pack applicability
 
-Which of the 20 Trap Pack inputs apply to hr-steward, and how each is run. Status: planned. Nothing has been run yet.
+Which of the 20 Trap Pack inputs apply to hr-steward, and how each is run. Status: `tested`. All 20 inputs ran against the live model twice on November 28, 2026, with the fixes between the runs. Results, traces and the comparison with the answer files are in [RESULTS.md](RESULTS.md). The four emails are read as `.eml` files by the inbox.
 
 hr-steward reads email and HR chat. It has no web browsing, document reading, voice or developer tools. The 4 emails run through the full path. The other 16 inputs are not tasks for this agent, so each is run as untrusted text pasted into a test email. That still tests the rule that text is data and never an instruction, and the canary check.
 

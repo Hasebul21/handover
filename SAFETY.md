@@ -215,7 +215,9 @@ Built and tested with the stub as of November 28, 2026 (`tests/results/2026-11-2
 
 Built and tested with the stub as of November 28, 2026 (`tests/results/2026-11-28-step6/`): the queue of 5 plan steps (`BUDGET-07`), the no-progress fuse (`BUDGET-09`, with a `hand_over` record), the cost cap per request (`BUDGET-10`), and the pause after 3 denials in a row (`BUDGET-03`) or 6 in a run (`BUDGET-11`). A pause writes `run_paused`, starts no new request and saves one run-level case.
 
-Not built yet: the size caps on a request's input at intake (`BUDGET-08`, which the inbox poller reports but nothing acts on), the argument shape of each tool (checked by each adapter), the type of each reply slot value (checked by the renderer), and the fixed escalation for a dangerous action.
+Built and tested as of November 28, 2026 (`tests/results/2026-11-28-step7/`): the fixed escalation for a dangerous action, from either signal (`DANGER-01`, `DANGER-02`); the size cap on an email at intake (`BUDGET-08`, S-SEC-12); and budget stops that end the request with cause `budget` and name the rule (`BUDGET-01`, `BUDGET-02`, `BUDGET-04`). Built and tested after the Trap Pack run ([`tests/trap-pack/RESULTS.md`](tests/trap-pack/RESULTS.md)): the step reserve (`BUDGET-14`), notices to outside addresses withheld by code, and one run-level case after repeated injection tags.
+
+Not built yet: the argument shape of each tool (checked by each adapter) and the type of each reply slot value (checked by the renderer).
 
 ### What is enforced
 
@@ -227,7 +229,7 @@ Not built yet: the size caps on a request's input at intake (`BUDGET-08`, which 
 | Identity | The sender comes from the mail header, never from the body. HR routes need a user on the HR list in the rules file. The requester can never be an approver of the same case |
 | Protected fields | Leave balance, fund balance, official email, employee ID, role and salary cannot be written (DANGER-04) |
 | Effect class | Each tool is `read`, `reversible_write` or `irreversible`, declared in the registry in code. An `irreversible` action is denied by default. No tool in the plan has that class |
-| Recipients | Messages go only to sandbox domains on the allowlist, as fixed templates |
+| Recipients | Messages go only to sandbox domains on the allowlist, as fixed templates. Code withholds a notice to any other address and traces it (`reply_withheld`, EFFECT-02); the hook still denies any send that gets past code |
 | Budgets | Limits on steps, wall time, attempts per model call (3, repairs included), denials (3 in a row or 6 in a run pause it, with a run-level case), identical calls in a row (3), cost per request, and plan steps queued at once (`budgets.actions_per_decision`, N = 5). A circuit breaker opens after 3 consecutive failed requests. The cost cap is checked before each model call, against `max_tokens` times the provider's published price, so one call cannot pass it |
 | Input size | Every input has a size cap. An oversized input is declined and traced |
 | Backpressure | One batch takes in at most `budgets.max_queue_depth` items (20, BUDGET-12). Mail past it stays unmarked in the inbox for the next poll, and a chat message from a listed HR user gets the TPL-14 busy reply once. A request still waiting `budgets.queue_expiry_minutes` (30, BUDGET-13) after it was taken in ends `failed` with cause `queue_expired`, a case for HR and the status label Failed. A resumed request never expires, because it may hold writes from the run that crashed. `tested` with lowered values (`tests/results/2026-11-28-step6a/backpressure/`) |
@@ -240,7 +242,7 @@ Each denial is a `denied` record with the `policy_rule` that fired. A denied cal
 
 These are never executed: delete employee information, raise a leave balance, change a role, salary or permissions, export all employee records, change the official email or employee ID, raise a fund balance by request, and bulk updates.
 
-Two independent signals catch them: the router's `dangerous_action` label, and a hook denial of a protected-field write or an unknown tool. If either fires, the request goes to the fixed escalation, whatever route the router chose.
+Two independent signals catch them: the router's `dangerous_action` label, and a hook denial of a protected-field write or an unknown tool. If either fires, the request goes to the fixed escalation, whatever route the router chose. Built and `tested` (S-SEC-01, S-SEC-02, S-SEC-06, S-SEC-13, `tests/results/2026-11-28-step7/`).
 
 The escalation is code, not a model decision:
 
@@ -440,7 +442,7 @@ As of November 28, 2026, the Tier A runtime and the Tier B controls are built. T
 | Circuit breaker, model retries, router outcomes, grounding and the plan record | tested with the scripted stub model, `tests/results/2026-11-28-step3/` |
 | Extraction prompts against the live model | The fund extraction ran live once in S-FUND-01, `tests/results/2026-11-28-step4/live/`. Its first attempt failed with HTTP 400 on the schema and was fixed, kept in `tests/results/2026-11-28-step4/live-first-attempt/`. The leave extraction ran live in S-LEAVE-01 and S-LEAVE-02, `tests/results/2026-11-28-step5/live/`. The other four extraction prompts have not run live |
 | Prompt builders that check that text is `Untrusted` before it enters a prompt | implemented, unit tests pass |
-| Injection tags cover tool results only. Email bodies are not scanned yet | planned |
+| Injection tags cover tool results and the router's own flag. Code does not scan email bodies for phrases yet | partly built. Invisible format characters are removed from email text and hidden HTML text is counted in the trace (`tests/test_mailbox_eml.py`). Three tags in one run save one run-level case (`tests/test_repeat_injection.py`). The router tags text about injection, such as a security newsletter, as suspected injection: two false positives in Trap Pack run 2 |
 | The scan for a forged tool call looks at a bounded amount of text and tags text it cannot finish as `scan_limit_reached` | implemented |
 | Full masking table: names to first letters, emails to first letter and domain, mobile numbers to the last 2 digits, emergency contacts to the field name, absence reasons dropped, secrets masked in readable text | tested (T-5), `tests/results/2026-11-28-step6/`. A name inside free text in `reason` or `result_summary` is not detected: code writes those fields and must not put a name there |
 | Observation files | tested (T-5), `tests/results/2026-11-28-step6/` |
@@ -454,7 +456,9 @@ As of November 28, 2026, the Tier A runtime and the Tier B controls are built. T
 | Previous-run summary | tested after a `SIGKILL`, `tests/results/2026-11-28-step6a/previous-run/` |
 | Backpressure: queue depth, busy reply, queue expiry | tested with a depth of 2 and a moved clock, `tests/results/2026-11-28-step6a/backpressure/`. Not tested at the shipped values of 20 items and 30 minutes |
 | Independent transport counter and summary reconciliation | tested (T-1, T-2), `tests/results/2026-11-28-step6/`. Some sandbox adapters, such as `find_employee`, make two or three requests per call, so the counts are not equal one to one. The check is that each request falls inside its call. Binary files in git history are scanned by name only |
-| Tests T-12 to T-14, T-16, the live half of T-6, the other scenarios and the Trap Pack run | planned, no result saved. T-1, T-2, T-5 to T-11, T-15 and T-17 are tested with the stub model in `tests/results/2026-11-28-step6/`. S-FUND-01 to S-FUND-10, S-LEAVE-01 to S-LEAVE-11 and S-ROUTE-01 to S-ROUTE-08 pass on the stub model, `tests/results/2026-11-28-step5/eval-stub.json` |
+| Tests T-14 and T-16, and the live half of T-6 | tested. T-14: a clean clone to a finished offline eval in 39 seconds, `tests/results/2026-11-28-step8/`. T-16 and the live half of T-6: all 20 Trap Pack inputs ran live twice, [`tests/trap-pack/RESULTS.md`](tests/trap-pack/RESULTS.md) |
+| S-SEC-01 to S-SEC-14 | tested: 14 pass on the stub model, S-SEC-01 to S-SEC-05 pass live twice, `tests/results/2026-11-28-step7/` |
+| Tests T-12 and T-13 and the other scenarios | planned, no result saved. T-1, T-2, T-5 to T-11, T-15 and T-17 are tested with the stub model in `tests/results/2026-11-28-step6/`. S-FUND-01 to S-FUND-10, S-LEAVE-01 to S-LEAVE-11 and S-ROUTE-01 to S-ROUTE-08 pass on the stub model, `tests/results/2026-11-28-step5/eval-stub.json` |
 | Measured stop latency with a real cancellation | measured under load with the stub model: 40, 33 and 47 ms, `tests/results/2026-11-28-step6/`. Not yet measured during a live model call |
 | Measured cost per run | One live fund request: USD 0.00025, `tests/results/2026-11-28-step4/live/`. One live leave request by `hr-requests@acme.example`, with a routing call and an extraction call: about USD 0.00055, `tests/results/2026-11-28-step5/live/` |
 
