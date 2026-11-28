@@ -284,7 +284,7 @@ async def _build(
         run_id=ctx.run.run_id,
         request_id=ctx.request_id,
         trigger=trigger,
-        flags=sorted(flags),
+        flags=[f"{name} ({count})" for name, count in sorted(flags.items())],
         skipped=skipped,
     )
 

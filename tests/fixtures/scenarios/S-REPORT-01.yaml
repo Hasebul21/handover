@@ -48,6 +48,7 @@ expect:
   - '- Run ID: run-'
   - '- Date range: 2026-11-01 to 2026-11-30'
   - '| Headcount | 25 |'
+  - '- Flags: injection_suspected_in_source (1), partial_report_data_gaps (3)'
   report_excludes:
   - should
   - recommend

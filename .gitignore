@@ -32,5 +32,8 @@ traces/*
 !traces/.gitkeep
 outputs/cases/*
 !outputs/cases/.gitkeep
+# Monthly reports made at run time. A sample report is kept under outputs/examples/.
+outputs/reports/*
+!outputs/reports/.gitkeep
 mailbox/chat/*
 !mailbox/chat/.gitkeep
