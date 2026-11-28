@@ -351,3 +351,28 @@ def test_the_read_back_carries_the_value_the_write_replaced(tmp_path):
     write(sandbox)
     result = run(sandbox.find_employee({"employee_id": "E014", "message_id": "msg-1301"}))
     assert result.data["old_values"] == {"address": employee("E014").address}
+
+
+# --- the send hook needs every slot, so a reply cannot leave out the old value ---
+
+
+def test_a_fund_approval_sent_without_the_old_balance_is_denied(runtime):
+    from test_policy_tool_hooks import assert_allowed, assert_denied, attempt, send_args
+
+    slots = {
+        "first_name": "Daniel",
+        "amount": 50.0,
+        "currency": "USD",
+        "remaining_balance": 50.0,
+        "request_ref": REF,
+    }
+    address = "daniel.ashby@acme.example"
+    result, recs, tool = attempt(
+        runtime, "send_message", send_args(address, "TPL-04", slots), route="other"
+    )
+    assert_denied(result, recs, tool, "PRIV-02")
+    full = {**slots, "balance_before": 100.0}
+    result, recs, tool = attempt(
+        runtime, "send_message", send_args(address, "TPL-04", full), route="other"
+    )
+    assert_allowed(result, recs, tool)
