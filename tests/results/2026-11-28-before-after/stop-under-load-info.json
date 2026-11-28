@@ -18,11 +18,11 @@
         "c-0004",
         "c-0005"
       ],
-      "latency_ms": 28,
+      "latency_ms": 29,
       "latency_target_met": true,
       "stop_output": [
-        "stop requested for run-20261128-0001 at 2026-11-28T08:17:54.314Z",
-        "stop latency: 28 ms (target under 2000 ms, met; measured, not promised)",
+        "stop requested for run-20261128-0001 at 2026-11-28T08:25:19.628Z",
+        "stop latency: 29 ms (target under 2000 ms, met; measured, not promised)",
         "calls the stop found: cancelled 3"
       ]
     },
@@ -36,11 +36,11 @@
         "c-0004",
         "c-0005"
       ],
-      "latency_ms": 41,
+      "latency_ms": 203,
       "latency_target_met": true,
       "stop_output": [
-        "stop requested for run-20261128-0002 at 2026-11-28T08:17:55.276Z",
-        "stop latency: 41 ms (target under 2000 ms, met; measured, not promised)",
+        "stop requested for run-20261128-0002 at 2026-11-28T08:25:20.661Z",
+        "stop latency: 203 ms (target under 2000 ms, met; measured, not promised)",
         "calls the stop found: cancelled 3"
       ]
     },
@@ -54,11 +54,11 @@
         "c-0004",
         "c-0005"
       ],
-      "latency_ms": 37,
+      "latency_ms": 25,
       "latency_target_met": true,
       "stop_output": [
-        "stop requested for run-20261128-0003 at 2026-11-28T08:17:56.246Z",
-        "stop latency: 37 ms (target under 2000 ms, met; measured, not promised)",
+        "stop requested for run-20261128-0003 at 2026-11-28T08:25:21.861Z",
+        "stop latency: 25 ms (target under 2000 ms, met; measured, not promised)",
         "calls the stop found: cancelled 3"
       ]
     }

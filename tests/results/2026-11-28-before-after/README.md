@@ -13,13 +13,13 @@ Saved on 28 Nov 2026 for the control that shows the value before a write next to
 
 ## Tests
 
-`tests/test_before_after.py` has 25 tests: the templates, the start-up checks, each write feature through the real loop and sandbox, an entry an earlier run wrote, and the read-back's old values.
+`tests/test_before_after.py` has 26 tests: the templates, the start-up checks, each write feature through the real loop and sandbox, an entry an earlier run wrote, the read-back's old values, and the send hook that denies a fund approval sent without the old balance. That last test passed on its first run, because the hook already needed every slot. Loosening the hook made it fail, which shows it can catch the gap.
 
 | File | Result |
 |---|---|
-| `pytest-full.txt` | the whole suite: 1702 passed |
-| `pytest-output.txt`, `results.json` | the new test file and the tests it touches: 130 passed, with run IDs and traces |
-| `stop-under-load-info.json` | stop under load with a fund, a leave and an info request in the queue, after the info plan gained its read step: 3 of 3, latency 28, 41 and 37 ms, nothing written |
+| `pytest-full.txt` | the whole suite: 1703 passed |
+| `pytest-output.txt`, `results.json` | the new test file and the tests it touches: 194 passed, with run IDs and traces |
+| `stop-under-load-info.json` | stop under load with a fund, a leave and an info request in the queue, after the info plan gained its read step: 3 of 3, one active read and two queued calls cancelled each time, latency 29, 203 and 25 ms (target under 2000 ms), nothing written |
 
 ## Stub eval: every scenario row
 

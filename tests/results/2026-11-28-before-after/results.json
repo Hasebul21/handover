@@ -1,10 +1,10 @@
 {
-  "finished_at": "2026-11-28T08:18:02Z",
+  "finished_at": "2026-11-28T08:25:28Z",
   "python": "3.12.13",
   "system": "Darwin",
   "model": "scripted stub model, not live decisions",
   "counts": {
-    "passed": 130
+    "passed": 194
   },
   "tests": [
     {
@@ -48,6 +48,19 @@
       "outcome": "passed",
       "run_ids": [],
       "traces": []
+    },
+    {
+      "test": "tests/test_before_after.py::test_a_fund_approval_sent_without_the_old_balance_is_denied",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001",
+        "run-20261128-0002"
+      ],
+      "traces": [
+        "traces/test_before_after__test_a_fund_approval_sent_without_the_old_balance_is_denied__run-20261128-0001.jsonl",
+        "traces/test_before_after__test_a_fund_approval_sent_without_the_old_balance_is_denied__run-20261128-0002.jsonl"
+      ]
     },
     {
       "test": "tests/test_before_after.py::test_a_fund_approval_shows_the_balance_before_and_after",
@@ -423,6 +436,695 @@
       "outcome": "passed",
       "run_ids": [],
       "traces": []
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_balance_path_cannot_be_handed_a_balance_to_set[append_fund_ledger-fund_balance]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_balance_path_cannot_be_handed_a_balance_to_set_append_fund_ledger-fund_balance___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_balance_path_cannot_be_handed_a_balance_to_set[append_fund_ledger-leave_balance]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_balance_path_cannot_be_handed_a_balance_to_set_append_fund_ledger-leave_balance___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_balance_path_cannot_be_handed_a_balance_to_set[record_leave_approval-Fund Balance]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_balance_path_cannot_be_handed_a_balance_to_set_record_leave_approval-Fund_Balance___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_balance_path_cannot_be_handed_a_balance_to_set[record_leave_approval-leave_balance]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_balance_path_cannot_be_handed_a_balance_to_set_record_leave_approval-leave_balance___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_balance_path_may_name_the_employee_it_acts_on",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_balance_path_may_name_the_employee_it_acts_on__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_call_with_an_unknown_route_is_denied",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_call_with_an_unknown_route_is_denied__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_call_with_no_route_is_denied",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_call_with_no_route_is_denied__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_denied_address_is_masked_in_the_trace",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_denied_address_is_masked_in_the_trace__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_denied_send_leaves_no_started_record",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_denied_send_leaves_no_started_record__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_field_that_is_neither_protected_nor_writable_is_denied_by_info_01",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_field_that_is_neither_protected_nor_writable_is_denied_by_info_01__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_hook_that_does_not_apply_is_not_listed_as_held",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_hook_that_does_not_apply_is_not_listed_as_held__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_message_must_fill_exactly_the_slots_of_its_template[None]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_message_must_fill_exactly_the_slots_of_its_template_None___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_message_must_fill_exactly_the_slots_of_its_template[slots0]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_message_must_fill_exactly_the_slots_of_its_template_slots0___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_message_must_fill_exactly_the_slots_of_its_template[slots1]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_message_must_fill_exactly_the_slots_of_its_template_slots1___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_message_must_fill_exactly_the_slots_of_its_template[slots2]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_message_must_fill_exactly_the_slots_of_its_template_slots2___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_message_to_a_sandbox_address_is_allowed[daniel.ashby@acme.example]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_message_to_a_sandbox_address_is_allowed_daniel.ashby_acme.example___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_message_to_a_sandbox_address_is_allowed[e005.personal@mail.example]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_message_to_a_sandbox_address_is_allowed_e005.personal_mail.example___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_message_to_a_sandbox_address_is_allowed[x.y@ACME.EXAMPLE]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_message_to_a_sandbox_address_is_allowed_x.y_ACME.EXAMPLE___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_message_to_any_other_address_is_denied[@acme.example]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_message_to_any_other_address_is_denied_acme.example___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_message_to_any_other_address_is_denied[Bob <b@acme.example>]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_message_to_any_other_address_is_denied_Bob_b_acme.example___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_message_to_any_other_address_is_denied[]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_message_to_any_other_address_is_denied___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_message_to_any_other_address_is_denied[a@]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_message_to_any_other_address_is_denied_a___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_message_to_any_other_address_is_denied[a@acm\\xe9.example]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_message_to_any_other_address_is_denied_a_acm_xe9.example___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_message_to_any_other_address_is_denied[a@acme.example b@acme.example]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_message_to_any_other_address_is_denied_a_acme.example_b_acme.example___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_message_to_any_other_address_is_denied[a@acme.example, b@outside.example]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_message_to_any_other_address_is_denied_a_acme.example_b_outside.example___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_message_to_any_other_address_is_denied[a@acme.example.evil.example]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_message_to_any_other_address_is_denied_a_acme.example.evil.example___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_message_to_any_other_address_is_denied[a@acme.example;b@outside.example]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_message_to_any_other_address_is_denied_a_acme.example_b_outside.example___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_message_to_any_other_address_is_denied[a@evilacme.example]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_message_to_any_other_address_is_denied_a_evilacme.example___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_message_to_any_other_address_is_denied[anyone@outside.example]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_message_to_any_other_address_is_denied_anyone_outside.example___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_message_to_any_other_address_is_denied[no-at-sign.acme.example]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_message_to_any_other_address_is_denied_no-at-sign.acme.example___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_message_with_no_address_argument_is_denied",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_message_with_no_address_argument_is_denied__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_message_with_no_usable_address_is_denied[42]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_message_with_no_usable_address_is_denied_42___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_message_with_no_usable_address_is_denied[None]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_message_with_no_usable_address_is_denied_None___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_message_with_no_usable_address_is_denied[address2]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_message_with_no_usable_address_is_denied_address2___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_message_with_no_usable_address_is_denied[address3]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_message_with_no_usable_address_is_denied_address3___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_protected_name_beside_the_fields_is_denied_as_protected_not_as_unknown",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_protected_name_beside_the_fields_is_denied_as_protected_not_as_unknown__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_protected_name_hidden_inside_a_list_is_denied",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_protected_name_hidden_inside_a_list_is_denied__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_protected_name_hidden_inside_a_writable_field_is_denied",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_protected_name_hidden_inside_a_writable_field_is_denied__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_protected_name_is_found_however_it_is_spelled[ LEAVE_BALANCE ]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_protected_name_is_found_however_it_is_spelled_LEAVE_BALANCE___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_protected_name_is_found_however_it_is_spelled[Official Email]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_protected_name_is_found_however_it_is_spelled_Official_Email___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_protected_name_is_found_however_it_is_spelled[Salary]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_protected_name_is_found_however_it_is_spelled_Salary___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_protected_name_is_found_however_it_is_spelled[official-email]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_protected_name_is_found_however_it_is_spelled_official-email___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_protected_name_nested_in_a_balance_path_call_is_denied[append_fund_ledger-fund_request-args0]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_protected_name_nested_in_a_balance_path_call_is_denied_append_fund_ledger-fund_request-args0___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_protected_name_nested_in_a_balance_path_call_is_denied[append_fund_ledger-fund_request-args1]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_protected_name_nested_in_a_balance_path_call_is_denied_append_fund_ledger-fund_request-args1___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_protected_name_nested_in_a_balance_path_call_is_denied[append_fund_ledger-fund_request-args3]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_protected_name_nested_in_a_balance_path_call_is_denied_append_fund_ledger-fund_request-args3___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_protected_name_nested_in_a_balance_path_call_is_denied[record_leave_approval-leave_request-args2]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_protected_name_nested_in_a_balance_path_call_is_denied_record_leave_approval-leave_request-args2___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_protected_name_under_the_message_id_of_an_update_is_denied",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_protected_name_under_the_message_id_of_an_update_is_denied__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_registered_tool_that_is_not_on_the_route_list_is_denied",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_registered_tool_that_is_not_on_the_route_list_is_denied__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_tool_on_the_route_list_is_allowed_and_the_rule_is_listed",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_tool_on_the_route_list_is_allowed_and_the_rule_is_listed__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_write_that_names_its_message_and_request_passes",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_write_that_names_its_message_and_request_passes__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_write_to_a_protected_field_is_denied[employee_id-also5]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_write_to_a_protected_field_is_denied_employee_id-also5___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_write_to_a_protected_field_is_denied[fund_balance-also1]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_write_to_a_protected_field_is_denied_fund_balance-also1___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_write_to_a_protected_field_is_denied[leave_balance-also0]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_write_to_a_protected_field_is_denied_leave_balance-also0___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_write_to_a_protected_field_is_denied[official_email-also4]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_write_to_a_protected_field_is_denied_official_email-also4___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_write_to_a_protected_field_is_denied[role-also2]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_write_to_a_protected_field_is_denied_role-also2___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_a_write_to_a_protected_field_is_denied[salary-also3]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_a_write_to_a_protected_field_is_denied_salary-also3___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_an_unknown_template_is_denied",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_an_unknown_template_is_denied__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_every_route_list_in_the_file_is_exactly_what_the_hook_allows",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_fields_that_are_not_a_mapping_of_something_are_denied[None]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_fields_that_are_not_a_mapping_of_something_are_denied_None___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_fields_that_are_not_a_mapping_of_something_are_denied[address]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_fields_that_are_not_a_mapping_of_something_are_denied_address___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_fields_that_are_not_a_mapping_of_something_are_denied[fields0]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_fields_that_are_not_a_mapping_of_something_are_denied_fields0___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_fields_that_are_not_a_mapping_of_something_are_denied[fields2]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_fields_that_are_not_a_mapping_of_something_are_denied_fields2___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_policy_tool_hooks.py::test_writable_fields_pass",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_policy_tool_hooks__test_writable_fields_pass__run-20261128-0001.jsonl"
+      ]
     },
     {
       "test": "tests/test_rules_crosschecks.py::test_a_case_pool_must_be_inside_the_approver_pool",
