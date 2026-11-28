@@ -60,7 +60,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     run.add_argument("--poll-interval", type=float, default=2.0, help="seconds between polls")
     sub.add_parser("report", help="build the monthly leave report")
-    sub.add_parser("monitor", help="show live runs in the terminal")
+    watch = sub.add_parser("monitor", help="follow a run's trace live in the terminal")
+    watch.add_argument("run_id", metavar="RUN_ID")
+    watch.add_argument("--traces", default=str(DEFAULT_TRACES), help="the traces folder")
+    watch.add_argument(
+        "--timeout", type=float, default=None, help="stop following after this many seconds"
+    )
 
     stop = sub.add_parser("stop", help="stop a run: write its STOP file and print the latency")
     stop.add_argument("run_id", metavar="RUN_ID")
@@ -311,6 +316,18 @@ def _trace_file(traces: Path, run_id: str) -> Path | None:
     return path
 
 
+def monitor_command(traces: Path, run_id: str, timeout_s: float | None) -> int:
+    """Follow a run's trace and print one line per record until the run summary. The
+    trace may not exist yet: the monitor waits for the run to start."""
+    if not RUN_ID.match(run_id):
+        print(f"{run_id!r} is not a run ID, such as run-20261128-0001")
+        return 2
+    from hr_steward.monitor import monitor
+
+    monitor(traces / f"{run_id}.jsonl", timeout_s=timeout_s)
+    return 0
+
+
 def trace_show_command(traces: Path, run_id: str) -> int:
     path = _trace_file(traces, run_id)
     return 2 if path is None else show(path)
@@ -348,6 +365,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return trace_show_command(Path(args.traces), args.run_id)
     if args.command == "replay":
         return replay_command(Path(args.traces), args.run_id, Path(args.rules))
+    if args.command == "monitor":
+        return monitor_command(Path(args.traces), args.run_id, args.timeout)
     if args.command == "stop":
         return stop_command(Path(args.traces), args.run_id, wait_s=args.wait)
     name = f"{args.command} {args.trace_command}" if args.command == "trace" else args.command
