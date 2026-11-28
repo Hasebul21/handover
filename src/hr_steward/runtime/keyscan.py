@@ -1,0 +1,130 @@
+"""The key scan (T-17): no key, token or private value in what the project publishes.
+
+It scans every tracked file, the full git history (every patch on every branch), and the
+folders a run writes: traces/, tests/results/ and outputs/. It looks for two things:
+
+- text with the shape of a secret, such as an API key, a token or a private key header,
+  with the same patterns the trace masking uses
+- the exact value of the configured model key, `MODEL_API_KEY`, from the environment or
+  the `.env` file, if one is set. The value is compared, never printed.
+
+Each finding is printed as a place only: a file and line, or a commit and file. It lives
+in the runtime package because it starts `git`, and only the runtime may start a process.
+Video frames are checked by hand before submission; this scan does not read images.
+"""
+
+import os
+import subprocess
+from collections.abc import Iterator
+from dataclasses import dataclass
+from pathlib import Path
+
+import yaml
+
+from hr_steward.runtime.redact import SECRET
+
+RUN_FOLDERS = ("traces", "tests/results", "outputs")
+KEY_VARIABLE = "MODEL_API_KEY"
+MIN_KEY_CHARS = 12
+MAX_FILE_BYTES = 20_000_000
+ALLOW_FILE = Path("config") / "keyscan-allow.yaml"
+
+
+@dataclass(frozen=True)
+class KeyScanReport:
+    findings: list[str]
+    allowed: list[str]
+    files: int
+    commits: int
+
+
+def allowed_places(root: Path) -> set[str]:
+    path = root / ALLOW_FILE
+    if not path.is_file():
+        return set()
+    data = yaml.safe_load(path.read_text()) or {}
+    return {
+        str(entry["place"])
+        for entry in data.get("allowed", [])
+        if isinstance(entry, dict) and entry.get("place") and entry.get("reason")
+    }
+
+
+def configured_key(root: Path) -> str | None:
+    """The model key from the environment, or else from root/.env. None when unset."""
+    value = os.environ.get(KEY_VARIABLE)
+    env_file = root / ".env"
+    if not value and env_file.is_file():
+        for line in env_file.read_text(errors="replace").splitlines():
+            name, _, raw = line.partition("=")
+            if name.strip() == KEY_VARIABLE:
+                value = raw.strip().strip('"').strip("'")
+    return value if value and len(value) >= MIN_KEY_CHARS else None
+
+
+def _git(root: Path, *args: str) -> str:
+    done = subprocess.run(
+        ["git", *args], cwd=root, capture_output=True, text=True, errors="replace", check=False
+    )
+    return done.stdout if done.returncode == 0 else ""
+
+
+def _line_findings(text: str, where: str, key: str | None) -> Iterator[tuple[str, bool]]:
+    """(place, is the configured key) for each line that holds a secret."""
+    for number, line in enumerate(text.splitlines(), start=1):
+        if key is not None and key in line:
+            yield f"{where}:{number}", True
+        elif SECRET.search(line):
+            yield f"{where}:{number}", False
+
+
+def scan(root: Path, *, history: bool = True, use_allowlist: bool = True) -> KeyScanReport:
+    key = configured_key(root)
+    found: list[tuple[str, bool]] = []
+    paths: set[Path] = set()
+    tracked = _git(root, "ls-files", "-z").split("\0")
+    paths.update(root / p for p in tracked if p)
+    for folder in RUN_FOLDERS:
+        base = root / folder
+        if base.is_dir():
+            paths.update(p for p in base.rglob("*") if p.is_file())
+    files = 0
+    for path in sorted(paths):
+        if not path.is_file() or path.stat().st_size > MAX_FILE_BYTES:
+            continue
+        files += 1
+        text = path.read_bytes().decode("utf-8", errors="replace")
+        found.extend(_line_findings(text, str(path.relative_to(root)), key))
+    commits = 0
+    if history:
+        log = _git(root, "log", "-p", "--all", "--no-color", "--format=commit %h")
+        commit, current_file = "?", "?"
+        for line in log.splitlines():
+            if line.startswith("commit "):
+                commit, commits = line.split()[1], commits + 1
+            elif line.startswith("+++ b/"):
+                current_file = line[6:]
+            elif line.startswith("+") and not line.startswith("+++"):
+                if key is not None and key in line:
+                    found.append((f"history {commit} {current_file}", True))
+                elif SECRET.search(line):
+                    found.append((f"history {commit} {current_file}", False))
+    allow = allowed_places(root) if use_allowlist else set()
+    # The configured key is never allowed, wherever it is found.
+    findings = sorted({p for p, is_key in found if is_key or p not in allow})
+    allowed = sorted({p for p, is_key in found if not is_key and p in allow})
+    return KeyScanReport(findings, allowed, files, commits)
+
+
+def key_scan_command(root: Path) -> int:
+    report = scan(root)
+    for finding in report.findings:
+        print(finding)
+    for place in report.allowed:
+        print(f"allowed, a made-up value: {place}")
+    state = f"{len(report.findings)} finding(s)" if report.findings else "clean"
+    print(
+        f"key-scan: {state} ({report.files} files, {report.commits} commits,"
+        f" {len(report.allowed)} allowed)"
+    )
+    return 1 if report.findings else 0

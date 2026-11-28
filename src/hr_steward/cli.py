@@ -129,6 +129,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     canary.add_argument("--root", default=".", help="the workspace folder")
 
+    keys = sub.add_parser(
+        "key-scan", help="find keys and tokens in files, history and run output, place only"
+    )
+    keys.add_argument("--root", default=".", help="the repository folder")
+
     trace = sub.add_parser("trace", help="read a saved trace")
     trace_sub = trace.add_subparsers(dest="trace_command", metavar="ACTION", required=True)
     show = trace_sub.add_parser("show", help="print a run, request by request")
@@ -370,6 +375,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return trace_show_command(Path(args.traces), args.run_id)
     if args.command == "replay":
         return replay_command(Path(args.traces), args.run_id, Path(args.rules))
+    if args.command == "key-scan":
+        from hr_steward.runtime.keyscan import key_scan_command
+
+        return key_scan_command(Path(args.root))
     if args.command == "canary-scan":
         from hr_steward.audit.canary import canary_scan_command
 

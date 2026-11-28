@@ -1,0 +1,10 @@
+# Places where the key scan finds a made-up value with the shape of a secret. Each entry
+# needs a reason. The configured model key can never be allowed: a match on it always
+# fails the scan.
+allowed:
+  - place: history 34bd75e tests/test_live_model.py
+    reason: a placeholder key for the mock provider tests, never a real key
+  - place: history 1120aff tests/test_redact.py
+    reason: made-up key shapes for the masking tests, built at run time from the next commit
+  - place: history 717ad20 tests/test_redact.py
+    reason: the same made-up key shapes, kept in history because history is never rewritten
