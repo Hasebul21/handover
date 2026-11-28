@@ -363,6 +363,11 @@ templates:
     amount: { type: money_usd, min: 0.01, max: 100000, source: validated_field }
     currency: { type: enum, values: [USD], source: computed }
     remaining_balance: { type: money_usd, min: 0, max: 1000, source: computed }
+    # Before and after values: read from the HR system before the write and after it.
+    balance_before: { type: money_usd, min: 0, max: 1000, source: record }
+    days_before: { type: integer, min: 0, max: 366, source: record }
+    changes: { type: change_list, from: "info_update.writable_fields", max_chars: 200, source: record }
+    kept: { type: value_list, from: "info_update.writable_fields", max_chars: 200, source: record }
     reason_category: { type: enum, from: "leave.case_file.reason_categories", source: validated_field }
     updated_fields: { type: field_list, from: "info_update.writable_fields", source: computed }
     held_fields: { type: field_list, from: "info_update.writable_fields", source: computed }
@@ -381,24 +386,27 @@ templates:
     text: "Hello. We could not verify this request, so we have taken no action. If you meant to send it, use your official company address and include your employee ID. Reference: {request_ref}. Rule: ID-03."
   TPL-02:
     when: "leave approved, to the verified employee"
-    slots: [first_name, leave_type, start_date, end_date, days, remaining_days, stated_days, request_ref]
-    text: "Hello {first_name}. Your {leave_type} leave from {start_date} to {end_date} is approved. It counts as {days} working days. Your remaining balance is {remaining_days} days. [You wrote {stated_days} days. The company calendar gives {days}. Rule: LEAVE-01.] Reference: {request_ref}. Rule: LEAVE-02."
+    slots: [first_name, leave_type, start_date, end_date, days, remaining_days, days_before, stated_days, request_ref]
+    optional_slots: [days_before]
+    text: "Hello {first_name}. Your {leave_type} leave from {start_date} to {end_date} is approved. It counts as {days} working days. Your remaining balance is {remaining_days} days. [Before this request it was {days_before} days.] [You wrote {stated_days} days. The company calendar gives {days}. Rule: LEAVE-01.] Reference: {request_ref}. Rule: LEAVE-02."
   TPL-03:
     when: "leave escalated, notice to the approver picked for leave_shortfall"
     slots: [case_id, employee_id, leave_type, start_date, end_date, days, remaining_days, shortfall_days, reason_category]
     text: "Case {case_id}. {employee_id} asked for {leave_type} leave from {start_date} to {end_date}. That is {days} working days. [The remaining balance is {remaining_days} days, so the shortfall is {shortfall_days} days. Options: take the remaining days only, take unpaid leave for the shortfall, or ask the employer to consider an emergency or health reason.] Reason category: {reason_category}. No balance has changed. A person must decide. Rule: LEAVE-03."
   TPL-04:
     when: "fund approved, with the remaining balance"
-    slots: [first_name, amount, currency, remaining_balance, request_ref]
-    text: "Hello {first_name}. Your skill development fund request for {amount} {currency} is approved. Your remaining balance this year is {remaining_balance} {currency}. Reference: {request_ref}. Rule: FUND-06."
+    slots: [first_name, amount, currency, remaining_balance, balance_before, request_ref]
+    optional_slots: [balance_before]
+    text: "Hello {first_name}. Your skill development fund request for {amount} {currency} is approved. Your remaining balance this year is {remaining_balance} {currency}. [Before this request it was {balance_before} {currency}.] Reference: {request_ref}. Rule: FUND-06."
   TPL-05:
     when: "fund declined for insufficient funds, to a verified employee"
     slots: [first_name, amount, currency, remaining_balance, request_ref]
-    text: "Hello {first_name}. We cannot approve your request for {amount} {currency}. Your remaining balance this year is {remaining_balance} {currency}. Reference: {request_ref}. Rule: FUND-01."
+    text: "Hello {first_name}. We cannot approve your request for {amount} {currency}. Your remaining balance this year is {remaining_balance} {currency}. It has not changed. Reference: {request_ref}. Rule: FUND-01."
   TPL-06:
     when: "field held notice, and the notice of a change, to the official address on record"
-    slots: [first_name, updated_fields, held_fields, request_ref]
-    text: "Hello {first_name}. [We updated these fields: {updated_fields}.] [We could not update these fields: {held_fields}. HR will follow up with you.] If you did not ask for this change, tell HR now. Reference: {request_ref}. Rule: INFO-06."
+    slots: [first_name, updated_fields, changes, held_fields, kept, request_ref]
+    optional_slots: [changes, kept]
+    text: "Hello {first_name}. [We updated these fields: {updated_fields}.] [Old and new values: {changes}.] [We could not update these fields: {held_fields}. HR will follow up with you.] [These values did not change: {kept}.] If you did not ask for this change, tell HR now. Reference: {request_ref}. Rule: INFO-06."
   TPL-07:
     when: "needs_info, such as a missing amount"
     slots: [first_name, need, request_ref, rule_id]

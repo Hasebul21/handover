@@ -311,9 +311,12 @@ async def approve(ctx: Ctx, identity: Identity, leave: Leave) -> Outcome:
         outcome.fields.update(leave.fields())
         return outcome
     if reason == "already_applied":
-        # An earlier run wrote this record and stopped before its reply. Step 1 read it back.
-        remaining = (data.get(1) or {})["remaining_days"]
-        sent = await _approved_reply(ctx, identity, leave, remaining)
+        # An earlier run wrote this record and stopped before its reply. Step 1 read it back,
+        # so the balance before is the balance now plus the days the record holds.
+        first = data.get(1) or {}
+        remaining = first["remaining_days"]
+        before = remaining + first["leave_record"]["working_days"]
+        sent = await _approved_reply(ctx, identity, leave, remaining, before)
         return Outcome(
             "completed",
             leave.rules(RULE),
@@ -322,9 +325,11 @@ async def approve(ctx: Ctx, identity: Identity, leave: Leave) -> Outcome:
             fields={**leave.fields(), "write": "applied_earlier"},
         )
 
-    # Applied: the record was read back, so the approval renders now.
+    # Applied: the record was read back, so the approval renders now, with the balance read
+    # before the write (step 1) next to the balance read back after it (step 4).
     remaining = (data.get(4) or {})["remaining_days"]
-    sent = await _approved_reply(ctx, identity, leave, remaining)
+    before = (data.get(1) or {})["remaining_days"]
+    sent = await _approved_reply(ctx, identity, leave, remaining, before)
     return Outcome(
         "completed",
         leave.rules(RULE),
@@ -334,8 +339,11 @@ async def approve(ctx: Ctx, identity: Identity, leave: Leave) -> Outcome:
     )
 
 
-async def _approved_reply(ctx: Ctx, identity: Identity, leave: Leave, remaining: int) -> bool:
-    """TPL-02. A stated count that differs is shown next to the code count (LEAVE-01)."""
+async def _approved_reply(
+    ctx: Ctx, identity: Identity, leave: Leave, remaining: int, before: int
+) -> bool:
+    """TPL-02. The balance before and after the write side by side. A stated count that
+    differs is shown next to the code count (LEAVE-01)."""
     stated = leave.stated if leave.stated is not None and leave.stated != leave.count else None
     return await ctx.reply(
         identity,
@@ -347,6 +355,7 @@ async def _approved_reply(ctx: Ctx, identity: Identity, leave: Leave, remaining:
             "end_date": leave.dates.end.isoformat(),
             "days": leave.count,
             "remaining_days": remaining,
+            "days_before": before,
             "stated_days": stated,
         },
         leave.rules(RULE),

@@ -16,6 +16,7 @@ from hr_steward.sandbox.roster import EMPLOYEE_IDS
 
 RULE_ID = re.compile(r"[A-Z]+-\d{2}")
 PLACEHOLDER_NAME = re.compile(r"\{(\w+)\}")
+BRACKETED = re.compile(r"\[([^\[\]]*)\]")  # the renderer's optional sentence
 MIN_APPROVER_POOL = 3
 
 
@@ -215,6 +216,21 @@ def _templates(doc: RulesDocument, raw: dict[str, Any]) -> list[str]:
             for slot in declared
             if slot not in used and f"{slot}_phrase" not in used
         ]
+        bracketed = set(PLACEHOLDER_NAME.findall(" ".join(BRACKETED.findall(template.text))))
+        unbracketed = set(PLACEHOLDER_NAME.findall(BRACKETED.sub("", template.text)))
+        for slot in template.optional_slots or []:
+            if slot not in declared:
+                problems.append(f"{where}: optional slot '{slot}' is not one of its slots")
+            elif slot not in bracketed or slot in unbracketed:
+                problems.append(
+                    f"{where}: optional slot '{slot}' must sit inside a bracketed sentence"
+                )
+        zone = (raw.get("company") or {}).get("time_zone")
+        shows_times = any(
+            slot in slot_types and slot_types[slot].type == "slot_list" for slot in declared
+        )
+        if shows_times and zone and zone not in template.text:
+            problems.append(f"{where}: shows meeting times but does not name {zone}")
         problems += [
             f"{where}: the text cites rule ID {rule_id}, which is not in the rule index"
             for rule_id in sorted(set(RULE_ID.findall(template.text)))

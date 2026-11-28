@@ -323,15 +323,22 @@ class SandboxClient:
             params={"employee_id": employee_id, "message_id": message_id},
             timeout_s=self.read_timeout_s,
         )
+        history_rows = _json_ok(rows)["rows"]
         history = [
             {
                 "field": row["field_name"],
                 "request_id": row.get("request_id"),
                 "new_value": _history_value(row["field_name"], row.get("new_value")),
             }
-            for row in _json_ok(rows)["rows"]
+            for row in history_rows
         ]
+        # The value each history row replaced, for the reply that shows old and new values.
+        old_values = {
+            row["field_name"]: _history_value(row["field_name"], row.get("old_value"))
+            for row in history_rows
+        }
         return {
+            "old_values": old_values,
             "fields": {
                 "name": record["full_name"],
                 "address": record["address"],

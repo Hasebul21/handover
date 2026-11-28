@@ -584,6 +584,8 @@ SlotKind = Literal[
     "slot_list",
     "flag_list",
     "blocker_list",
+    "change_list",
+    "value_list",
 ]
 
 
@@ -611,6 +613,9 @@ class SlotType(Section):
             "money_usd": {"min", "max"},
             "string": {"max_chars"},
             "field_list": {"from"},
+            # A field's value before and after a write: names from a list, values capped.
+            "change_list": {"from", "max_chars"},
+            "value_list": {"from", "max_chars"},
         }.get(self.type, set())
         stray = sorted(k for k, present in has.items() if present and k not in allowed)
         if stray:
@@ -619,6 +624,11 @@ class SlotType(Section):
             raise ValueError("an enum needs exactly one of values or from")
         if self.type == "field_list" and not has["from"]:
             raise ValueError("a field_list needs from")
+        if self.type in ("change_list", "value_list"):
+            if not (has["from"] and has["max_chars"]):
+                raise ValueError(f"a {self.type} needs from and max_chars")
+            if self.source != "record":
+                raise ValueError(f"a {self.type} must come from the record")
         if self.type in ("integer", "money_usd") and not (has["min"] and has["max"]):
             raise ValueError(f"{self.type} needs min and max")
         if self.type == "string" and not has["max_chars"]:
@@ -633,6 +643,9 @@ class Template(Section):
     slots: list[NonEmpty] = Field(min_length=1)
     text: NonEmpty
     phrases: dict[str, NonEmpty] | None = None
+    # Slots a caller may leave out. Each sits inside a bracketed sentence, so leaving it out
+    # drops that whole sentence and never leaves a gap in the text.
+    optional_slots: list[NonEmpty] | None = None
 
 
 class Templates(BaseModel):

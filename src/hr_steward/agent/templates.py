@@ -62,8 +62,11 @@ def render(template_id: str, slots: dict[str, Any], rules: Rules) -> Rendered:
     template = templates.items().get(template_id)
     if template is None:
         raise RenderError(f"{template_id} is not a template")
-    if set(slots) != set(template.slots):
+    optional = set(template.optional_slots or [])
+    if set(slots) - set(template.slots) or set(template.slots) - optional - set(slots):
         raise RenderError(f"the slots do not match {template_id}")
+    # An optional slot left out is empty, so its bracketed sentence is dropped.
+    slots = {**dict.fromkeys(optional - set(slots)), **slots}
 
     values: dict[str, str | None] = {}
     for name in template.slots:
@@ -174,11 +177,53 @@ def _format(name: str, value: Any, slot_type: Any, rules: Rules) -> str:
         if any(not isinstance(v, str) or v not in allowed for v in value):
             raise RenderError(f"slot {name} holds a field that is not allowed")
         return ", ".join(value)
+    if kind in ("change_list", "value_list"):
+        return _changes(name, value, kind, slot_type, rules)
     if kind in ("slot_list", "flag_list", "blocker_list"):
         if not isinstance(value, list | tuple):
             raise RenderError(f"slot {name} must be a list")
         return "; ".join(_text(name, v) for v in value) or "none"
     raise RenderError(f"slot {name} has an unknown type {kind}")
+
+
+def _changes(name: str, value: Any, kind: str, slot_type: Any, rules: Rules) -> str:
+    """`address from "old" to "new"` for a change, `address stays "old"` for a held field.
+    Both values come from the HR system's record, read before and after the write."""
+    allowed = _allowed(slot_type, rules)
+    keys = {"field", "before", "after"} if kind == "change_list" else {"field", "value"}
+    if not isinstance(value, list | tuple) or not value:
+        raise RenderError(f"slot {name} must be a non-empty list")
+    parts = []
+    for item in value:
+        if not isinstance(item, dict) or set(item) != keys:
+            raise RenderError(f"slot {name} holds an item of the wrong shape")
+        field = item["field"]
+        if not isinstance(field, str) or field not in allowed:
+            raise RenderError(f"slot {name} holds a field that is not allowed")
+        cap = slot_type.max_chars
+        if kind == "change_list":
+            before = _field_value(name, item["before"], cap)
+            after = _field_value(name, item["after"], cap)
+            parts.append(f"{field} from {before} to {after}")
+        else:
+            parts.append(f"{field} stays {_field_value(name, item['value'], cap)}")
+    return "; ".join(parts)
+
+
+def _field_value(name: str, value: Any, cap: int) -> str:
+    """A field value in quotes, or the word `empty`. An emergency contact is a name and a
+    number. Each part passes the same text check as any other slot."""
+    if isinstance(value, dict):
+        if set(value) != {"name", "mobile_number"}:
+            raise RenderError(f"slot {name} holds a contact of the wrong shape")
+        parts = [v for v in (value["name"], value["mobile_number"]) if v is not None]
+        value = ", ".join(_text(name, v) for v in parts) if parts else None
+    if value is None:
+        return "empty"
+    text = _text(name, value)
+    if len(text) > cap:
+        raise RenderError(f"slot {name} holds a value that is too long")
+    return f'"{text}"'
 
 
 def _decimal(name: str, value: Any) -> Decimal:

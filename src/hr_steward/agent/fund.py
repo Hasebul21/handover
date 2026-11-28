@@ -10,6 +10,8 @@ and then one plan of three steps:
 3. read the row and the balance back, verifying step 2
 
 The approval reply renders only after step 3 shows the written row (reply after commit).
+It shows the balance from step 1 next to the balance from step 3. A decline shows only the
+balance as it is, because nothing changed.
 A write ends one of three ways: applied, rejected, or uncertain. Uncertain never claims
 success: the request ends `failed`, a case is saved for HR, and the reply says so.
 """
@@ -235,13 +237,19 @@ async def handle_fund(ctx: Ctx) -> Outcome:
             write_state="uncertain",
         )
     if reason == "already_applied":
-        # An earlier run wrote this entry and stopped before its reply. Step 1 read it back.
+        # An earlier run wrote this entry and stopped before its reply. Step 1 read it back,
+        # so the balance before is the balance now plus the amount the entry holds.
         remaining = first["remaining_cents"]
+        before = remaining + first["ledger_row"]["amount_cents"]
         sent = await ctx.reply(
             identity,
             ROUTE,
             "TPL-04",
-            {**reply_slots, "remaining_balance": _usd(remaining)},
+            {
+                **reply_slots,
+                "remaining_balance": _usd(remaining),
+                "balance_before": _usd(before),
+            },
             ["FUND-06"],
         )
         return Outcome(
@@ -252,13 +260,18 @@ async def handle_fund(ctx: Ctx) -> Outcome:
             fields={"write": "applied_earlier"},
         )
 
-    # Applied: the row was read back, so the approval renders now.
+    # Applied: the row was read back, so the approval renders now, with the balance read
+    # before the write (step 1) next to the balance read back after it (step 3).
     remaining = (plan_data.get(3) or {})["remaining_cents"]
     sent = await ctx.reply(
         identity,
         ROUTE,
         "TPL-04",
-        {**reply_slots, "remaining_balance": _usd(remaining)},
+        {
+            **reply_slots,
+            "remaining_balance": _usd(remaining),
+            "balance_before": _usd(first["remaining_cents"]),
+        },
         ["FUND-06"],
     )
     return Outcome(

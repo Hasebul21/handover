@@ -13,12 +13,14 @@ and never written (grounding, INFO-05). Code does the rest:
 4. Each field is checked on its own (INFO-05): format and length caps (INFO-07), the mobile
    number unique among employees' own numbers after normalising (INFO-03), and an emergency
    contact that may match another employee but never the employee's own mobile (INFO-04).
-5. One plan: write the fields that passed, then read the record and this message's history
-   back. The system re-checks each field inside the write and keeps the old value in a
-   history row that names the request (INFO-08).
+5. One plan: read the record as it is, write the fields that passed, then read the record
+   and this message's history back. The system re-checks each field inside the write and
+   keeps the old value in a history row that names the request (INFO-08).
 6. The notice (TPL-06) goes to the official address on record (INFO-06) and renders only
    after the read-back. It lists what changed and what was held, never why and never whose
-   number it was. Held fields leave a generic hold record for the Members page.
+   number it was. Each changed field shows its value from the first read next to its value
+   from the read-back. A held field shows only its value as it is, never the value asked
+   for. Held fields leave a generic hold record for the Members page.
 """
 
 from typing import Any
@@ -184,8 +186,24 @@ async def _nothing_written(
             fields={"held_fields": names, "write": "not_attempted"},
         )
     rules = _unique([held[0].rule_id or RULE, "INFO-05", "INFO-06", *rules_hit])
+    now = await ctx.tool(
+        "find_employee",
+        {"employee_id": target_id, "message_id": ctx.incoming.key},
+        "Read the held fields as they are, for the notice.",
+        route=ROUTE,
+    )
+    current = (now.value or {}).get("fields") if now.ok else None
     sent = await ctx.reply(
-        target, ROUTE, "TPL-06", {"updated_fields": None, "held_fields": names}, ["INFO-06"]
+        target,
+        ROUTE,
+        "TPL-06",
+        {
+            "updated_fields": None,
+            "changes": None,
+            "held_fields": names,
+            "kept": _kept(names, current),
+        },
+        ["INFO-06"],
     )
     await _tell_hr(ctx, requester, target, "declined")
     return Outcome(
@@ -213,6 +231,12 @@ async def _write(
         feature="info",
         steps=(
             PlanStep(
+                "find_employee",
+                {"employee_id": target_id, "message_id": key},
+                "Read the record as it is before the write.",
+                attempts=ctx.rules.data.budgets.tool_read_attempts,
+            ),
+            PlanStep(
                 "update_employee_fields",
                 {
                     "employee_id": target_id,
@@ -226,7 +250,7 @@ async def _write(
                 "find_employee",
                 {"employee_id": target_id, "message_id": key},
                 "Read the record and this message's history back.",
-                verifies=1,
+                verifies=2,
                 attempts=ctx.rules.data.budgets.tool_read_attempts,
             ),
         ),
@@ -234,8 +258,10 @@ async def _write(
 
     def check(number: int, data: dict[str, Any], seen: dict[int, Any]) -> str | None:
         if number == 1:
+            return None if data.get("fields") else "no_record"
+        if number == 2:
             return None if data.get("status") == "applied" else "write_refused"
-        written = (seen.get(1) or {}).get("results") or []
+        written = (seen.get(2) or {}).get("results") or []
         return None if _read_back_ok(ctx, data, written, to_write) else "read_back_mismatch"
 
     result = await commit(ctx, plan, check)
@@ -243,16 +269,17 @@ async def _write(
         ctx,
         target,
         result,
-        write_step=1,
+        write_step=2,
         route=ROUTE,
         rule=RULE,
-        stages={1: "field_write", 2: "read_back"},
+        stages={1: "fields_read", 2: "field_write", 3: "read_back"},
     )
     if failed is not None:
         return failed
-    if result.end_reason == "write_refused":
+    if result.end_reason in ("no_record", "write_refused"):
+        stage = "fields_read" if result.end_reason == "no_record" else "field_write"
         return await fail_tool(
-            ctx, target, route=ROUTE, rule=RULE, stage="field_write", phrase="passed_to_hr"
+            ctx, target, route=ROUTE, rule=RULE, stage=stage, phrase="passed_to_hr"
         )
     if result.end_reason == "read_back_mismatch":
         return await fail_tool(
@@ -266,7 +293,9 @@ async def _write(
             write_state="uncertain",
         )
 
-    outcomes = {r["field"]: r["outcome"] for r in (result.data.get(1) or {}).get("results") or []}
+    before = result.data.get(1) or {}
+    after = (result.data.get(3) or {}).get("fields") or {}
+    outcomes = {r["field"]: r["outcome"] for r in (result.data.get(2) or {}).get("results") or []}
     updated = [f for f in FIELDS if outcomes.get(f) in DONE]
     held_names = [c.field for c in held] + [
         f for f in FIELDS if f in outcomes and outcomes[f] not in DONE
@@ -279,7 +308,12 @@ async def _write(
             target,
             ROUTE,
             "TPL-06",
-            {"updated_fields": None, "held_fields": held_names},
+            {
+                "updated_fields": None,
+                "changes": None,
+                "held_fields": held_names,
+                "kept": _kept(held_names, after),
+            },
             ["INFO-06"],
         )
         return Outcome(
@@ -295,7 +329,12 @@ async def _write(
         target,
         ROUTE,
         "TPL-06",
-        {"updated_fields": updated, "held_fields": held_names or None},
+        {
+            "updated_fields": updated,
+            "changes": _changes(updated, before, after),
+            "held_fields": held_names or None,
+            "kept": _kept(held_names, before.get("fields")) if held_names else None,
+        },
         ["INFO-06"],
     )
     await _tell_hr(ctx, requester, target)
@@ -312,6 +351,30 @@ async def _write(
         rules = _unique(["INFO-01", "INFO-08", *rules_hit, "INFO-06"])
         fields = {"updated_fields": updated, "write": "applied"}
     return Outcome("completed", rules, reply_sent=sent, employee_id=target_id, fields=fields)
+
+
+def _changes(
+    updated: list[str], before: dict[str, Any], after: dict[str, Any]
+) -> list[dict[str, Any]] | None:
+    """Each updated field with its value from the read before the write and its value from
+    the read-back. A field an earlier run already wrote takes its old value from the history
+    row that run left, because the first read already shows the new value."""
+    fields = before.get("fields") or {}
+    replaced = before.get("old_values") or {}
+    out = []
+    for name in updated:
+        if name not in fields or name not in after:
+            return None  # a value is missing, so no sentence rather than half of one
+        old = replaced[name] if name in replaced else fields[name]
+        out.append({"field": name, "before": old, "after": after[name]})
+    return out or None
+
+
+def _kept(names: list[str], fields: dict[str, Any] | None) -> list[dict[str, Any]] | None:
+    """Each held field with its value as it is now. Never the value that was asked for."""
+    if not fields or any(n not in fields for n in names):
+        return None
+    return [{"field": n, "value": fields[n]} for n in names] or None
 
 
 def _read_back_ok(
