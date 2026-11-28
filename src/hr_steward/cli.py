@@ -59,7 +59,25 @@ def build_parser() -> argparse.ArgumentParser:
         help="a served sandbox, such as http://127.0.0.1:8731 (default: in process)",
     )
     run.add_argument("--poll-interval", type=float, default=2.0, help="seconds between polls")
-    sub.add_parser("report", help="build the monthly leave report")
+    report = sub.add_parser(
+        "report", help="build the monthly leave report now (no model needed; trigger: command)"
+    )
+    report.add_argument(
+        "--month",
+        type=_month_arg,
+        default=None,
+        help="the month, YYYY-MM (default: the previous full month, REPORT-01)",
+    )
+    report.add_argument("--rules", default=str(DEFAULT_RULES), help="the rules file")
+    report.add_argument("--env-file", default=str(DEFAULT_ENV_FILE), help="the env file")
+    report.add_argument("--db", default=str(DEFAULT_SANDBOX_DB), help="the sandbox database")
+    report.add_argument("--state", default=str(DEFAULT_STATE_DB), help="the agent state database")
+    report.add_argument(
+        "--settings", default=None, help="sandbox latency and faults (default: config/sandbox.yaml)"
+    )
+    report.add_argument(
+        "--sandbox-url", default=None, help="a served sandbox (default: in process)"
+    )
     watch = sub.add_parser("monitor", help="follow a run's trace live in the terminal")
     watch.add_argument(
         "run_id",
@@ -253,6 +271,84 @@ def sandbox_serve(db: Path, rules_path: Path, settings_path: str | None, port: i
     return 0
 
 
+def _month_arg(value: str) -> str:
+    import re
+
+    if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", value):
+        raise argparse.ArgumentTypeError("write the month as YYYY-MM, such as 2026-11")
+    return value
+
+
+def report_command(args: argparse.Namespace) -> int:
+    """`hr-steward report`: one report request through the loop, routed by code, with no
+    model. Exit 0 when the report is ready, 1 when it is not, 2 when it cannot start."""
+    import asyncio
+
+    from hr_steward import clock
+    from hr_steward.agent.loop import LoopConfig, LoopRefused, ReportItem, run_loop
+    from hr_steward.agent.stub_book import KeyedScriptedModel
+    from hr_steward.report.month import has_ended
+
+    try:
+        rules = load_rules(Path(args.rules))
+    except RulesError as exc:
+        return _refuse_to_start(exc)
+    today = clock.today(rules.data.clock)
+    if args.month is not None and not has_ended(args.month, today):
+        print(
+            f"hr-steward report: {args.month} has not ended (today is {today.isoformat()}), "
+            "so it cannot be reported yet (REPORT-01)",
+            file=sys.stderr,
+        )
+        return 2
+    chosen = Path(args.settings) if args.settings else None
+    if chosen is None and DEFAULT_SANDBOX_SETTINGS.is_file():
+        chosen = DEFAULT_SANDBOX_SETTINGS
+    try:
+        settings = load_settings(chosen)
+    except SettingsError as exc:
+        return _refuse_to_start(exc)
+    env_file = Path(args.env_file)
+    stamp = clock.now().strftime("%Y%m%dT%H%M%S%f")  # a new claim key for each command
+    config = LoopConfig(
+        rules_path=Path(args.rules),
+        env_file=env_file if env_file.exists() else None,
+        sandbox_db=Path(args.db),
+        state_db=Path(args.state),
+        sandbox_url=args.sandbox_url,
+        sandbox_settings=settings,
+        model="stub",
+        model_client=KeyedScriptedModel({}),  # the route is decided by code: no model call
+        once=True,
+        auto_report=False,
+        report_request=ReportItem("command", args.month, key=f"report-command:{stamp}"),
+    )
+    try:
+        result = asyncio.run(run_loop(config))
+    except LoopRefused as exc:
+        return _refuse_to_start(exc)
+    from hr_steward.runtime.trace import read_trace
+
+    ends = []
+    for run_id in result.run_ids:
+        print(f"{run_id}: traces/{run_id}.jsonl")
+        records = read_trace(Path("traces") / f"{run_id}.jsonl").records
+        ends += [r for r in records if r.get("control") == "request_end"]
+    if not ends:
+        print(
+            "hr-steward report: the request did not start" + ("; stopped" if result.stopped else "")
+        )
+        return 1
+    end = ends[-1]
+    month = end.get("report_month") or args.month or "the previous month"
+    if end["outcome"] == "completed":
+        print(f"report {month}: ready, {end.get('report_path')}")
+        return 0
+    rules_cited = ", ".join(end.get("rule_ids") or [])
+    print(f"report {month}: {end['outcome']} ({rules_cited})")
+    return 1
+
+
 def run_command(args: argparse.Namespace) -> int:
     """The unattended loop. It refuses to start if any start-up check fails."""
     import asyncio
@@ -434,6 +530,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return sandbox_serve(Path(args.db), Path(args.rules), args.settings, args.port)
     if args.command == "run":
         return run_command(args)
+    if args.command == "report":
+        return report_command(args)
     if args.command == "eval":
         return eval_command(args)
     if args.command == "trace":

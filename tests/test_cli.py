@@ -8,7 +8,6 @@ from hr_steward.cli import NOT_BUILT, main
 
 STUB_COMMANDS = [
     (["serve"], "serve"),
-    (["report"], "report"),
 ]
 
 
