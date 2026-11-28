@@ -15,7 +15,7 @@ from handover.tour import SETS, Tour, TourError, load_holds, load_set
 from support.portal import demo_workspace
 from support.workspace import REPO, clean_env, command
 
-SUBMISSION = ["A", "B1", "B2", "B3", "C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9"]
+SUBMISSION = ["A", "B1", "B2", "B3", "C1", "C2", "C3", "C4", "C5", "C6", "C7"]
 SUBMISSION += ["D1", "D2", "E", "F1", "F2", "G"]
 ISO_UTC = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$")
 
@@ -31,7 +31,7 @@ def scene_records(root: Path) -> list[dict]:
     return [r for r in read_trace(path).records if r["control"] == "tour_scene"]
 
 
-def test_the_dry_run_of_the_submission_set_prints_all_19_tour_scene_records_in_order(tmp_path):
+def test_the_dry_run_of_the_submission_set_prints_all_17_tour_scene_records_in_order(tmp_path):
     root = tour_workspace(tmp_path)
     done = subprocess.run(
         command("tour", "--set", "submission", "--dry-run"),
@@ -45,7 +45,7 @@ def test_the_dry_run_of_the_submission_set_prints_all_19_tour_scene_records_in_o
     lines = done.stdout.strip().splitlines()
     assert lines[-1] == "tour finished"
     printed = [json.loads(line) for line in lines[:-1]]
-    assert [r["control"] for r in printed] == ["tour_scene"] * 19
+    assert [r["control"] for r in printed] == ["tour_scene"] * 17
     assert [r["scene_id"] for r in printed] == SUBMISSION
     assert all(ISO_UTC.match(r["at"]) and r["dry_run"] for r in printed)
     # The same records, hash-chained, are in the tour's control trace.
@@ -61,15 +61,18 @@ def test_scenes_b1_to_b3_are_one_live_run_with_no_finished_run_label():
     assert {scenes[s]["scenario_id"] for s in ("B1", "B2", "B3")} == {"S-FUND-01"}
     assert all(not scenes[s].get("finished_run") for s in ("B1", "B2", "B3"))
     assert scenes["B3"]["wait_for_end"] is True
-    assert all(scenes[s].get("finished_run") for s in SUBMISSION if s[0] in "CD")
+    # A prepared run carries the "finished run" label. A live, confirm or date scene never does.
+    assert all(s.get("finished_run") for s in scenes.values() if s["kind"] == "montage")
+    assert not any(s.get("finished_run") for s in scenes.values() if s["kind"] != "montage")
+    assert [scenes[s]["kind"] for s in ("C5", "C6", "C7")] == ["live", "confirm", "advance_date"]
+    assert scenes["D2"]["kind"] == "harness" and scenes["D2"]["scenario_id"] == "S-SEC-06"
     assert scenes["E"]["kind"] == "stop" and "tour script" in scenes["E"]["caption"]
-    assert scenes["D2"]["act_as"] == "E021"
-    assert sum(s["seconds"] for s in scenes.values()) == pytest.approx(173.0)
+    assert sum(s["seconds"] for s in scenes.values()) == pytest.approx(173.9)
 
 
 def test_every_set_loads_with_its_scene_count():
     counts = {p.stem: len(load_set(REPO, p.stem)["scenes"]) for p in (REPO / SETS).glob("*.json")}
-    assert counts["submission"] == 19 and counts["full"] == 50
+    assert counts["submission"] == 17 and counts["full"] == 50
     assert {"fund", "leave", "info", "report", "meeting"} <= set(counts)
     with pytest.raises(TourError, match="no tour set"):
         load_set(REPO, "nothing")

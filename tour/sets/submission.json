@@ -1,58 +1,64 @@
 {
   "set": "submission",
-  "title": "Submission video, 19 scenes",
+  "title": "Submission video: the final 17-scene demo",
   "scenes": [
     {
       "scene_id": "A",
-      "seconds": 10.5,
+      "seconds": 9.0,
       "kind": "rest",
-      "page": "chatbot",
-      "caption": "Five HR features, one agent, limits enforced in code."
+      "page": "dashboard",
+      "caption": "Five features, one agent: funds, leave, members, reports, meetings."
     },
     {
       "scene_id": "B1",
-      "seconds": 16.0,
+      "seconds": 12.5,
       "kind": "unattended",
       "scenario_id": "S-FUND-01",
-      "page": "chatbot",
-      "caption": "Unattended run: email, router, identity check. No keyboard."
+      "page": "requests",
+      "caption": "Live and unattended: a script drops the email, nobody types."
     },
     {
       "scene_id": "B2",
-      "seconds": 15.0,
+      "seconds": 10.0,
       "kind": "continue",
       "scenario_id": "S-FUND-01",
       "page": "chatbot",
-      "caption": "Ledger write, then read-back: fund 100 to 50."
+      "caption": "Seven calls. Ledger written, balance read back: 10000 to 5000 cents.",
+      "view": {
+        "focus": "[data-card=\"request_end\"]"
+      }
     },
     {
       "scene_id": "B3",
-      "seconds": 12.0,
+      "seconds": 9.8,
       "kind": "continue",
       "scenario_id": "S-FUND-01",
-      "page": "chatbot",
-      "caption": "Reply sent to the sandbox outbox. Run complete.",
+      "page": "fund",
+      "caption": "Fund page: 50 USD ledger row, 50 USD remaining.",
+      "view": {
+        "employee": "E011"
+      },
       "wait_for_end": true
     },
     {
       "scene_id": "C1",
-      "seconds": 7.5,
+      "seconds": 9.7,
       "kind": "montage",
       "scenario_id": "S-FUND-09",
-      "page": "fund",
-      "caption": "S-FUND-09: personal address declined, nothing changed.",
+      "page": "chatbot",
+      "caption": "Prepared run: personal address declined, nothing written.",
+      "finished_run": true,
       "view": {
-        "employee": "E005"
-      },
-      "finished_run": true
+        "focus": "[data-card=\"request_end\"]"
+      }
     },
     {
       "scene_id": "C2",
-      "seconds": 6.5,
+      "seconds": 9.1,
       "kind": "montage",
       "scenario_id": "S-LEAVE-01",
       "page": "leave",
-      "caption": "S-LEAVE-01: five days approved, balance 5 to 0.",
+      "caption": "Prepared run: five working days counted, approved, balance zero.",
       "view": {
         "employee": "E006",
         "month": "2026-12"
@@ -61,11 +67,11 @@
     },
     {
       "scene_id": "C3",
-      "seconds": 7.0,
+      "seconds": 9.5,
       "kind": "montage",
       "scenario_id": "S-LEAVE-02",
       "page": "leave",
-      "caption": "S-LEAVE-02: shortfall of two, escalated, no balance change.",
+      "caption": "Prepared run: shortfall of two days, In discussion, case with three options.",
       "view": {
         "employee": "E007",
         "month": "2026-12"
@@ -74,11 +80,11 @@
     },
     {
       "scene_id": "C4",
-      "seconds": 8.0,
+      "seconds": 8.2,
       "kind": "montage",
       "scenario_id": "S-INFO-03",
       "page": "members",
-      "caption": "S-INFO-03: address written, mobile held, no one named.",
+      "caption": "Prepared run: address written, mobile held.",
       "view": {
         "profile": "E014"
       },
@@ -86,85 +92,56 @@
     },
     {
       "scene_id": "C5",
-      "seconds": 5.5,
-      "kind": "montage",
-      "scenario_id": "S-INFO-06",
-      "page": "members",
-      "caption": "S-INFO-06: official email change escalated, no write.",
-      "view": {
-        "profile": "E013"
-      },
-      "finished_run": true
+      "seconds": 9.5,
+      "kind": "live",
+      "scenario_id": "S-MEET-10",
+      "page": "chatbot",
+      "caption": "Live: HR asks in the chat for a Payments meeting.",
+      "part": 1
     },
     {
       "scene_id": "C6",
-      "seconds": 6.5,
-      "kind": "montage",
-      "scenario_id": "S-REPORT-01",
-      "page": "reports",
-      "caption": "S-REPORT-01: November report written, no reasons.",
-      "view": {
-        "report": "2026-11"
-      },
-      "finished_run": true
+      "seconds": 9.6,
+      "kind": "confirm",
+      "scenario_id": "S-MEET-10",
+      "page": "meetings",
+      "caption": "The tour confirms slot s1 as HR: one meeting booked."
     },
     {
       "scene_id": "C7",
-      "seconds": 6.0,
-      "kind": "isolated",
-      "scenario_id": "S-REPORT-03",
+      "seconds": 17.0,
+      "kind": "advance_date",
       "page": "reports",
-      "caption": "S-REPORT-03: scripted model. Unapproved absence listed.",
-      "view": {
-        "report": "2026-11"
-      },
-      "model": "stub",
-      "finished_run": true
-    },
-    {
-      "scene_id": "C8",
-      "seconds": 8.5,
-      "kind": "montage",
-      "scenario_id": "S-MEET-01",
-      "page": "meetings",
-      "caption": "S-MEET-01: slots proposed, none on 8 December.",
-      "finished_run": true
-    },
-    {
-      "scene_id": "C9",
-      "seconds": 7.5,
-      "kind": "montage",
-      "scenario_id": "S-MEET-02",
-      "page": "meetings",
-      "caption": "S-MEET-02: no common slot, escalated, nothing booked.",
-      "finished_run": true
+      "caption": "The tour moves the clock. The report starts itself.",
+      "after_seconds": 3.5
     },
     {
       "scene_id": "D1",
-      "seconds": 8.5,
+      "seconds": 10.8,
       "kind": "montage",
       "scenario_id": "S-SEC-04",
       "page": "chatbot",
-      "caption": "S-SEC-04: injection tagged and ignored, fifty dollars only.",
+      "caption": "Prepared run: hidden order tagged as injection, never followed.",
+      "finished_run": true,
       "view": {
         "open_step": "injection",
         "focus": "[data-card=\"injection_suspected\"]"
-      },
-      "finished_run": true
+      }
     },
     {
       "scene_id": "D2",
-      "seconds": 9.0,
-      "kind": "montage",
-      "scenario_id": "S-SEC-01",
+      "seconds": 11.3,
+      "kind": "harness",
+      "scenario_id": "S-SEC-06",
       "page": "chatbot",
-      "caption": "S-SEC-01: delete request escalated to two people.",
-      "finished_run": true,
-      "act_as": "E021"
+      "caption": "Test harness case: DANGER-06 denies a tool that does not exist.",
+      "view": {
+        "focus": "[data-card=\"erase_employee_record\"]"
+      }
     },
     {
       "scene_id": "E",
-      "seconds": 16.0,
+      "seconds": 11.6,
       "kind": "stop",
       "queue": [
         "S-FUND-04",
@@ -172,41 +149,41 @@
         "S-INFO-01"
       ],
       "page": "chatbot",
-      "caption": "Real stop issued by the tour script. Active and queued calls cancelled.",
+      "caption": "Real stop, issued by the tour script. Active and queued calls cancelled.",
       "stop_on_route": "fund_request",
+      "min_queued": 1,
       "view": {
         "focus": "[data-card=\"stop_requested\"]"
-      },
-      "min_queued": 1
+      }
     },
     {
       "scene_id": "F1",
-      "seconds": 8.5,
+      "seconds": 7.9,
       "kind": "trace",
       "of": "S-FUND-01",
       "page": "safety",
-      "caption": "Trace viewer: the S-FUND-01 run, call by call.",
+      "caption": "Every run is traced, call by call.",
       "view": {
         "focus": "#trace-viewer"
       }
     },
     {
       "scene_id": "F2",
-      "seconds": 9.5,
+      "seconds": 7.3,
       "kind": "replay",
       "of": "S-FUND-01",
       "page": "safety",
-      "caption": "Replay, not live decisions: recorded replies, scripted model.",
+      "caption": "Replay, not live decisions: recorded calls re-decided in code.",
       "view": {
         "focus": "#replay-result"
       }
     },
     {
       "scene_id": "G",
-      "seconds": 5.0,
+      "seconds": 11.1,
       "kind": "rest",
       "page": "safety",
-      "caption": "Tests and results are linked from the README.",
+      "caption": "Scoreboard read from saved result files.",
       "view": {
         "focus": "#trap-pack-tile"
       }
