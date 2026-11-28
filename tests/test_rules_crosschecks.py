@@ -30,8 +30,8 @@ def test_the_shipped_file_passes_every_cross_check():
 
 
 def test_the_contract_has_73_unique_rule_ids_including_stop_01():
-    assert len(CONTRACT_RULE_IDS) == 78
-    assert len(set(CONTRACT_RULE_IDS)) == 78
+    assert len(CONTRACT_RULE_IDS) == 79
+    assert len(set(CONTRACT_RULE_IDS)) == 79
     assert "STOP-01" in CONTRACT_RULE_IDS
 
 

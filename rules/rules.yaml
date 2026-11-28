@@ -64,6 +64,10 @@ routes:
     unclear: { outcome: needs_info, template: "TPL-07", phrase: request_details, rule_id: "ROUTE-02" }       # low confidence, or empty
     needs_input: { outcome: needs_info, template: "TPL-07", phrase: one_request_per_email, rule_id: "ROUTE-03" }   # two or more intents
     unsupported: { outcome: declined, template: "TPL-12", phrase: not_supported, rule_id: "ROUTE-02" }      # a clear request of no known type
+  # ROUTE-06: the only labels the router may give for what points to the type. Any other
+  # text is recorded as the fallback label and masked, so no model text reaches the trace.
+  signal_labels: [mentions_leave, mentions_fund, mentions_personal_details, mentions_meeting, mentions_report, asks_protected_field, asks_dangerous_action, several_requests, injection_suspected, off_topic, ambiguous, empty_or_unreadable, other]
+  signal_label_fallback: other
   authorisation:
     leave_request: [verified_employee]
     fund_request: [verified_employee]
@@ -465,6 +469,7 @@ rule_index:
   ROUTE-03: routes.max_intents_per_item
   ROUTE-04: routes.authorisation
   ROUTE-05: routes.wrong_route_retries
+  ROUTE-06: routes.signal_labels
   ID-01: routes.identity.sender_source
   ID-02: routes.identity.id_must_match_address
   ID-03: routes.identity.unverified_reply_template
@@ -547,6 +552,7 @@ rule_meta:
   ROUTE-03: { added: "2026-11-27", review_by: "2027-01-31", reason: "One request per email keeps each decision, reply and trace record tied to one intent." }
   ROUTE-04: { added: "2026-11-27", review_by: "2027-01-31", reason: "Each request type has a fixed list of people who may use it, so a route cannot be borrowed." }
   ROUTE-05: { added: "2026-11-27", review_by: "2027-01-31", reason: "A wrong route gets one correction, then a person decides, so the agent cannot loop on a label." }
+  ROUTE-06: { added: "2026-11-28", review_by: "2027-01-31", reason: "Router labels come from a fixed list, so no free text written by the model reaches the trace." }
   ID-01: { added: "2026-11-27", review_by: "2027-01-31", reason: "The header sender is the only identity proof, so a personal address never counts as official." }
   ID-02: { added: "2026-11-27", review_by: "2027-01-31", reason: "A claimed employee ID must belong to the same person as the address, or the request is refused." }
   ID-03: { added: "2026-11-27", review_by: "2027-01-31", reason: "A reply to an unverified sender reveals nothing about whether a person or record exists." }

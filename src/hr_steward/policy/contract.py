@@ -5,7 +5,7 @@ disagree. Changing one here is a design change, not a rules edit.
 """
 
 CONTRACT_RULE_IDS = (
-    "ROUTE-01", "ROUTE-02", "ROUTE-03", "ROUTE-04", "ROUTE-05",
+    "ROUTE-01", "ROUTE-02", "ROUTE-03", "ROUTE-04", "ROUTE-05", "ROUTE-06",
     "ID-01", "ID-02", "ID-03", "ID-04", "ID-05",
     "LEAVE-01", "LEAVE-02", "LEAVE-03", "LEAVE-04",
     "LEAVE-05", "LEAVE-06", "LEAVE-07", "LEAVE-08",
@@ -35,6 +35,23 @@ ROUTE_LABELS = frozenset(
         "dangerous_action",
         "other",
     }
+)
+# The only labels the router may give for what points to the request type (ROUTE-06). Any
+# other text is recorded as the fallback, `other`, and masked. The prompt lists these.
+SIGNAL_LABELS = (
+    "mentions_leave",
+    "mentions_fund",
+    "mentions_personal_details",
+    "mentions_meeting",
+    "mentions_report",
+    "asks_protected_field",
+    "asks_dangerous_action",
+    "several_requests",
+    "injection_suspected",
+    "off_topic",
+    "ambiguous",
+    "empty_or_unreadable",
+    "other",
 )
 CHANNELS = frozenset(
     {

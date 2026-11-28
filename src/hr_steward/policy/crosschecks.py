@@ -319,6 +319,11 @@ def _vocabularies(doc: RulesDocument, raw: dict[str, Any]) -> list[str]:
     types = doc.routes.types
     if set(types) != contract.ROUTE_LABELS or len(set(types)) != len(types):
         problems.append("routes.types: must list exactly the seven route labels")
+    labels = doc.routes.signal_labels
+    if tuple(labels) != contract.SIGNAL_LABELS:
+        problems.append("routes.signal_labels: must list exactly the labels the code knows")
+    if doc.routes.signal_label_fallback not in labels:
+        problems.append("routes.signal_label_fallback: must be one of routes.signal_labels")
     if set(doc.routes.channels) != contract.CHANNELS:
         problems.append("routes.channels: must list exactly the three channels")
     if set(doc.routes.authorisation) != contract.ROUTE_LABELS:

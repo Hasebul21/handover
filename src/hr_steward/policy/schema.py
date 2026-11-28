@@ -199,6 +199,9 @@ class Routes(Section):
     wrong_route_retries: Annotated[int, Field(ge=0, le=3)]
     after_wrong_route_retry: Literal["escalated"]
     router_outcomes: RouterOutcomes
+    # ROUTE-06: the labels the router may give, and the label any other text becomes.
+    signal_labels: list[NonEmpty] = Field(min_length=1)
+    signal_label_fallback: NonEmpty
     authorisation: dict[Route, list[Principal]]
     identity: Identity
 
