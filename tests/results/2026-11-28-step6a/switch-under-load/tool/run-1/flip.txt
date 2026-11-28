@@ -1,0 +1,2 @@
+tool get_fund_balance off at 2026-11-28T02:17:43.811Z
+a running run applies it within its watch interval; rule STOP-03

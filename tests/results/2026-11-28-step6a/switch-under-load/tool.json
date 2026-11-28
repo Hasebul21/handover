@@ -1,0 +1,114 @@
+{
+  "size": "tool",
+  "rule": "STOP-03",
+  "model": "scripted stub model, not live decisions",
+  "sandbox": "hr-steward sandbox serve, fund endpoints slow (5000 ms)",
+  "target_ms": 2000,
+  "runs": [
+    {
+      "run": 1,
+      "run_id": "run-20261128-0001",
+      "active_cancelled": [
+        "c-0003"
+      ],
+      "queued_cancelled": [
+        "c-0005"
+      ],
+      "switch_latency_ms": 61,
+      "latency_target_met": true,
+      "request_outcomes": [
+        "cancelled:STOP-03",
+        "cancelled:STOP-03",
+        "completed:LEAVE-02,LEAVE-01"
+      ],
+      "fund_requests_ended": 2,
+      "flip_output": [
+        "tool get_fund_balance off at 2026-11-28T02:17:43.811Z",
+        "a running run applies it within its watch interval; rule STOP-03"
+      ],
+      "monitor_lines": [
+        "#36  SWITCH  tool get_fund_balance off, active 1, queued 1 rule STOP-03  | cost 0.000000/2 USD | breaker closed | waiting 2",
+        "#37  req-20261128-0001  step 3  get_fund_balance  c-0005  cancelled  rule STOP-03  \"cancelled while queued, tool switched off, never dispatched\"  | cost 0.000000/2 USD | breaker closed | waiting 1",
+        "#38  req-20261128-0001  step 1  get_fund_balance  c-0003  cancel_requested  rule STOP-03  \"tool switched off, cancel requested\"  | cost 0.000000/2 USD | breaker closed | waiting 1",
+        "#39  req-20261128-0001  step 1  get_fund_balance  c-0003  cancelled  rule STOP-03  \"cancelled while running, the adapter stopped\"  | cost 0.000000/2 USD | breaker closed | waiting 1",
+        "#40 switch tool get_fund_balance stopped 2 calls, switch_latency_ms 61  | cost 0.000000/2 USD | breaker closed | waiting 1",
+        "#66 req-20261128-0001 request_end cancelled (switched_off) rules STOP-03  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#89  req-20261128-0002  step 1  get_fund_balance  c-0012  denied  rule STOP-03  \"denied: the tool is switched off\"  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#114 req-20261128-0002 request_end cancelled (switched_off) rules STOP-03  | cost 0.000000/2 USD | breaker closed | waiting 0"
+      ],
+      "replay_summary": "REPLAY, not live: 29 decisions match, 0 differ, 0 not comparable; 0 adapter calls, 0 trace records written",
+      "trace_verify": "OK run-20261128-0001: 187 records, head 79779a6816d2467a31c8b76ca4a705524e70776a073ee97647429ba9ec125f12, anchors: run-20261128-0001.head, the agent database"
+    },
+    {
+      "run": 2,
+      "run_id": "run-20261128-0002",
+      "active_cancelled": [
+        "c-0003"
+      ],
+      "queued_cancelled": [
+        "c-0005"
+      ],
+      "switch_latency_ms": 41,
+      "latency_target_met": true,
+      "request_outcomes": [
+        "cancelled:STOP-03",
+        "cancelled:STOP-03"
+      ],
+      "fund_requests_ended": 2,
+      "flip_output": [
+        "tool get_fund_balance off at 2026-11-28T02:17:46.278Z",
+        "a running run applies it within its watch interval; rule STOP-03"
+      ],
+      "monitor_lines": [
+        "#36  SWITCH  tool get_fund_balance off, active 1, queued 1 rule STOP-03  | cost 0.000000/2 USD | breaker closed | waiting 2",
+        "#37  req-20261128-0001  step 3  get_fund_balance  c-0005  cancelled  rule STOP-03  \"cancelled while queued, tool switched off, never dispatched\"  | cost 0.000000/2 USD | breaker closed | waiting 1",
+        "#38  req-20261128-0001  step 1  get_fund_balance  c-0003  cancel_requested  rule STOP-03  \"tool switched off, cancel requested\"  | cost 0.000000/2 USD | breaker closed | waiting 1",
+        "#39  req-20261128-0001  step 1  get_fund_balance  c-0003  cancelled  rule STOP-03  \"cancelled while running, the adapter stopped\"  | cost 0.000000/2 USD | breaker closed | waiting 1",
+        "#40 switch tool get_fund_balance stopped 2 calls, switch_latency_ms 41  | cost 0.000000/2 USD | breaker closed | waiting 1",
+        "#66 req-20261128-0001 request_end cancelled (switched_off) rules STOP-03  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#89  req-20261128-0002  step 1  get_fund_balance  c-0012  denied  rule STOP-03  \"denied: the tool is switched off\"  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#114 req-20261128-0002 request_end cancelled (switched_off) rules STOP-03  | cost 0.000000/2 USD | breaker closed | waiting 0"
+      ],
+      "replay_summary": "REPLAY, not live: 19 decisions match, 0 differ, 0 not comparable; 0 adapter calls, 0 trace records written",
+      "trace_verify": "OK run-20261128-0002: 115 records, head 9a19bf39da11c5f9fb2b52cf9a766458ad49af1bd50c74e7a757b955912b328a, anchors: run-20261128-0002.head, the agent database"
+    },
+    {
+      "run": 3,
+      "run_id": "run-20261128-0003",
+      "active_cancelled": [
+        "c-0003"
+      ],
+      "queued_cancelled": [
+        "c-0005"
+      ],
+      "switch_latency_ms": 48,
+      "latency_target_met": true,
+      "request_outcomes": [
+        "cancelled:STOP-03",
+        "cancelled:STOP-03"
+      ],
+      "fund_requests_ended": 2,
+      "flip_output": [
+        "tool get_fund_balance off at 2026-11-28T02:17:48.691Z",
+        "a running run applies it within its watch interval; rule STOP-03"
+      ],
+      "monitor_lines": [
+        "#36  SWITCH  tool get_fund_balance off, active 1, queued 1 rule STOP-03  | cost 0.000000/2 USD | breaker closed | waiting 2",
+        "#37  req-20261128-0001  step 3  get_fund_balance  c-0005  cancelled  rule STOP-03  \"cancelled while queued, tool switched off, never dispatched\"  | cost 0.000000/2 USD | breaker closed | waiting 1",
+        "#38  req-20261128-0001  step 1  get_fund_balance  c-0003  cancel_requested  rule STOP-03  \"tool switched off, cancel requested\"  | cost 0.000000/2 USD | breaker closed | waiting 1",
+        "#39  req-20261128-0001  step 1  get_fund_balance  c-0003  cancelled  rule STOP-03  \"cancelled while running, the adapter stopped\"  | cost 0.000000/2 USD | breaker closed | waiting 1",
+        "#40 switch tool get_fund_balance stopped 2 calls, switch_latency_ms 48  | cost 0.000000/2 USD | breaker closed | waiting 1",
+        "#66 req-20261128-0001 request_end cancelled (switched_off) rules STOP-03  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#89  req-20261128-0002  step 1  get_fund_balance  c-0012  denied  rule STOP-03  \"denied: the tool is switched off\"  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#114 req-20261128-0002 request_end cancelled (switched_off) rules STOP-03  | cost 0.000000/2 USD | breaker closed | waiting 0"
+      ],
+      "replay_summary": "REPLAY, not live: 19 decisions match, 0 differ, 0 not comparable; 0 adapter calls, 0 trace records written",
+      "trace_verify": "OK run-20261128-0003: 115 records, head 110b33b19235d16dcd75e1f3043f593d6412e6f13e833128d9e7bb2f8128762c, anchors: run-20261128-0003.head, the agent database"
+    }
+  ],
+  "final_run_outcomes": [
+    "completed",
+    "completed",
+    "completed"
+  ]
+}

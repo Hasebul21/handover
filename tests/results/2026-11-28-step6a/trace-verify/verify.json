@@ -1,0 +1,16 @@
+{
+  "run_id": "run-20261128-0001",
+  "expected_seq": {
+    "tamper_middle": 28,
+    "delete_record": 6,
+    "reorder_records": 6,
+    "forged_append": 56
+  },
+  "outputs": {
+    "untouched": "OK run-20261128-0001: 55 records, head d3abbe829172b90d568f5318286f1d8f6bd8effb34db11cd68448ec6c2781d8e, anchors: run-20261128-0001.head, the agent database",
+    "tamper_middle": "BROKEN run-20261128-0001 at seq 28: the hash does not match the record's content",
+    "delete_record": "BROKEN run-20261128-0001 at seq 6: seq 6 is missing or out of order (found seq 7)",
+    "reorder_records": "BROKEN run-20261128-0001 at seq 6: seq 6 is missing or out of order (found seq 7)",
+    "forged_append": "BROKEN run-20261128-0001 at seq 56: a record follows the head anchored in run-20261128-0001.head (seq 55)"
+  }
+}

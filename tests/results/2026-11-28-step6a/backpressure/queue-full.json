@@ -1,0 +1,32 @@
+{
+  "max_queue_depth": 2,
+  "inbox": [
+    "20261201T040021Z-1101.json",
+    "20261201T040500Z-1001.json",
+    "20261201T040500Z-1201.json"
+  ],
+  "chat": "20261201T090000Z-0001.json",
+  "backpressure_record": {
+    "run_id": "run-20261128-0001",
+    "seq": 3,
+    "type": "control",
+    "ts": "2026-11-28T02:18:18.720Z",
+    "control": "backpressure",
+    "max_queue_depth": 2,
+    "taken": 2,
+    "mail_left_in_inbox": 1,
+    "chat_waiting": 2,
+    "rule_ids": [
+      "BUDGET-12"
+    ],
+    "prev_hash": "95b7b71c613a338ed2c5b47fe0d5b448b927ac50de29b5d3d7f2c29856e68f57",
+    "hash": "b24f741466bf66bdc29c43389ec06bf89f9e8713d8395e112e3989053ed58d3d"
+  },
+  "busy_reply": "Hello. The HR service is busy right now. Your message req-20261128-0001 is waiting and nothing has been done yet. It will be handled when there is room, so there is no need to send it again. Rule: BUDGET-12.",
+  "handled_after_two_runs": {
+    "20261201T040021Z-1101.json": "claimed",
+    "20261201T040500Z-1001.json": "claimed",
+    "20261201T040500Z-1201.json": "claimed",
+    "chat/20261201T090000Z-0001.json": "claimed"
+  }
+}

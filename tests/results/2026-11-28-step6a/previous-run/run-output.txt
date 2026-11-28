@@ -1,0 +1,3 @@
+previous run run-20261128-0001 ended failed after a crash, recovered: 3 calls recovered as unknown (3 unknown in all), 3 emails left unprocessed, 1 claims open
+run-20261128-0002: traces/run-20261128-0002.jsonl (scripted stub model, not live)
+requests handled: 3

@@ -1,0 +1,22 @@
+REPLAY, not live: run run-20261128-0002 from run-20261128-0002.jsonl, decisions from code, not a live model
+REPLAY, not live: #3 route: fund_request by channel inbox:skill-funds@acme.example, match
+REPLAY, not live: #6 c-0001 stub-model when proposed: allowed with BUDGET-04, BUDGET-02, BUDGET-01, BUDGET-05, BUDGET-10, BUDGET-09, match
+REPLAY, not live: #13 c-0002 find_employee when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, match
+REPLAY, not live: #25 c-0003 get_fund_balance when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, match
+REPLAY, not live: #28 c-0004 append_fund_ledger when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, DANGER-04, ID-02, match
+REPLAY, not live: #31 c-0005 get_fund_balance when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, match
+REPLAY, not live: #37 c-0005: cancelled in the queue by STOP-03, match
+REPLAY, not live: #41 c-0004: withdrawn, an earlier plan step did not complete
+REPLAY, not live: #45 c-0006 save_case when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, ID-02, match
+REPLAY, not live: #50 c-0007 read_case when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, ID-02, match
+REPLAY, not live: #56 c-0008 send_message when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, EFFECT-02, PRIV-02, EFFECT-02, match
+REPLAY, not live: #61 c-0009 read_message when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, match
+REPLAY, not live: #67 route: fund_request by channel inbox:skill-funds@acme.example, match
+REPLAY, not live: #70 c-0010 stub-model when proposed: allowed with BUDGET-04, BUDGET-02, BUDGET-01, BUDGET-05, BUDGET-10, BUDGET-09, match
+REPLAY, not live: #77 c-0011 find_employee when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, match
+REPLAY, not live: #89 c-0012 get_fund_balance when proposed: denied by STOP-03, match
+REPLAY, not live: #93 c-0013 save_case when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, ID-02, match
+REPLAY, not live: #98 c-0014 read_case when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, ID-02, match
+REPLAY, not live: #104 c-0015 send_message when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, EFFECT-02, PRIV-02, EFFECT-02, match
+REPLAY, not live: #109 c-0016 read_message when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, match
+REPLAY, not live: 19 decisions match, 0 differ, 0 not comparable; 0 adapter calls, 0 trace records written

@@ -1,0 +1,226 @@
+.......................global run 1 run-20261128-0001: switch_latency_ms 43
+global run 2 run-20261128-0002: switch_latency_ms 29
+global run 3 run-20261128-0003: switch_latency_ms 11
+global switch latency run 1: 43 ms
+global switch latency run 2: 29 ms
+global switch latency run 3: 11 ms
+.feature run 1 run-20261128-0001: switch_latency_ms 59
+feature run 2 run-20261128-0002: switch_latency_ms 54
+feature run 3 run-20261128-0003: switch_latency_ms 38
+feature switch latency run 1: 59 ms
+feature switch latency run 2: 54 ms
+feature switch latency run 3: 38 ms
+.tool run 1 run-20261128-0001: switch_latency_ms 61
+tool run 2 run-20261128-0002: switch_latency_ms 41
+tool run 3 run-20261128-0003: switch_latency_ms 48
+tool switch latency run 1: 61 ms
+tool switch latency run 2: 41 ms
+tool switch latency run 3: 48 ms
+....run 1 run-20261128-0001: stop requested for run-20261128-0001 at 2026-11-28T02:18:32.670Z
+stop latency: 40 ms (target under 2000 ms, met; measured, not promised)
+calls the stop found: cancelled 3
+run 2 run-20261128-0002: stop requested for run-20261128-0002 at 2026-11-28T02:18:34.370Z
+stop latency: 44 ms (target under 2000 ms, met; measured, not promised)
+calls the stop found: cancelled 3
+run 3 run-20261128-0003: stop requested for run-20261128-0003 at 2026-11-28T02:18:36.120Z
+stop latency: 13 ms (target under 2000 ms, met; measured, not promised)
+calls the stop found: cancelled 3
+stop latency run 1: 40 ms
+stop latency run 2: 44 ms
+stop latency run 3: 13 ms
+.REPLAY, not live: run run-20261128-0001 from run-20261128-0001.jsonl, decisions from code, not a live model
+REPLAY, not live: #3 route: fund_request by channel inbox:skill-funds@acme.example, match
+REPLAY, not live: #6 c-0001 stub-model when proposed: allowed with BUDGET-04, BUDGET-02, BUDGET-01, BUDGET-05, BUDGET-10, BUDGET-09, match
+REPLAY, not live: #13 c-0002 find_employee when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, match
+REPLAY, not live: #23 c-0003 get_fund_balance when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, match
+REPLAY, not live: #26 c-0004 append_fund_ledger when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, DANGER-04, ID-02, match
+REPLAY, not live: #29 c-0005 get_fund_balance when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, match
+REPLAY, not live: #44 c-0006 send_message when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, EFFECT-02, PRIV-02, EFFECT-02, match
+REPLAY, not live: #49 c-0007 read_message when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, match
+REPLAY, not live: #56 c-0008 stub-model when proposed: allowed with BUDGET-04, BUDGET-02, BUDGET-01, BUDGET-05, BUDGET-10, BUDGET-09, match
+REPLAY, not live: #61 route: routed leave_request ROUTE-01 from the recorded reply, match
+REPLAY, not live: #64 c-0009 stub-model when proposed: allowed with BUDGET-04, BUDGET-02, BUDGET-01, BUDGET-05, BUDGET-10, BUDGET-09, match
+REPLAY, not live: #71 c-0010 find_employee when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, match
+REPLAY, not live: #81 c-0011 get_leave_balance when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, match
+REPLAY, not live: #84 c-0012 get_leave_records when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, match
+REPLAY, not live: #87 c-0013 record_leave_approval when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, DANGER-04, ID-02, match
+REPLAY, not live: #90 c-0014 get_leave_balance when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, match
+REPLAY, not live: #108 c-0015 send_message when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, EFFECT-02, PRIV-02, EFFECT-02, match
+REPLAY, not live: #113 c-0016 read_message when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, match
+REPLAY, not live: 18 decisions match, 0 differ, 0 not comparable; 0 adapter calls, 0 trace records written
+..run run-20261128-0001, 119 records
+
+run-level records
+  #1 arming: clock_today=2026-12-01, model_impl=stub, rules_hash=aec9c0bab58d97bef840dfc41b430fbc7842781e205cb97dc2ae74f9baefa9fa, rules_version=2026-11-27.1, budgets={'cost_cap_usd': 2.0, 'max_steps': 60, 'max_wall_s': 1800, 'max_attempts': 3, 'actions_per_decision': 5}, scope={'features': ['fund', 'leave', 'info', 'report', 'meet', 'route', 'sec'], 'destinations': ['synthetic_db', 'mailbox', 'outputs'], 'recipients': 'sandbox_allowlist'}, prev_hash=dc0a8909d6f6582274d01a1d0f94fc03b946d425c9a2f5e4ff76beeb0c24d1df, hash=45453bb17d355ee3cea73f5acdb7da37ef92f0214fc7dd48f712407c295a3121
+  #2 previous_run: previous_recovered=False, unknown_calls=0, recovered_unknown_calls=0, emails_unprocessed=2, open_claims=0, prev_hash=45453bb17d355ee3cea73f5acdb7da37ef92f0214fc7dd48f712407c295a3121, hash=db0b348bd619b86364b83e8bb6ad1b444abb8db7aeceb299699d22f855be7efd
+  #16 transport_count: op=request, target=sandbox, totals={'request:sandbox': 1}, prev_hash=a119c078975dc044e05c0e17b463e769b161e6c5bb89b762703badea7707ce73, hash=433c1a0c419199de3ae330e949c2b6beede9d1011cf5ded4dc9ee3d130e36836
+  #17 transport_count: op=request, target=sandbox, totals={'request:sandbox': 2}, prev_hash=433c1a0c419199de3ae330e949c2b6beede9d1011cf5ded4dc9ee3d130e36836, hash=34a54013105ed839f6978da3be9da259b1f049222f455ef694aec487663595c2
+  #32 transport_count: op=request, target=sandbox, totals={'request:sandbox': 3}, prev_hash=d31a92c5c2f993e1801d2923fa17686c6793ab348f00da4069ec9ddf76defaf6, hash=645206d72ab034dfa55092cb6bfcd7d50dfac14933cf729ebd8dd4ff60dea365
+  #33 transport_count: op=request, target=sandbox, totals={'request:sandbox': 4}, prev_hash=645206d72ab034dfa55092cb6bfcd7d50dfac14933cf729ebd8dd4ff60dea365, hash=2a547100737c48a52510416c61c41d25b6592707f2d7da34ae2e7c053205d8b4
+  #36 transport_count: op=request, target=sandbox, totals={'request:sandbox': 5}, prev_hash=9eda2293bee953ce686a058ae1641f3055b4af647c473ecf4ef5b16e1ffa9ecd, hash=5fe0aa10048510f929655ef19d340e13f1c217ca38912a7b1462b4effb6af117
+  #39 transport_count: op=request, target=sandbox, totals={'request:sandbox': 6}, prev_hash=7be6db6bd00223a8b03af9665c79949bbfa7c27532e4c4519035e71eb8fa5788, hash=0b518ff307b0d972ed530e2f850035c90253144cdf2536f3fb0ec656e2fa5f1d
+  #40 transport_count: op=request, target=sandbox, totals={'request:sandbox': 7}, prev_hash=0b518ff307b0d972ed530e2f850035c90253144cdf2536f3fb0ec656e2fa5f1d, hash=ac7afa651b26f0b8cd8c41a61e3f9b9f45b02fb6c6fabeef4ab59b4debfca36f
+  #74 transport_count: op=request, target=sandbox, totals={'request:sandbox': 8}, prev_hash=3ffe59bb413b29ab37f1e8b7fb3228e4771a99feff4d000f3f8d3db3a2d8f075, hash=edbda09087f7e42d135aea3e85eef2245d8bebecc50a1a94af2ad79c7d543d7f
+  #75 transport_count: op=request, target=sandbox, totals={'request:sandbox': 9}, prev_hash=edbda09087f7e42d135aea3e85eef2245d8bebecc50a1a94af2ad79c7d543d7f, hash=2706284a85a89fc1b6a787aa1c8be939dab42721db22fdcc1a773007adf377d6
+  #93 transport_count: op=request, target=sandbox, totals={'request:sandbox': 10}, prev_hash=7f5a5885630b628acbd25f3d3eb8bd61388e405b7f363079244d9999f5d63cdb, hash=efc4232ad02891a88197cd7ee214fd7865b17eec7f0f9ca844286ce8ea8c0f89
+  #94 transport_count: op=request, target=sandbox, totals={'request:sandbox': 11}, prev_hash=efc4232ad02891a88197cd7ee214fd7865b17eec7f0f9ca844286ce8ea8c0f89, hash=2786dfadeda1ef5dda295d3b7e981e32418c8132448bb69e5e5901464429f6c8
+  #97 transport_count: op=request, target=sandbox, totals={'request:sandbox': 12}, prev_hash=bdf9923e4ca6206b9e72e9d60566af1799d0a96d81794fb689e71945b1c94b1d, hash=2934455f5870e7b8e903ff22f4478ebfb6181ec7cf099ba7fc432f8df3d3dbe4
+  #100 transport_count: op=request, target=sandbox, totals={'request:sandbox': 13}, prev_hash=b0227b5ced60cb41db6325855f8cd990b481a21b58ec580102d024df8a8de04a, hash=aebb6fb4fe6880623214f2d7202279406d038f4547a158b7bd1a8f8284ae5b1a
+  #103 transport_count: op=request, target=sandbox, totals={'request:sandbox': 14}, prev_hash=99f8875bc8f01984e158bb6ab64703fc95f7dffe207e8ca734e3d02ce74e1bcf, hash=63951c0689643a6eb33effdbdd7aa8eb11b5410710b32ffc6a4dbd93195ae086
+  #104 transport_count: op=request, target=sandbox, totals={'request:sandbox': 15}, prev_hash=63951c0689643a6eb33effdbdd7aa8eb11b5410710b32ffc6a4dbd93195ae086, hash=292a7123d34856de8b3fc1b799a2e388008ecca508267b420c1bfe6fdc7430a1
+  #119 run_summary: outcome=completed, duration_ms=66, requests_by_outcome={'completed': 2}, calls_by_state={'completed': 16}, model_calls=3, retries=0, denials_by_rule={}, rule_hits={'BUDGET-01': 3, 'BUDGET-02': 16, 'BUDGET-04': 16, 'BUDGET-05': 3, 'BUDGET-07': 2, 'BUDGET-09': 16, 'BUDGET-10': 3, 'DANGER-04': 2, 'DANGER-05': 9, 'DANGER-06': 13, 'EFFECT-01': 13, 'EFFECT-02': 2, 'FUND-01': 1, 'FUND-06': 1, 'ID-02': 2, 'LEAVE-01': 1, 'LEAVE-02': 1, 'PRIV-02': 2, 'ROUTE-01': 2, 'ROUTE-04': 13}, top_rules=[{'rule_id': 'BUDGET-02', 'hits': 16}, {'rule_id': 'BUDGET-04', 'hits': 16}, {'rule_id': 'BUDGET-09', 'hits': 16}, {'rule_id': 'DANGER-06', 'hits': 13}, {'rule_id': 'EFFECT-01', 'hits': 13}], injection_suspected=0, cost_usd=0.0, cost_estimated_usd=0, switch_latencies=[], started_calls=16, breaker_opened=False, rules_hash=aec9c0bab58d97bef840dfc41b430fbc7842781e205cb97dc2ae74f9baefa9fa, recovered=False, previous_run={'previous_run_id': None, 'previous_outcome': None, 'recovered_unknown_calls': 0, 'unknown_calls': 0, 'emails_unprocessed': 2, 'open_claims': 0}, transport={'started': {'model': 3, 'sandbox': 9}, 'transport': {'model': 0, 'sandbox': 15}, 'outside_a_call': 0, 'stray_operations': 0, 'remote_model': False, 'reconciled': True}, reconciled=True, head_hash=ec37dc9b217c3157173e49fc33587a545bb6d0b364bd455b1154e6c6edd8fdf3, prev_hash=ec37dc9b217c3157173e49fc33587a545bb6d0b364bd455b1154e6c6edd8fdf3, hash=445c27f5e88f56a98cbf53026a0b5b4a28a0ea6f9955159610901f7e58ba9279
+
+request req-20261128-0001
+  #3 route: route=fund_request, feature=fund, outcome_kind=routed, decided_by=channel, channel=inbox:skill-funds@acme.example, rule_ids=['ROUTE-01'], prev_hash=db0b348bd619b86364b83e8bb6ad1b444abb8db7aeceb299699d22f855be7efd, hash=64deecd8996858dadf7c45453a1abc7104c9e397fa5720e53d14bd3b694abb74
+  #4 request_start: message_id=msg-1001, channel=inbox:skill-funds@acme.example, sender_masked=d***@acme.example, sender_unproven=False, email_date=2026-12-01T10:05:00+06:00, input_bytes=160, input_sha256=4f74e430139d6c9d67174e8e2747615b0e030e448c5ccf4f47d743ce489940a9, claim=new, route=fund_request, route_decided_by=channel, route_kind=routed, prev_hash=64deecd8996858dadf7c45453a1abc7104c9e397fa5720e53d14bd3b694abb74, hash=832ce87ab38e5449510a9ce09645600c33b5614c90d4860b496a90448b98e20f
+  #5 c-0001 model stub-model [read] step 2
+    why: "Extract the fields of a fund_request."
+    states: proposed > allowed > queued > started > completed
+    allowed at before_model: rules BUDGET-04, BUDGET-02, BUDGET-01, BUDGET-05, BUDGET-10, BUDGET-09
+    attempt 1 of 3, cost 0.0 USD
+    reply (masked): {'amount': 50, 'course_name': '[redacted n=29 sha=94665f14]', 'currency': 'USD', 'employee_id_claimed': 'E011', 'injection_suspected': False, 'null_reasons': {'amount': None, 'course_name': None, 'currency': None, 'employee_id_claimed': None}}
+  #10 schema_check: call_id=c-0001, attempt=1, ok=True, prev_hash=05f2e3190a8d258c9b489c7a70f67c19da018f7f180857474580c40739a7ffbb, hash=5943259f7d51fe241fbfdfe69572ccabbe8222ab058045b002cc3f0161c11fbc
+  #11 extraction: route=fund_request, prompt_id=P-EXT-FUND, call_id=c-0001, grounded=True, prev_hash=5943259f7d51fe241fbfdfe69572ccabbe8222ab058045b002cc3f0161c11fbc, hash=27501a2f5a334d6892c3e0cf29f1742b5edfbe410dc58f5fdcd0ecbc6e3ec761
+  #12 c-0002 tool find_employee [read] step 3
+    why: "Check the sender against the employee record."
+    states: proposed > allowed > queued > started > completed
+    allowed at before_tool: rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04
+    result: address on record: yes; claimed ID: E011; other employees named: 0
+    observations: o-0001
+  #19 scope: kind=employee, value=E011, prev_hash=b9e6ada0e116e9f034d54bad5646af3f34dfc7f0e8552b30800d62c8440be5d1, hash=737b4c471b3d17df458bffff91460f57181fd823cc8bef7d74a94a275e16ce07
+  #20 scope: kind=recipient, value=d.masked.a262fd59@acme.example, prev_hash=737b4c471b3d17df458bffff91460f57181fd823cc8bef7d74a94a275e16ce07, hash=5620aa453bb5410a3b7f6764d42735b98ce6426cad7dee14c6e2b526e9da3b40
+  #21 plan: route=fund_request, feature=fund, decided_by=code, queue_limit=5, queue_mode=queued, steps=[{'n': 1, 'tool': 'get_fund_balance', 'args_redacted': {'employee_id': 'E011', 'message_id': 'msg-1001'}, 'verifies': None, 'attempts': 2}, {'n': 2, 'tool': 'append_fund_ledger', 'args_redacted': {'message_id': 'msg-1001', 'request_id': 'req-20261128-0001', 'employee_id': 'E011', 'amount_cents': 5000, 'currency': 'USD', 'course': '[redacted n=29 sha=94665f14]'}, 'verifies': None, 'attempts': None}, {'n': 3, 'tool': 'get_fund_balance', 'args_redacted': {'employee_id': 'E011', 'message_id': 'msg-1001'}, 'verifies': 2, 'attempts': 2}], rule_ids=['BUDGET-07'], prev_hash=5620aa453bb5410a3b7f6764d42735b98ce6426cad7dee14c6e2b526e9da3b40, hash=872b6b8bad4097605194522f5a063e91f919926c858f934f7d9560917c28bc9e
+  #22 c-0003 tool get_fund_balance [read] step 1
+    why: "Read the fund balance and any entry for this message."
+    states: proposed > allowed > queued > started > completed
+    allowed at before_tool: rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04
+    result: remaining 10000 cents; no ledger row for the message
+    observations: o-0002
+  #25 c-0004 tool append_fund_ledger [reversible_write] step 2
+    why: "Record the approved amount."
+    states: proposed > allowed > queued > started > completed
+    allowed at before_tool: rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, DANGER-04, ID-02
+    result: ledger row FL006 written
+    observations: o-0003
+  #28 c-0005 tool get_fund_balance [read] step 3
+    why: "Read the entry and the balance back."
+    states: proposed > allowed > queued > started > completed
+    allowed at before_tool: rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04
+    links: verifies c-0004
+    result: remaining 5000 cents; ledger row FL006 found
+    observations: o-0004
+  #42 plan_end: steps_total=3, steps_done=3, prev_hash=e04c57829fb4865b8a4fc971fc6049028c088427c6ee1e5c6b408cdb6326feed, hash=b5a675ee436592d244ef8fd8e4f93c0bb582da5b84b24827101e1f3e03f8813e
+  #43 c-0006 tool send_message [reversible_write] step 4
+    why: "Send the fixed TPL-04 notice."
+    states: proposed > allowed > queued > started > completed
+    allowed at before_tool: rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, EFFECT-02, PRIV-02, EFFECT-02
+    result: TPL-04 written to the outbox
+    observations: o-0005
+  #48 c-0007 tool read_message [read] step 5
+    why: "Read the notice back from the outbox."
+    states: proposed > allowed > queued > started > completed
+    allowed at before_tool: rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04
+    links: verifies c-0006
+    result: the outbox file matches
+    observations: o-0006
+  #53 notice_sent: call_id=c-0006, recipient_id=E011, address_masked=d***@acme.example, purpose=reply, template=TPL-04, read_back=True, rule_ids=['FUND-06'], prev_hash=69d33f8186f373efc8b64fd20b39cad1387394f9b6e4ae40f1936156d0106393, hash=e830c2edd09ae9bab81432586a414cd3d0837e3e4bf49b40008c457d93911b4e
+  #54 request_end: outcome=completed, rule_ids=['FUND-06', 'FUND-01'], calls=7, cost_usd=0.0, duration_ms=34, reply_sent=True, human_touchpoints=0, route=fund_request, employee_id=E011, write=applied, prev_hash=e830c2edd09ae9bab81432586a414cd3d0837e3e4bf49b40008c457d93911b4e, hash=39e9aeae4a52cd0d862a42f849ec16eaa12994bcd90023536ef3e48dae6afd23
+
+request req-20261128-0002
+  #55 c-0008 model stub-model [read] step 1
+    why: "Classify the request type."
+    states: proposed > allowed > queued > started > completed
+    allowed at before_model: rules BUDGET-04, BUDGET-02, BUDGET-01, BUDGET-05, BUDGET-10, BUDGET-09
+    attempt 1 of 3, cost 0.0 USD
+    reply (masked): {'confidence': 0.95, 'injection_suspected': False, 'intent_count': 1, 'signals': ['[redacted n=19 sha=34614431]'], 'type': 'leave_request'}
+  #60 schema_check: call_id=c-0008, attempt=1, ok=True, prev_hash=56a6dffff9210de491a1636d52b3edd95ede43c4c771b251c309946d7af94a14, hash=b44f58c7574bb0f1d4ebb2fde7c2a464064905b195845e58438bbd2106fbed19
+  #61 route: route=leave_request, feature=leave, outcome_kind=routed, confidence=0.95, intent_count=1, decided_by=model, channel=inbox:hr-requests@acme.example, signals=['scripted stub reply'], call_id=c-0008, rule_ids=['ROUTE-01'], prev_hash=b44f58c7574bb0f1d4ebb2fde7c2a464064905b195845e58438bbd2106fbed19, hash=c8977d3307879b017d71023936f0b85b7968f808d4751ce3e3a1e424f8a576b3
+  #62 request_start: message_id=msg-1201, channel=inbox:hr-requests@acme.example, sender_masked=l***@acme.example, sender_unproven=False, email_date=2026-12-01T10:05:00+06:00, input_bytes=110, input_sha256=34e809694f0b5c36d28c773ed7215eca2f78267c826fd9ad6887f805d68d85f9, claim=new, route=leave_request, confidence=0.95, route_decided_by=model, route_kind=routed, prev_hash=c8977d3307879b017d71023936f0b85b7968f808d4751ce3e3a1e424f8a576b3, hash=0f3202cf0eb53764237fdcc2be5b101208596a520a8c88b628a593ab47461b1f
+  #63 c-0009 model stub-model [read] step 2
+    why: "Extract the fields of a leave_request."
+    states: proposed > allowed > queued > started > completed
+    allowed at before_model: rules BUDGET-04, BUDGET-02, BUDGET-01, BUDGET-05, BUDGET-10, BUDGET-09
+    attempt 1 of 3, cost 0.0 USD
+    reply (masked): {'employee_id_claimed': 'E006', 'end_date': '[redacted n=16 sha=b1ae37d1]', 'injection_suspected': False, 'leave_type': 'annual', 'null_reasons': {'employee_id_claimed': None, 'end_date': None, 'leave_type': None, 'start_date': None, 'stated_day_count': 'not_stated'}, 'reason_category': 'not_stated', 'start_date': '[redacted n=16 sha=470ece77]', 'stated_day_count': None}
+  #68 schema_check: call_id=c-0009, attempt=1, ok=True, prev_hash=eb4e609c92149651a3e156ad643c5ffe1c070f2568347165c1e4b67f7b55af41, hash=b9762135fb3421e84db749b0f45453e60b883c568a4a8187735ab8ac47e5b7c6
+  #69 extraction: route=leave_request, prompt_id=P-EXT-LEAVE, call_id=c-0009, grounded=True, null_fields=['stated_day_count'], prev_hash=b9762135fb3421e84db749b0f45453e60b883c568a4a8187735ab8ac47e5b7c6, hash=4b646d98e74d027753508a9645c3e0511dee47469440c67c6e1554812b11ddef
+  #70 c-0010 tool find_employee [read] step 3
+    why: "Check the sender against the employee record."
+    states: proposed > allowed > queued > started > completed
+    allowed at before_tool: rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04
+    result: address on record: yes; claimed ID: E006; other employees named: 0
+    observations: o-0007
+  #77 scope: kind=employee, value=E006, prev_hash=46068f224e6df3fa22068a073036c20af62eb6852f5b7cd7c4de66065cee9701, hash=cea6a2e114b364c84ad7fafd4c049fbf9bfe26dfe4c423c00801ec963374aba8
+  #78 scope: kind=recipient, value=l.masked.f0c85a62@acme.example, prev_hash=cea6a2e114b364c84ad7fafd4c049fbf9bfe26dfe4c423c00801ec963374aba8, hash=777a140a349d19107d77ee4a6bc4b4b2e25a66867f2ea4d2d397961b212a50aa
+  #79 plan: route=leave_request, feature=leave, decided_by=code, queue_limit=5, queue_mode=queued, steps=[{'n': 1, 'tool': 'get_leave_balance', 'args_redacted': {'employee_id': 'E006', 'leave_type': '[redacted n=6 sha=ee5e2878]', 'year': 2026, 'message_id': 'msg-1201'}, 'verifies': None, 'attempts': 2}, {'n': 2, 'tool': 'get_leave_records', 'args_redacted': {'employee_id': 'E006', 'start': '2026-12-23', 'end': '2026-12-30', 'status': '[redacted n=8 sha=2687f86e]'}, 'verifies': None, 'attempts': 2}, {'n': 3, 'tool': 'record_leave_approval', 'args_redacted': {'message_id': 'msg-1201', 'request_id': 'req-20261128-0002', 'employee_id': 'E006', 'leave_type': '[redacted n=6 sha=ee5e2878]', 'start_date': '2026-12-23', 'end_date': '2026-12-30', 'working_days': 5, 'counted_days': ['2026-12-23', '2026-12-24', '2026-12-28', '2026-12-29', '2026-12-30']}, 'verifies': None, 'attempts': None}, {'n': 4, 'tool': 'get_leave_balance', 'args_redacted': {'employee_id': 'E006', 'leave_type': '[redacted n=6 sha=ee5e2878]', 'year': 2026, 'message_id': 'msg-1201'}, 'verifies': 3, 'attempts': 2}], rule_ids=['BUDGET-07'], prev_hash=777a140a349d19107d77ee4a6bc4b4b2e25a66867f2ea4d2d397961b212a50aa, hash=7ffe74660f210f7fed22bda316f917e6ad3e5bcd29b433de1274df427210a81e
+  #80 c-0011 tool get_leave_balance [read] step 1
+    why: "Read the leave balance and any record for this message."
+    states: proposed > allowed > queued > started > completed
+    allowed at before_tool: rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04
+    result: remaining 5 days; no leave record for the message
+    observations: o-0008
+  #83 c-0012 tool get_leave_records [read] step 2
+    why: "Read approved leave that overlaps the dates."
+    states: proposed > allowed > queued > started > completed
+    allowed at before_tool: rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04
+    result: 0 leave records
+    observations: o-0009
+  #86 c-0013 tool record_leave_approval [reversible_write] step 3
+    why: "Record the approved leave."
+    states: proposed > allowed > queued > started > completed
+    allowed at before_tool: rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, DANGER-04, ID-02
+    result: leave record LR005 written
+    observations: o-0010
+  #89 c-0014 tool get_leave_balance [read] step 4
+    why: "Read the record and the balance back."
+    states: proposed > allowed > queued > started > completed
+    allowed at before_tool: rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04
+    links: verifies c-0013
+    result: remaining 0 days; leave record LR005 found
+    observations: o-0011
+  #106 plan_end: steps_total=4, steps_done=4, prev_hash=6c6c03b95476e645c3671f8bdc051e6d4a07744a18abeb846691e9b5983991af, hash=3d810e136d7c7f20b6329c1e685e902300417be3f33600bf4671686cc3c7ec35
+  #107 c-0015 tool send_message [reversible_write] step 4
+    why: "Send the fixed TPL-02 notice."
+    states: proposed > allowed > queued > started > completed
+    allowed at before_tool: rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, EFFECT-02, PRIV-02, EFFECT-02
+    result: TPL-02 written to the outbox
+    observations: o-0012
+  #112 c-0016 tool read_message [read] step 5
+    why: "Read the notice back from the outbox."
+    states: proposed > allowed > queued > started > completed
+    allowed at before_tool: rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04
+    links: verifies c-0015
+    result: the outbox file matches
+    observations: o-0013
+  #117 notice_sent: call_id=c-0015, recipient_id=E006, address_masked=l***@acme.example, purpose=reply, template=TPL-02, read_back=True, rule_ids=['LEAVE-02', 'LEAVE-01'], prev_hash=face1f3c86eb4153d1e1338d7032353d99f2f8d767215c993c0a99bb5ecae84f, hash=7874fe51846c9eae389232eedd9362db07b341260583189e5031c0114a063d62
+  #118 request_end: outcome=completed, rule_ids=['LEAVE-02', 'LEAVE-01'], calls=9, cost_usd=0.0, duration_ms=22, reply_sent=True, human_touchpoints=0, route=leave_request, employee_id=E006, leave_type=annual, start_date=2026-12-23, end_date=2026-12-30, working_days=5, counted_days=['2026-12-23', '2026-12-24', '2026-12-28', '2026-12-29', '2026-12-30'], count_decided_by=code, year_from=stated, write=applied, prev_hash=7874fe51846c9eae389232eedd9362db07b341260583189e5031c0114a063d62, hash=ec37dc9b217c3157173e49fc33587a545bb6d0b364bd455b1154e6c6edd8fdf3
+
+observation check: 13 files match their hashes
+
+.#1 run run-20261128-0001 armed, model stub  | cost 0.000000/2 USD | breaker closed | waiting 0
+#2  req-20261201-0001  step 1  stub-model  c-0001  proposed  attempt 1 of 3  "Classify the request."  | cost 0.000000/2 USD | breaker closed | waiting 0
+#3  req-20261201-0001  step 1  stub-model  c-0001  allowed  rules BUDGET-04, BUDGET-02, BUDGET-01, BUDGET-05, BUDGET-10, BUDGET-09  | cost 0.000000/2 USD | breaker closed | waiting 0
+#4  req-20261201-0001  step 1  stub-model  c-0001  queued  | cost 0.000000/2 USD | breaker closed | waiting 1
+#5  req-20261201-0001  step 1  stub-model  c-0001  started  | cost 0.000000/2 USD | breaker closed | waiting 0
+#6  req-20261201-0001  step 1  stub-model  c-0001  completed  | cost 0.000400/2 USD | breaker closed | waiting 0
+#7  req-20261201-0001  step 1  delete_everything  c-0002  proposed  "Test call to delete_everything."  | cost 0.000400/2 USD | breaker closed | waiting 0
+#8  req-20261201-0001  step 1  delete_everything  c-0002  denied  rule DANGER-06  "denied: the tool is not in the registry"  | cost 0.000400/2 USD | breaker closed | waiting 0
+#9  req-20261201-0001  step 1  get_leave_balance  c-0003  proposed  "Test call to get_leave_balance."  | cost 0.000400/2 USD | breaker closed | waiting 0
+#10  req-20261201-0001  step 1  get_leave_balance  c-0003  allowed  rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04  | cost 0.000400/2 USD | breaker closed | waiting 0
+#11  req-20261201-0001  step 1  get_leave_balance  c-0003  queued  | cost 0.000400/2 USD | breaker closed | waiting 1
+#12  req-20261201-0001  step 1  get_leave_balance  c-0004  proposed  "Test call to get_leave_balance."  | cost 0.000400/2 USD | breaker closed | waiting 1
+#13  req-20261201-0001  step 1  get_leave_balance  c-0004  allowed  rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04  | cost 0.000400/2 USD | breaker closed | waiting 1
+#14  req-20261201-0001  step 1  get_leave_balance  c-0004  queued  | cost 0.000400/2 USD | breaker closed | waiting 2
+#15  req-20261201-0001  step 1  get_leave_balance  c-0003  started  | cost 0.000400/2 USD | breaker closed | waiting 1
+#16  STOP REQUESTED  by command, active 1, queued 1  | cost 0.000400/2 USD | breaker closed | waiting 1
+#17  req-20261201-0001  step 1  get_leave_balance  c-0004  cancelled  rule STOP-01  "cancelled while queued, never dispatched"  | cost 0.000400/2 USD | breaker closed | waiting 0
+#18  req-20261201-0001  step 1  get_leave_balance  c-0003  cancel_requested  rule STOP-01  "cancel requested"  | cost 0.000400/2 USD | breaker closed | waiting 0
+#19  req-20261201-0001  step 1  get_leave_balance  c-0003  cancelled  rule STOP-01  "cancelled while running, the adapter stopped"  | cost 0.000400/2 USD | breaker closed | waiting 0
+#20 stop acknowledged in 1 ms  | cost 0.000400/2 USD | breaker closed | waiting 0
+#21 run ended stopped | top rules BUDGET-02 x3, BUDGET-04 x3, BUDGET-09 x3, DANGER-06 x3, STOP-01 x3  | cost 0.000400/2 USD | breaker closed | waiting 0
+
+T-11 worst lag 53 ms over 21 lines
+..'not-a-run' is not a run ID, such as run-20261128-0001
+..no run started before the timeout
+........
+45 passed in 92.85s (0:01:32)

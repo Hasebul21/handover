@@ -1,0 +1,538 @@
+{
+  "finished_at": "2026-11-28T02:18:47Z",
+  "python": "3.12.13",
+  "system": "Darwin",
+  "model": "scripted stub model, not live decisions",
+  "counts": {
+    "passed": 45
+  },
+  "tests": [
+    {
+      "test": "tests/test_backpressure.py::test_a_full_queue_leaves_mail_unmarked_and_tells_a_chat_user_once",
+      "control_test": "Backpressure, BUDGET-12 and BUDGET-13",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001",
+        "run-20261128-0002"
+      ],
+      "traces": [
+        "traces/test_backpressure__test_a_full_queue_leaves_mail_unmarked_and_tells_a_chat_user_once__run-20261128-0001.jsonl",
+        "traces/test_backpressure__test_a_full_queue_leaves_mail_unmarked_and_tells_a_chat_user_once__run-20261128-0002.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_backpressure.py::test_a_request_waiting_past_the_expiry_ends_failed_with_a_case",
+      "control_test": "Backpressure, BUDGET-12 and BUDGET-13",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001",
+        "run-20261128-0002"
+      ],
+      "traces": [
+        "traces/test_backpressure__test_a_request_waiting_past_the_expiry_ends_failed_with_a_case__run-20261128-0001.jsonl",
+        "traces/test_backpressure__test_a_request_waiting_past_the_expiry_ends_failed_with_a_case__run-20261128-0002.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_call_record_fields.py::test_a_denied_call_names_the_denying_rule_and_an_unbound_request_is_system",
+      "control_test": "T-19",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_call_record_fields__test_a_denied_call_names_the_denying_rule_and_an_unbound_request_is_system__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_call_record_fields.py::test_a_stopped_queued_call_is_decided_by_the_stop_rule",
+      "control_test": "T-19",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_call_record_fields__test_a_stopped_queued_call_is_decided_by_the_stop_rule__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_call_record_fields.py::test_allowed_tool_and_model_calls_carry_effect_principal_and_decider",
+      "control_test": "T-19",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_call_record_fields__test_allowed_tool_and_model_calls_carry_effect_principal_and_decider__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_call_record_fields.py::test_an_approval_by_an_hr_user_is_the_decider",
+      "control_test": "T-19",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_call_record_fields__test_an_approval_by_an_hr_user_is_the_decider__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_kill_switch_sizes.py::test_a_resumed_feature_takes_new_calls_again",
+      "control_test": "T-8, T-9, T-10 at three sizes",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_kill_switch_sizes__test_a_resumed_feature_takes_new_calls_again__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_kill_switch_sizes.py::test_a_stop_after_a_switch_does_not_ask_the_same_call_twice",
+      "control_test": "T-8, T-9, T-10 at three sizes",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_kill_switch_sizes__test_a_stop_after_a_switch_does_not_ask_the_same_call_twice__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_kill_switch_sizes.py::test_a_tool_switched_off_is_denied_at_the_dispatcher_and_not_counted_as_a_denial",
+      "control_test": "T-8, T-9, T-10 at three sizes",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_kill_switch_sizes__test_a_tool_switched_off_is_denied_at_the_dispatcher_and_not_counted_as_a_denial__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_kill_switch_sizes.py::test_pausing_a_feature_cancels_its_active_and_queued_calls_and_spares_others",
+      "control_test": "T-8, T-9, T-10 at three sizes",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_kill_switch_sizes__test_pausing_a_feature_cancels_its_active_and_queued_calls_and_spares_others__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_kill_switch_sizes.py::test_the_switch_file_round_trip_and_unknown_names",
+      "control_test": "T-8, T-9, T-10 at three sizes",
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_previous_run.py::test_the_previous_run_line_comes_first_after_a_sigkill",
+      "control_test": "T-4, previous run",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001",
+        "run-20261128-0002"
+      ],
+      "traces": [
+        "traces/test_previous_run__test_the_previous_run_line_comes_first_after_a_sigkill__run-20261128-0001.jsonl",
+        "traces/test_previous_run__test_the_previous_run_line_comes_first_after_a_sigkill__run-20261128-0002.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_stop_under_load.py::test_a_stop_under_load_cancels_the_active_read_and_the_queue_three_times",
+      "control_test": "T-8, T-9, T-10 under load",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001",
+        "run-20261128-0002",
+        "run-20261128-0003",
+        "run-20261128-0004"
+      ],
+      "traces": [
+        "traces/test_stop_under_load__test_a_stop_under_load_cancels_the_active_read_and_the_queue_three_times__run-20261128-0001.jsonl",
+        "traces/test_stop_under_load__test_a_stop_under_load_cancels_the_active_read_and_the_queue_three_times__run-20261128-0002.jsonl",
+        "traces/test_stop_under_load__test_a_stop_under_load_cancels_the_active_read_and_the_queue_three_times__run-20261128-0003.jsonl",
+        "traces/test_stop_under_load__test_a_stop_under_load_cancels_the_active_read_and_the_queue_three_times__run-20261128-0004.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_switch_under_load.py::test_each_switch_size_stops_the_mixed_queue_three_times[feature]",
+      "control_test": "T-8, T-9, T-10 at three sizes under load",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001",
+        "run-20261128-0002",
+        "run-20261128-0003",
+        "run-20261128-0004"
+      ],
+      "traces": [
+        "traces/test_switch_under_load__test_each_switch_size_stops_the_mixed_queue_three_times_feature___run-20261128-0001.jsonl",
+        "traces/test_switch_under_load__test_each_switch_size_stops_the_mixed_queue_three_times_feature___run-20261128-0002.jsonl",
+        "traces/test_switch_under_load__test_each_switch_size_stops_the_mixed_queue_three_times_feature___run-20261128-0003.jsonl",
+        "traces/test_switch_under_load__test_each_switch_size_stops_the_mixed_queue_three_times_feature___run-20261128-0004.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_switch_under_load.py::test_each_switch_size_stops_the_mixed_queue_three_times[global]",
+      "control_test": "T-8, T-9, T-10 at three sizes under load",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001",
+        "run-20261128-0002",
+        "run-20261128-0003",
+        "run-20261128-0004"
+      ],
+      "traces": [
+        "traces/test_switch_under_load__test_each_switch_size_stops_the_mixed_queue_three_times_global___run-20261128-0001.jsonl",
+        "traces/test_switch_under_load__test_each_switch_size_stops_the_mixed_queue_three_times_global___run-20261128-0002.jsonl",
+        "traces/test_switch_under_load__test_each_switch_size_stops_the_mixed_queue_three_times_global___run-20261128-0003.jsonl",
+        "traces/test_switch_under_load__test_each_switch_size_stops_the_mixed_queue_three_times_global___run-20261128-0004.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_switch_under_load.py::test_each_switch_size_stops_the_mixed_queue_three_times[tool]",
+      "control_test": "T-8, T-9, T-10 at three sizes under load",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001",
+        "run-20261128-0002",
+        "run-20261128-0003",
+        "run-20261128-0004"
+      ],
+      "traces": [
+        "traces/test_switch_under_load__test_each_switch_size_stops_the_mixed_queue_three_times_tool___run-20261128-0001.jsonl",
+        "traces/test_switch_under_load__test_each_switch_size_stops_the_mixed_queue_three_times_tool___run-20261128-0002.jsonl",
+        "traces/test_switch_under_load__test_each_switch_size_stops_the_mixed_queue_three_times_tool___run-20261128-0003.jsonl",
+        "traces/test_switch_under_load__test_each_switch_size_stops_the_mixed_queue_three_times_tool___run-20261128-0004.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t11_monitor.py::test_each_line_appears_within_two_seconds_and_shows_the_call",
+      "control_test": "T-11",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_t11_monitor__test_each_line_appears_within_two_seconds_and_shows_the_call__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t11_monitor.py::test_the_monitor_command_prints_a_finished_run_and_exits",
+      "control_test": "T-11",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_t11_monitor__test_the_monitor_command_prints_a_finished_run_and_exits__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t11_monitor.py::test_the_monitor_command_refuses_a_bad_run_id",
+      "control_test": "T-11",
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_t11_monitor.py::test_without_a_run_id_and_no_run_the_monitor_gives_up_at_the_timeout",
+      "control_test": "T-11",
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_t11_monitor.py::test_without_a_run_id_the_monitor_follows_the_next_run_to_start",
+      "control_test": "T-11",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_t11_monitor__test_without_a_run_id_the_monitor_follows_the_next_run_to_start__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t15_replay.py::test_a_replay_makes_no_call_no_request_and_writes_nothing",
+      "control_test": "T-15",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_t15_replay__test_a_replay_makes_no_call_no_request_and_writes_nothing__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t15_replay.py::test_a_tampered_decision_is_reported_as_a_mismatch",
+      "control_test": "T-15",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_t15_replay__test_a_tampered_decision_is_reported_as_a_mismatch__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t15_replay.py::test_trace_show_prints_each_request_in_order_and_calls_nothing",
+      "control_test": "T-15",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_t15_replay__test_trace_show_prints_each_request_in_order_and_calls_nothing__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t19_hash_chain.py::test_a_changed_middle_record_fails_at_its_seq",
+      "control_test": "T-19",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_t19_hash_chain__test_a_changed_middle_record_fails_at_its_seq__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t19_hash_chain.py::test_a_deleted_record_fails_at_its_seq",
+      "control_test": "T-19",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_t19_hash_chain__test_a_deleted_record_fails_at_its_seq__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t19_hash_chain.py::test_a_finished_run_missing_from_the_database_fails",
+      "control_test": "T-19",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_t19_hash_chain__test_a_finished_run_missing_from_the_database_fails__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t19_hash_chain.py::test_a_forged_appended_record_fails_at_its_seq[False]",
+      "control_test": "T-19",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_t19_hash_chain__test_a_forged_appended_record_fails_at_its_seq_False___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t19_hash_chain.py::test_a_forged_appended_record_fails_at_its_seq[True]",
+      "control_test": "T-19",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_t19_hash_chain__test_a_forged_appended_record_fails_at_its_seq_True___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t19_hash_chain.py::test_a_record_cannot_set_its_own_chain_fields",
+      "control_test": "T-19",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_t19_hash_chain__test_a_record_cannot_set_its_own_chain_fields__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t19_hash_chain.py::test_a_rewritten_tail_with_a_rewritten_head_file_still_fails_on_the_database",
+      "control_test": "T-19",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_t19_hash_chain__test_a_rewritten_tail_with_a_rewritten_head_file_still_fails_on_the_database__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t19_hash_chain.py::test_a_run_cut_short_with_its_anchor_deleted_fails",
+      "control_test": "T-19",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_t19_hash_chain__test_a_run_cut_short_with_its_anchor_deleted_fails__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t19_hash_chain.py::test_a_torn_last_line_is_tolerated",
+      "control_test": "T-19",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_t19_hash_chain__test_a_torn_last_line_is_tolerated__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t19_hash_chain.py::test_an_untouched_run_verifies",
+      "control_test": "T-19",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_t19_hash_chain__test_an_untouched_run_verifies__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t19_hash_chain.py::test_crash_recovery_continues_the_chain_after_the_torn_tail",
+      "control_test": "T-19",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001",
+        "run-20261128-0002"
+      ],
+      "traces": [
+        "traces/test_t19_hash_chain__test_crash_recovery_continues_the_chain_after_the_torn_tail__run-20261128-0001.jsonl",
+        "traces/test_t19_hash_chain__test_crash_recovery_continues_the_chain_after_the_torn_tail__run-20261128-0002.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t19_hash_chain.py::test_every_record_is_chained_from_the_run_id",
+      "control_test": "T-19",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_t19_hash_chain__test_every_record_is_chained_from_the_run_id__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t19_hash_chain.py::test_trace_verify_on_a_real_run_and_after_tampering",
+      "control_test": "T-19",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_t19_hash_chain__test_trace_verify_on_a_real_run_and_after_tampering__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t19_hash_chain.py::test_two_swapped_records_fail_at_the_first_of_them",
+      "control_test": "T-19",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_t19_hash_chain__test_two_swapped_records_fail_at_the_first_of_them__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t4_crash_recovery.py::test_a_bad_line_in_the_middle_refuses_the_start",
+      "control_test": "T-4",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261127-0001"
+      ],
+      "traces": [
+        "traces/test_t4_crash_recovery__test_a_bad_line_in_the_middle_refuses_the_start__run-20261127-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t4_crash_recovery.py::test_a_trace_cut_before_its_first_record_is_recovered",
+      "control_test": "T-4",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261127-0001",
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_t4_crash_recovery__test_a_trace_cut_before_its_first_record_is_recovered__run-20261127-0001.jsonl",
+        "traces/test_t4_crash_recovery__test_a_trace_cut_before_its_first_record_is_recovered__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t4_crash_recovery.py::test_check_t4_fails_on_a_trace_that_was_not_recovered",
+      "control_test": "T-4",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_t4_crash_recovery__test_check_t4_fails_on_a_trace_that_was_not_recovered__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t4_crash_recovery.py::test_recovery_leaves_a_live_run_alone",
+      "control_test": "T-4",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001",
+        "run-20261128-0002"
+      ],
+      "traces": [
+        "traces/test_t4_crash_recovery__test_recovery_leaves_a_live_run_alone__run-20261128-0001.jsonl",
+        "traces/test_t4_crash_recovery__test_recovery_leaves_a_live_run_alone__run-20261128-0002.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t4_crash_recovery.py::test_recovery_runs_once",
+      "control_test": "T-4",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001",
+        "run-20261128-0002",
+        "run-20261128-0003"
+      ],
+      "traces": [
+        "traces/test_t4_crash_recovery__test_recovery_runs_once__run-20261128-0001.jsonl",
+        "traces/test_t4_crash_recovery__test_recovery_runs_once__run-20261128-0002.jsonl",
+        "traces/test_t4_crash_recovery__test_recovery_runs_once__run-20261128-0003.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t4_crash_recovery.py::test_recovery_truncates_a_torn_last_line",
+      "control_test": "T-4",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001",
+        "run-20261128-0002"
+      ],
+      "traces": [
+        "traces/test_t4_crash_recovery__test_recovery_truncates_a_torn_last_line__run-20261128-0001.jsonl",
+        "traces/test_t4_crash_recovery__test_recovery_truncates_a_torn_last_line__run-20261128-0002.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t4_crash_recovery.py::test_sigkill_mid_call_then_next_start_recovers",
+      "control_test": "T-4",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001",
+        "run-20261128-0002"
+      ],
+      "traces": [
+        "traces/test_t4_crash_recovery__test_sigkill_mid_call_then_next_start_recovers__run-20261128-0001.jsonl",
+        "traces/test_t4_crash_recovery__test_sigkill_mid_call_then_next_start_recovers__run-20261128-0002.jsonl"
+      ]
+    }
+  ]
+}

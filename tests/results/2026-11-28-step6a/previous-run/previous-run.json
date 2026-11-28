@@ -1,0 +1,16 @@
+{
+  "run_id": "run-20261128-0002",
+  "seq": 2,
+  "type": "control",
+  "ts": "2026-11-28T02:17:56.318Z",
+  "control": "previous_run",
+  "previous_run_id": "run-20261128-0001",
+  "previous_outcome": "failed",
+  "previous_recovered": true,
+  "unknown_calls": 3,
+  "recovered_unknown_calls": 3,
+  "emails_unprocessed": 3,
+  "open_claims": 1,
+  "prev_hash": "b0596b21c19ec1eeee88d17172f4a2260965a37e02529d1d1c21c17e09f3b410",
+  "hash": "bd7d4dbf8d336bf644bed22da3a1627e08602ed78ba7116def693de1b58ea517"
+}

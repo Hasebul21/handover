@@ -1,0 +1,2 @@
+feature fund paused at 2026-11-28T02:17:33.746Z
+a running run applies it within its watch interval; rule STOP-02

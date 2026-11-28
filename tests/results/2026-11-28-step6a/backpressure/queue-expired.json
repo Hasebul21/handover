@@ -1,0 +1,49 @@
+{
+  "queue_expiry_minutes": 30,
+  "expired": [
+    {
+      "run_id": "run-20261128-0001",
+      "seq": 68,
+      "type": "control",
+      "ts": "2026-11-28T02:18:30.711Z",
+      "control": "request_end",
+      "request_id": "req-20261128-0002",
+      "outcome": "failed",
+      "cause": "queue_expired",
+      "rule_ids": [
+        "BUDGET-13"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0,
+      "duration_ms": 14,
+      "reply_sent": false,
+      "human_touchpoints": 0,
+      "case_file": "unknown/CASE-20261128-0001.json",
+      "waited_s": 1863,
+      "prev_hash": "ae75aa4b6df12378f571701c50608b8140df42d9ccd470beeceac345edd184ef",
+      "hash": "aaf4a7ba53a954fa5d45e135c95b8caa7dc6b465e18c98429a719f6187f35ab1"
+    },
+    {
+      "run_id": "run-20261128-0001",
+      "seq": 82,
+      "type": "control",
+      "ts": "2026-11-28T02:18:30.734Z",
+      "control": "request_end",
+      "request_id": "req-20261128-0003",
+      "outcome": "failed",
+      "cause": "queue_expired",
+      "rule_ids": [
+        "BUDGET-13"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0,
+      "duration_ms": 18,
+      "reply_sent": false,
+      "human_touchpoints": 0,
+      "case_file": "unknown/CASE-20261128-0002.json",
+      "waited_s": 1863,
+      "prev_hash": "9876253a9358511af5ae5639f11e2579d58923dd624cee9682b3f17b820109e1",
+      "hash": "187c472edb61f71ca812aca30214e442fd47e13930293347330cd6d0c58d6963"
+    }
+  ]
+}
