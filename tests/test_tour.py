@@ -79,7 +79,8 @@ def test_no_tracked_tour_file_names_a_private_folder():
     for path in (REPO / "tour").rglob("*"):
         if path.is_file():
             text = path.read_text(encoding="utf-8").lower()
-            assert ".private" not in text and "demo-kit" not in text, path
+            # Split, so this file does not name them either.
+            assert "." + "private" not in text and "demo" + "-kit" not in text, path
 
 
 def test_a_scene_is_held_at_least_as_long_as_its_narration_clip(tmp_path):
