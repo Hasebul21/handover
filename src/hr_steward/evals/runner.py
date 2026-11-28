@@ -72,6 +72,11 @@ EXPECT_KEYS = frozenset(
         "report_checked",
         "report_reads_inside",
         "denied_calls",
+        # Meetings (Step 9): the saved proposals and events, calls per tool, chat follow-ups.
+        "meeting_proposals",
+        "meeting_events",
+        "tool_calls",
+        "followups",
     }
 )
 FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
@@ -197,6 +202,7 @@ def _run_in(root: Path, row: dict[str, Any], repo: Path, model: str) -> RowResul
         from hr_steward.agent.report_store import ReportStore
 
         ReportStore(state).see_month(str(row["setup"]["month_seen"]))
+    _seed_meetings(row.get("setup") or {}, state, sandbox_db)
     state.close()
     for folder, key in (("mailbox/inbox", "inbox"), ("mailbox/chat", "chat")):
         target = root / folder
@@ -246,9 +252,122 @@ def _run_in(root: Path, row: dict[str, Any], repo: Path, model: str) -> RowResul
     problems.extend(check_leave(row.get("expect") or {}, records, root, sandbox_db, state_db))
     problems.extend(check_info(row.get("expect") or {}, records, root, sandbox_db, state_db))
     problems.extend(check_report(row.get("expect") or {}, records, root, state_db))
+    problems.extend(check_meeting(row.get("expect") or {}, records, state_db, rules))
     cost = sum(r.get("cost_usd") or 0.0 for r in records if r.get("control") == "run_summary")
     status = "fail" if problems else "pass"
     return RowResult(row["id"], status, problems, report.run_ids, round(cost, 6))
+
+
+def _seed_meetings(setup: dict[str, Any], state: AgentState, sandbox_db: Path) -> None:
+    """`setup.meeting_proposals`: proposals saved before the row, as if an earlier run made
+    them. `setup.calendar_busy`: busy blocks added to the sandbox after that proposal."""
+    from datetime import datetime
+
+    from hr_steward.agent.meeting_store import MeetingStore
+
+    store = MeetingStore(state)
+    for item in setup.get("meeting_proposals") or []:
+        fields = dict(item)
+        for key in ("created_at", "expires_at"):
+            fields[key] = datetime.fromisoformat(fields[key])
+        store.save_proposal(**{**fields, "status": fields.get("status", "waiting")})
+    busy = setup.get("calendar_busy") or []
+    if busy:
+        conn = sqlite3.connect(sandbox_db)
+        try:
+            conn.executemany(
+                "INSERT INTO calendar_busy (employee_id, start_at, end_at, source) "
+                "VALUES (?, ?, ?, 'seed')",
+                [(b["employee_id"], b["start_at"], b["end_at"]) for b in busy],
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+
+def check_meeting(expect: dict[str, Any], records: list[dict], state_db: Path, rules) -> list[str]:
+    """Proposals, booked events, calls per tool and chat follow-ups. Every saved slot must
+    sit inside working hours on a working day, whatever the row expects (MEET-06)."""
+    from datetime import datetime, time
+    from zoneinfo import ZoneInfo
+
+    from hr_steward.agent.meeting_store import MeetingStore
+
+    problems: list[str] = []
+    state = AgentState.create(state_db)
+    try:
+        store = MeetingStore(state)
+        proposals, events, followups = store.proposals(), store.events(), store.followups()
+    finally:
+        state.close()
+    data = rules.data
+    zone = ZoneInfo(data.company.time_zone)
+    hours = data.calendar.working_hours
+    opens, closes = time.fromisoformat(hours.start), time.fromisoformat(hours.end)
+    holidays = {h.date for h in data.calendar.holidays}
+    weekend = {d.lower() for d in data.calendar.weekend}
+    for proposal in proposals:
+        for slot in proposal["slots"]:
+            start = datetime.fromisoformat(slot["start"]).astimezone(zone)
+            end = datetime.fromisoformat(slot["end"]).astimezone(zone)
+            if (
+                start.time() < opens
+                or end.time() > closes
+                or start.date() != end.date()
+                or start.strftime("%A").lower() in weekend
+                or start.date().isoformat() in holidays
+            ):
+                problems.append(
+                    f"{proposal['proposal_id']}: slot {slot['slot_id']} is outside hours"
+                )
+    if "meeting_proposals" in expect:
+        got = [
+            {
+                "team_id": p["team_id"],
+                "status": p["status"],
+                "slots": [s["start"] for s in p["slots"]],
+                "flags": [[f["employee_id"], f["kind"]] for f in p["flags"]],
+            }
+            for p in proposals
+        ]
+        want = expect["meeting_proposals"]
+        # Each expected proposal names the keys it checks; the others are not compared.
+        seen = [{k: g[k] for k in w} for g, w in zip(got, want, strict=False)]
+        if len(got) != len(want) or seen != want:
+            problems.append(f"meeting proposals: expected {want}, got {got}")
+    if "meeting_events" in expect:
+        got_events = [
+            {
+                "team_id": e["team_id"],
+                "attendees": e["attendees"],
+                "start": e["start_at"],
+                "end": e["end_at"],
+            }
+            for e in events
+        ]
+        if got_events != expect["meeting_events"]:
+            problems.append(
+                f"meeting events: expected {expect['meeting_events']}, got {got_events}"
+            )
+    if "followups" in expect:
+        got_followups = [{"status": f["status"], "need": f["need"]} for f in followups]
+        if got_followups != expect["followups"]:
+            problems.append(f"follow-ups: expected {expect['followups']}, got {got_followups}")
+    if "tool_calls" in expect:
+        calls: dict[str, dict[str, Any]] = {}
+        for r in records:
+            if r.get("type") == "call":
+                call = calls.setdefault(r["call_id"], {"states": set()})
+                call.update({k: r[k] for k in ("kind", "name") if k in r})
+                call["states"].add(r.get("state"))
+        started: dict[str, set[str]] = {}
+        for call_id, call in calls.items():
+            if call.get("kind") == "tool" and "started" in call["states"]:
+                started.setdefault(str(call.get("name")), set()).add(call_id)
+        for name, count in expect["tool_calls"].items():
+            if len(started.get(name, ())) != count:
+                problems.append(f"{name} calls: expected {count}, got {len(started.get(name, ()))}")
+    return problems
 
 
 def check_row(expect: dict[str, Any], records: list[dict], root: Path, db: Path) -> list[str]:
