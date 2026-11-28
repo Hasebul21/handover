@@ -22,7 +22,13 @@ from hr_steward.agent.cases import CaseStore
 from hr_steward.agent.chat import CHANNEL as CHAT_CHANNEL
 from hr_steward.agent.chat import ChatItem, parse_paste, scan_chat
 from hr_steward.agent.claims import Claims, fingerprint
-from hr_steward.agent.pipeline import GENERIC, handle_request, route_first, save_pause_case
+from hr_steward.agent.pipeline import (
+    GENERIC,
+    handle_request,
+    route_first,
+    save_pause_case,
+    save_repeat_injection_case,
+)
 from hr_steward.agent.request import ROUTE_FEATURE, Identity, Incoming, Outcome, RequestContext
 from hr_steward.agent.scope import RequestScope
 from hr_steward.agent.status import StatusEvents
@@ -303,10 +309,24 @@ class _Worker:
                         break
                     if isinstance(item, ChatItem) and item.status == "ok":
                         await self._busy(run, scope, item)
-            for item in taken:
+            reserve = budgets.steps_reserved_per_request
+            for index, item in enumerate(taken):
                 if stop.is_set() or run.dispatcher.stop is not None:
                     break
                 if not run.accepting_requests:
+                    break
+                # BUDGET-14: the first request always starts; after it, a request starts
+                # only while the run has the steps one request needs.
+                steps_left = budgets.max_steps_per_run - run.dispatcher.steps_used
+                if index > 0 and steps_left < reserve:
+                    run.dispatcher.record_control(
+                        "step_reserve",
+                        steps_used=run.dispatcher.steps_used,
+                        max_steps=budgets.max_steps_per_run,
+                        steps_reserved_per_request=reserve,
+                        left_for_next_run=len(taken) - index,
+                        rule_ids=["BUDGET-14"],
+                    )
                     break
                 waited = self.cfg.clock() - taken_at
                 # BUDGET-13: a request that waited past the expiry ends failed with a case.
@@ -503,6 +523,10 @@ class _Worker:
             if paused is not None and paused.get("request_id") == request_id:
                 # This request's denials paused the run: one run-level case for HR.
                 await save_pause_case(ctx, paused)
+            repeat = run.dispatcher.repeat_injection
+            if repeat is not None and repeat.get("request_id") == request_id:
+                # Decision 25: this request brought the run's injection tags to the limit.
+                await save_repeat_injection_case(ctx, repeat)
         finally:
             scope.close(request_id)
         if run.dispatcher.stopped_calls(request_id):

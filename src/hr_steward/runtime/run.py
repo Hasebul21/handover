@@ -89,6 +89,9 @@ class Runtime:
             {
                 "consecutive_denials_limit": rules.data.budgets.consecutive_denials_limit,
                 "total_denials_limit": rules.data.budgets.total_denials_limit,
+                "repeat_injection_limit": (
+                    rules.data.dangerous_actions.injection.repeat_escalation_count
+                ),
             }
             if rules is not None
             else {}

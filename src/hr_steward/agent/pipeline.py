@@ -179,6 +179,26 @@ async def save_pause_case(ctx: Ctx, paused: dict) -> str | None:
     )
 
 
+async def save_repeat_injection_case(ctx: Ctx, repeat: dict) -> str | None:
+    """Decision 25: injection tags repeated in this run. One run-level case for the
+    dangerous_action approvers, with no action class. The run goes on: the tag reports."""
+    return await ctx.save_case(
+        purpose="run_paused",
+        case_type="dangerous_action",
+        outcome="escalated",
+        rule_ids=list(repeat.get("rule_ids") or []),
+        route=GENERIC,
+        identity=None,
+        writes_made=None,
+        detail={
+            "action_class": None,
+            "trigger": "repeat_injection",
+            "injection_tags": repeat.get("injection_tags"),
+            "repeat_injection_seq": repeat.get("seq"),
+        },
+    )
+
+
 def _allowed(ctx: Ctx, route: str, identity: Identity) -> bool:
     """ROUTE-04: the route table says who may use each route."""
     principals = set(ctx.rules.data.routes.authorisation.get(route, []))

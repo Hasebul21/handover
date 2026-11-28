@@ -194,6 +194,7 @@ class Dispatcher:
         obs_cap_bytes: int = OBS_CAP_BYTES,
         consecutive_denials_limit: int | None = None,
         total_denials_limit: int | None = None,
+        repeat_injection_limit: int | None = None,
     ) -> None:
         self._writer = writer
         self._model = model
@@ -231,6 +232,10 @@ class Dispatcher:
         self._denial_streak = 0
         self._denials = 0
         self._paused: dict[str, Any] | None = None
+        # Decision 25: injection tags in the whole run, and the record once they repeat.
+        self._repeat_injection_limit = repeat_injection_limit
+        self._run_injection_tags = 0
+        self._repeat_injection: dict[str, Any] | None = None
         # Who each call acts for, its effect class and what decided it, on every call record.
         self._principals: dict[str, str] = {}
         self._effects: dict[str, str] = {}
@@ -293,9 +298,43 @@ class Dispatcher:
         """Write a control record. Its fields are written by code, never by the model."""
         with self._writer.lock:
             record = self._writer.append({"type": "control", "control": control, **fields})
+            repeat = (
+                self._count_injection(fields.get("request_id"))
+                if (control == INJECTION_CONTROL)
+                else None
+            )
         for observer in self._observers:
             observer(record)
+            if repeat is not None:
+                observer(repeat)
         return record
+
+    def _count_injection(self, request_id: str | None) -> dict[str, Any] | None:
+        """Count one injection tag for the run. Writes `repeat_injection` once, at the limit.
+        The caller holds the writer lock. The tag only reports: nothing pauses."""
+        self._run_injection_tags += 1
+        limit = self._repeat_injection_limit
+        if limit is None or self._repeat_injection is not None:
+            return None
+        if self._run_injection_tags < limit:
+            return None
+        self._repeat_injection = self._writer.append(
+            {
+                "type": "control",
+                "control": "repeat_injection",
+                "request_id": request_id,
+                "injection_tags": self._run_injection_tags,
+                "trigger": "repeat_injection",
+                "rule_ids": ["DANGER-05"],
+            },
+            fsync=True,
+        )
+        return self._repeat_injection
+
+    @property
+    def repeat_injection(self) -> dict[str, Any] | None:
+        """The `repeat_injection` record once the run's tags reached the limit, or None."""
+        return self._repeat_injection
 
     def states(self) -> dict[str, State]:
         with self._writer.lock:
@@ -771,6 +810,12 @@ class Dispatcher:
             )
             if control == INJECTION_CONTROL:
                 self._injection_tags[request_id] = self._injection_tags.get(request_id, 0) + 1
+                repeat = self._count_injection(request_id)
+            else:
+                repeat = None
+        if repeat is not None:
+            for observer in self._observers:
+                observer(repeat)
 
     def _deny(self, call_id: str, decision: Decision) -> CallResult:
         self._record(
@@ -968,6 +1013,11 @@ class Dispatcher:
         )
         self._add_cost(proposal.request_id, reply.cost_usd)
         return CallResult(call_id, State.COMPLETED, value=reply)
+
+    @property
+    def steps_used(self) -> int:
+        """Calls proposed in this run so far: the count BUDGET-02 checks."""
+        return self._calls
 
     @property
     def paused(self) -> dict[str, Any] | None:

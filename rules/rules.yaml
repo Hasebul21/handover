@@ -290,6 +290,10 @@ recipients:
 budgets:
   cost_cap_usd_per_run: 2.0                # checked before each model call
   max_steps_per_run: 60
+  # BUDGET-14: a run starts no new request once fewer steps than this remain, so a batch
+  # ends cleanly and the rest wait for the next run. The first request of a run always
+  # starts. The largest request in the scenarios takes 10 steps; 12 leaves room.
+  steps_reserved_per_request: 12
   consecutive_denials_limit: 3
   wall_time_seconds_per_run: 1800
   model_attempts_per_call: 3               # a call and its schema repairs together
@@ -307,7 +311,8 @@ budgets:
   total_denials_limit: 6                   # BUDGET-11: denials in one run before it pauses
   # BUDGET-12: the most items one batch takes in. Mail past it stays unmarked in the inbox
   # for the next poll, and a chat message past it gets the TPL-14 busy reply once. 20 is
-  # four times the largest batch in the scenarios and stays inside the run step limit.
+  # four times the largest batch in the scenarios. A batch can need more steps than the
+  # run step limit; BUDGET-14 then ends it early and the rest wait for the next run.
   max_queue_depth: 20
   # BUDGET-13: a request still waiting this long after it was taken in ends failed with
   # cause queue_expired and a case for HR. 30 minutes is a third of an HR working hour
@@ -520,6 +525,7 @@ rule_index:
   BUDGET-11: budgets.total_denials_limit
   BUDGET-12: budgets.max_queue_depth
   BUDGET-13: budgets.queue_expiry_minutes
+  BUDGET-14: budgets.steps_reserved_per_request
   PRIV-01: privacy.masking
   PRIV-02: templates
   PRIV-03: privacy.fresh_context_per_request
@@ -601,6 +607,7 @@ rule_meta:
   BUDGET-11: { added: "2026-11-28", review_by: "2027-01-31", reason: "Six denials in one run pause it, so a hostile batch cannot keep the agent busy." }
   BUDGET-12: { added: "2026-11-28", review_by: "2027-01-31", reason: "A full queue stops intake, so a flood of mail waits in the inbox instead of being dropped." }
   BUDGET-13: { added: "2026-11-28", review_by: "2027-01-31", reason: "A request that waits too long ends failed with a case, so nobody waits on a stale answer." }
+  BUDGET-14: { added: "2026-11-28", review_by: "2027-01-31", reason: "A batch stops taking requests before the step limit, so no request is cut off half done and the denial fuse is not tripped by the limit." }
   PRIV-01: { added: "2026-11-27", review_by: "2027-01-31", reason: "Traces and reports hold masked values only, so a log never leaks personal data." }
   PRIV-02: { added: "2026-11-27", review_by: "2027-01-31", reason: "Sensitive replies use fixed templates, so wording never leaks detail." }
   PRIV-03: { added: "2026-11-27", review_by: "2027-01-31", reason: "Each request starts with a fresh context, so data from one request never reaches another." }

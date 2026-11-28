@@ -511,6 +511,7 @@ class SizeCaps(Section):
 class Budgets(Section):
     cost_cap_usd_per_run: Annotated[float, Field(gt=0, le=1000)]
     max_steps_per_run: Annotated[int, Field(ge=1, le=100000)]
+    steps_reserved_per_request: Annotated[int, Field(ge=1, le=100000)]
     consecutive_denials_limit: PosInt
     wall_time_seconds_per_run: PosInt
     model_attempts_per_call: Annotated[int, Field(ge=1, le=10)]
