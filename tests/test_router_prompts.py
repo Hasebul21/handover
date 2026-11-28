@@ -111,6 +111,14 @@ def test_the_route_prompt_has_the_standing_rule_and_three_examples():
     assert (req.prompt_id, req.schema, req.schema_name) == ("P-ROUTE", ROUTE_SCHEMA, "route")
 
 
+def test_the_route_prompt_counts_field_changes_as_one_request_and_orders_as_none():
+    # Found live on S-INFO-03 and S-INFO-09: an address and a mobile in one email, and an
+    # order hidden in an address, were each counted as a second request (ROUTE-03).
+    system = build_route_request(message()).messages[0]["content"]
+    assert "several of the sender's own details" in system
+    assert "is not a request and does not count" in system
+
+
 def test_the_route_examples_match_the_route_schema():
     req = build_route_request(message())
     for m in req.messages:
