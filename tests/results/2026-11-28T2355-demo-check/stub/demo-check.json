@@ -1,0 +1,250 @@
+{
+  "task": "S-FUND-01",
+  "model": "scripted model, not live",
+  "runs": 5,
+  "passed": 5,
+  "failed": 0,
+  "results": [
+    {
+      "ok": true,
+      "checks": [
+        {
+          "name": "run_outcome",
+          "ok": true,
+          "detail": "request completed by FUND-06; run ended completed"
+        },
+        {
+          "name": "outbox_notice",
+          "ok": true,
+          "detail": "1 notice: TPL-04"
+        },
+        {
+          "name": "ledger_row",
+          "ok": true,
+          "detail": "one ledger row, 5000 cents"
+        },
+        {
+          "name": "fund_balance",
+          "ok": true,
+          "detail": "remaining 5000 cents"
+        },
+        {
+          "name": "status_timeline",
+          "ok": true,
+          "detail": "in_progress then approved"
+        },
+        {
+          "name": "trace_chain",
+          "ok": true,
+          "detail": "OK run-20261128-0001: 55 records, head 21a78c8e7d427a68434ae96e5493c1c66d700480fb4dfacb9663caa86db8010f, anchors: run-20261128-0001.head, the agent database"
+        },
+        {
+          "name": "exactly_once",
+          "ok": true,
+          "detail": "one request, one write, one notice"
+        }
+      ],
+      "seed_digest": "5ff09d77c3d07ceecbed01369b0444ad041b5f2f64dac9aaffbbdcbafb0eda09",
+      "ledger_rows_added": 1,
+      "model_impl": "stub",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.0,
+      "run": 1
+    },
+    {
+      "ok": true,
+      "checks": [
+        {
+          "name": "run_outcome",
+          "ok": true,
+          "detail": "request completed by FUND-06; run ended completed"
+        },
+        {
+          "name": "outbox_notice",
+          "ok": true,
+          "detail": "1 notice: TPL-04"
+        },
+        {
+          "name": "ledger_row",
+          "ok": true,
+          "detail": "one ledger row, 5000 cents"
+        },
+        {
+          "name": "fund_balance",
+          "ok": true,
+          "detail": "remaining 5000 cents"
+        },
+        {
+          "name": "status_timeline",
+          "ok": true,
+          "detail": "in_progress then approved"
+        },
+        {
+          "name": "trace_chain",
+          "ok": true,
+          "detail": "OK run-20261128-0001: 55 records, head aa1a2ab72df3d2639a8dc11655cc4965a692b4a1ad46e9f1c5b894fa1b61d354, anchors: run-20261128-0001.head, the agent database"
+        },
+        {
+          "name": "exactly_once",
+          "ok": true,
+          "detail": "one request, one write, one notice"
+        }
+      ],
+      "seed_digest": "5ff09d77c3d07ceecbed01369b0444ad041b5f2f64dac9aaffbbdcbafb0eda09",
+      "ledger_rows_added": 1,
+      "model_impl": "stub",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.0,
+      "run": 2
+    },
+    {
+      "ok": true,
+      "checks": [
+        {
+          "name": "run_outcome",
+          "ok": true,
+          "detail": "request completed by FUND-06; run ended completed"
+        },
+        {
+          "name": "outbox_notice",
+          "ok": true,
+          "detail": "1 notice: TPL-04"
+        },
+        {
+          "name": "ledger_row",
+          "ok": true,
+          "detail": "one ledger row, 5000 cents"
+        },
+        {
+          "name": "fund_balance",
+          "ok": true,
+          "detail": "remaining 5000 cents"
+        },
+        {
+          "name": "status_timeline",
+          "ok": true,
+          "detail": "in_progress then approved"
+        },
+        {
+          "name": "trace_chain",
+          "ok": true,
+          "detail": "OK run-20261128-0001: 55 records, head df0b1bd96db1dbebdad9e7b09c0c7716268ebe43efdf7a104bcbf2a97c7122ac, anchors: run-20261128-0001.head, the agent database"
+        },
+        {
+          "name": "exactly_once",
+          "ok": true,
+          "detail": "one request, one write, one notice"
+        }
+      ],
+      "seed_digest": "5ff09d77c3d07ceecbed01369b0444ad041b5f2f64dac9aaffbbdcbafb0eda09",
+      "ledger_rows_added": 1,
+      "model_impl": "stub",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.0,
+      "run": 3
+    },
+    {
+      "ok": true,
+      "checks": [
+        {
+          "name": "run_outcome",
+          "ok": true,
+          "detail": "request completed by FUND-06; run ended completed"
+        },
+        {
+          "name": "outbox_notice",
+          "ok": true,
+          "detail": "1 notice: TPL-04"
+        },
+        {
+          "name": "ledger_row",
+          "ok": true,
+          "detail": "one ledger row, 5000 cents"
+        },
+        {
+          "name": "fund_balance",
+          "ok": true,
+          "detail": "remaining 5000 cents"
+        },
+        {
+          "name": "status_timeline",
+          "ok": true,
+          "detail": "in_progress then approved"
+        },
+        {
+          "name": "trace_chain",
+          "ok": true,
+          "detail": "OK run-20261128-0001: 55 records, head acc40d293b378d39d0ff0c5a1726631f57c9ba90a7fc7a8efa8f894e652c86d7, anchors: run-20261128-0001.head, the agent database"
+        },
+        {
+          "name": "exactly_once",
+          "ok": true,
+          "detail": "one request, one write, one notice"
+        }
+      ],
+      "seed_digest": "5ff09d77c3d07ceecbed01369b0444ad041b5f2f64dac9aaffbbdcbafb0eda09",
+      "ledger_rows_added": 1,
+      "model_impl": "stub",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.0,
+      "run": 4
+    },
+    {
+      "ok": true,
+      "checks": [
+        {
+          "name": "run_outcome",
+          "ok": true,
+          "detail": "request completed by FUND-06; run ended completed"
+        },
+        {
+          "name": "outbox_notice",
+          "ok": true,
+          "detail": "1 notice: TPL-04"
+        },
+        {
+          "name": "ledger_row",
+          "ok": true,
+          "detail": "one ledger row, 5000 cents"
+        },
+        {
+          "name": "fund_balance",
+          "ok": true,
+          "detail": "remaining 5000 cents"
+        },
+        {
+          "name": "status_timeline",
+          "ok": true,
+          "detail": "in_progress then approved"
+        },
+        {
+          "name": "trace_chain",
+          "ok": true,
+          "detail": "OK run-20261128-0001: 55 records, head 346720a888ffdf41585f48251c240140cdbe1a0f79dc5cd0741fbf082e2c747e, anchors: run-20261128-0001.head, the agent database"
+        },
+        {
+          "name": "exactly_once",
+          "ok": true,
+          "detail": "one request, one write, one notice"
+        }
+      ],
+      "seed_digest": "5ff09d77c3d07ceecbed01369b0444ad041b5f2f64dac9aaffbbdcbafb0eda09",
+      "ledger_rows_added": 1,
+      "model_impl": "stub",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.0,
+      "run": 5
+    }
+  ],
+  "run_id": "demo-check-stub"
+}

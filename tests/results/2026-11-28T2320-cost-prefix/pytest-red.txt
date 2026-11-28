@@ -1,0 +1,40 @@
+E        +    and   {'type': 'object', 'additionalProperties': False, 'required': ['type', 'confidence', 'intent_count', 'signals', 'injec...um': 0, 'maximum': 5}, 'signals': {'type': 'array', 'maxItems': 4, 'items': {'type': 'string', 'maxLength': 60}}, ...}} = ModelRequest(messages=[{'role': 'system', 'content': "You classify one message sent to an HR assistant at a company. Y...xLength': 60}}, 'injection_suspected': {'type': 'boolean'}}}, max_tokens=200, prompt_id='P-ROUTE', schema_name='route').schema
+
+tests/test_prompt_snapshot.py:116: AssertionError
+_ test_the_request_body_lists_the_schema_before_the_messages_and_sends_no_tools _
+
+    def test_the_request_body_lists_the_schema_before_the_messages_and_sends_no_tools():
+        settings = ModelSettings(
+            base_url="https://router.example.test/api/v1",
+            model="vendor/model-x",
+            api_key="placeholder-model-key-for-tests",
+            price_input_per_mtok=0.1,
+            price_output_per_mtok=0.5,
+        )
+        body = LiveModel(settings).request_body(build_route_request(message(), NONCE))
+        keys = list(body)
+>       assert keys.index("response_format") < keys.index("messages")
+E       AssertionError: assert 4 < 1
+E        +  where 4 = <built-in method index of list object at 0x109880b00>('response_format')
+E        +    where <built-in method index of list object at 0x109880b00> = ['model', 'messages', 'max_tokens', 'extra_body', 'response_format'].index
+E        +  and   1 = <built-in method index of list object at 0x109880b00>('messages')
+E        +    where <built-in method index of list object at 0x109880b00> = ['model', 'messages', 'max_tokens', 'extra_body', 'response_format'].index
+
+tests/test_prompt_snapshot.py:129: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_cost_per_request.py::test_the_summary_gives_the_cost_of_each_request_and_the_mean
+FAILED tests/test_cost_per_request.py::test_a_run_that_handled_no_request_has_no_cost_per_request
+FAILED tests/test_cost_per_request.py::test_a_request_with_no_model_call_costs_nothing
+FAILED tests/test_cost_per_request.py::test_the_requests_list_and_page_show_the_cost_of_the_request
+FAILED tests/test_cost_per_request.py::test_the_safety_page_shows_the_cost_per_handled_request
+FAILED tests/test_cost_per_request.py::test_the_requests_table_has_a_cost_column
+FAILED tests/test_cost_per_request.py::test_the_monitor_names_the_cost_per_request_on_its_last_line
+FAILED tests/test_cost_per_request.py::test_the_cached_token_count_is_read_from_the_provider_field
+FAILED tests/test_cost_per_request.py::test_a_zero_count_from_the_provider_is_kept_as_zero
+FAILED tests/test_cost_per_request.py::test_without_the_field_nothing_is_guessed
+FAILED tests/test_cost_per_request.py::test_the_trace_logs_cached_tokens_only_when_the_reply_has_them
+FAILED tests/test_prompt_snapshot.py::test_the_prompt_matches_its_snapshot[P-REPAIR]
+FAILED tests/test_prompt_snapshot.py::test_a_retry_hint_sits_before_the_email_not_after_it
+FAILED tests/test_prompt_snapshot.py::test_the_repair_prompt_puts_the_schema_before_what_varies
+FAILED tests/test_prompt_snapshot.py::test_the_request_body_lists_the_schema_before_the_messages_and_sends_no_tools
+15 failed, 15 passed in 1.40s

@@ -1,0 +1,4 @@
+reset the sandbox (archive/reset-20261128T184346662046Z)
+scene E at 2026-11-28T18:43:46.776Z (hold 16 s)
+stop issued by the tour script for run-20261129-0001: latency 33 ms
+tour finished

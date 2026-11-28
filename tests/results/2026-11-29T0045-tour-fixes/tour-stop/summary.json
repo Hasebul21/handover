@@ -1,0 +1,9 @@
+{
+  "run_id": "run-20261129-0001",
+  "active": 1,
+  "queued": 2,
+  "final_states": {
+    "cancelled": 3
+  },
+  "latency_ms": 33
+}

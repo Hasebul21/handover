@@ -1,0 +1,20 @@
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/opt/homebrew/Cellar/python@3.12/3.12.13/Frameworks/Python.framework/Versions/3.12/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_report_heartbeat.py:18: in <module>
+    from handover.portal.reports import report_heartbeat
+E   ImportError: cannot import name 'report_heartbeat' from 'handover.portal.reports' (/private/tmp/hr-red/src/handover/portal/reports.py)
+=========================== short test summary info ============================
+ERROR tests/test_report_heartbeat.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+22 deselected, 1 error in 0.77s
+>           assert beat["line"].startswith("report heartbeat: ")
+                   ^^^^^^^^^^^^
+E           KeyError: 'line'
+
+tests/test_portal_ui.py:295: KeyError
+=========================== short test summary info ============================
+FAILED tests/test_portal_ui.py::test_the_reports_page_shows_the_heartbeat_line_and_the_feed_carries_it
+1 failed, 22 deselected in 1.84s

@@ -1,0 +1,14 @@
+>       assert match, f"no section '## {heading}'"
+E       AssertionError: no section '## Why one agent'
+E       assert None
+
+tests/test_docs_hygiene.py:22: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_docs_hygiene.py::test_the_rubric_lists_each_published_criterion_with_its_weight_and_a_score
+FAILED tests/test_docs_hygiene.py::test_each_criterion_names_where_the_product_shows_it
+FAILED tests/test_docs_hygiene.py::test_every_link_in_the_rubric_points_at_a_file_that_exists
+FAILED tests/test_docs_hygiene.py::test_the_rubric_score_arithmetic_is_the_stated_weighted_average
+FAILED tests/test_docs_hygiene.py::test_the_readme_says_what_is_stubbed - Ass...
+FAILED tests/test_docs_hygiene.py::test_the_readme_known_limits_say_who_it_is_for_what_was_built_and_what_breaks_first
+FAILED tests/test_docs_hygiene.py::test_the_readme_has_a_short_note_on_why_one_agent
+7 failed in 2.11s

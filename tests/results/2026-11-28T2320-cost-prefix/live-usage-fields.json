@@ -1,0 +1,14 @@
+{
+  "note": "The usage object of one live routing call on November 28, 2026 (model anthropic/claude-haiku-5.5 through OpenRouter). Only field names and numbers; no key, no message text. The cached-token count is usage.prompt_tokens_details.cached_tokens.",
+  "usage": {
+    "completion_tokens": 55,
+    "prompt_tokens": 2388,
+    "total_tokens": 2443,
+    "completion_tokens_details": {"accepted_prediction_tokens": null, "audio_tokens": 0, "reasoning_tokens": 0, "rejected_prediction_tokens": null, "text_tokens": null, "image_tokens": 0},
+    "prompt_tokens_details": {"audio_tokens": 0, "cache_write_tokens": 0, "cached_tokens": 0, "image_tokens": null, "text_tokens": null, "video_tokens": 0},
+    "cost": 0.0002663,
+    "is_byok": false,
+    "cost_details": {"upstream_inference_cost": 0.0002663, "upstream_inference_prompt_cost": 0.0002388, "upstream_inference_completions_cost": 2.75e-05}
+  },
+  "live_cost_usd": 0.0002663
+}

@@ -1,0 +1,25 @@
+tests/test_demo_check.py:117: ModuleNotFoundError
+_________ test_a_request_the_cassette_never_saw_is_refused_not_guessed _________
+
+    def test_a_request_the_cassette_never_saw_is_refused_not_guessed():
+>       from handover.runtime.cassette import CassetteModel
+E       ModuleNotFoundError: No module named 'handover.runtime.cassette'
+
+tests/test_demo_check.py:136: ModuleNotFoundError
+______________ test_the_nonce_of_a_prompt_does_not_stop_a_replay _______________
+
+    def test_the_nonce_of_a_prompt_does_not_stop_a_replay():
+>       from handover.runtime.cassette import normalize
+E       ModuleNotFoundError: No module named 'handover.runtime.cassette'
+
+tests/test_demo_check.py:146: ModuleNotFoundError
+=========================== short test summary info ============================
+FAILED tests/test_demo_check.py::test_five_runs_on_the_scripted_model_pass_and_each_checks_every_output
+FAILED tests/test_demo_check.py::test_each_run_starts_from_a_reset_sandbox - ...
+FAILED tests/test_demo_check.py::test_a_wrong_output_fails_the_run_and_the_command_exits_non_zero
+FAILED tests/test_demo_check.py::test_the_recorded_cassette_replays_five_runs_with_no_key_and_no_network
+FAILED tests/test_demo_check.py::test_the_cassette_is_synthetic_and_holds_no_secret
+FAILED tests/test_demo_check.py::test_a_planted_key_never_reaches_a_saved_cassette
+FAILED tests/test_demo_check.py::test_a_request_the_cassette_never_saw_is_refused_not_guessed
+FAILED tests/test_demo_check.py::test_the_nonce_of_a_prompt_does_not_stop_a_replay
+8 failed, 1 passed in 1.40s

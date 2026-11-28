@@ -1,0 +1,111 @@
+........................................................................ [  3%]
+........................................................................ [  6%]
+........................................................................ [ 10%]
+........................................................................ [ 13%]
+........................................................................ [ 16%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+........................................................................ [ 30%]
+........................................................................ [ 33%]
+........................................................................ [ 36%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 46%]
+........................................................................ [ 50%]
+........................................................................ [ 53%]
+........................................................................ [ 56%]
+........................................................................ [ 60%]
+........................................................................ [ 63%]
+........................................................................ [ 66%]
+........................................................................ [ 70%]
+........................................................................ [ 73%]
+........................................................................ [ 76%]
+........................................................................ [ 80%]
+........................................................................ [ 83%]
+........................................................................ [ 87%]
+........................................................................ [ 90%]
+........................................................................ [ 93%]
+........................................................................ [ 97%]
+...............................F...............................          [100%]
+=================================== FAILURES ===================================
+______ test_a_real_tour_runs_the_unattended_scene_and_issues_a_real_stop _______
+
+tmp_path = PosixPath('<tmp>/pytest-839/test_a_real_tour_runs_the_unat0')
+
+    def test_a_real_tour_runs_the_unattended_scene_and_issues_a_real_stop(tmp_path):
+        root = tour_workspace(tmp_path)
+        (root / "tour" / "sets" / "mini.json").write_text(
+            json.dumps(
+                {
+                    "set": "mini",
+                    "scenes": [
+                        {
+                            "scene_id": "B1",
+                            "seconds": 0.2,
+                            "kind": "unattended",
+                            "scenario_id": "S-FUND-01",
+                            "page": "chatbot",
+                        },
+                        {
+                            "scene_id": "B3",
+                            "seconds": 0.2,
+                            "kind": "continue",
+                            "scenario_id": "S-FUND-01",
+                            "page": "chatbot",
+                            "wait_for_end": True,
+                        },
+                        {
+                            "scene_id": "E",
+                            "seconds": 0.2,
+                            "kind": "stop",
+                            "queue": ["S-FUND-04", "S-LEAVE-03", "S-INFO-01"],
+                            "stop_on_route": "leave_request",
+                            "page": "chatbot",
+                            "caption": "Real stop issued by the tour script.",
+                        },
+                        {
+                            "scene_id": "F1",
+                            "seconds": 0.2,
+                            "kind": "trace",
+                            "of": "S-FUND-01",
+                            "page": "safety",
+                        },
+                    ],
+                }
+            )
+        )
+        done = subprocess.run(
+            command("tour", "--set", "mini", "--model", "stub", "--portal", ""),
+            cwd=root,
+            env=clean_env(),
+            capture_output=True,
+            text=True,
+            timeout=300,
+        )
+        assert done.returncode == 0, done.stdout + done.stderr
+        assert done.stdout.strip().splitlines()[-1] == "tour finished"
+        scenes = scene_records(root)
+        assert [r["scene_id"] for r in scenes] == ["B1", "B3", "E", "F1"]
+        assert not scenes[0]["finished_run"] and not scenes[1]["finished_run"]
+        fund_run = scenes[3]["view"]["trace_run"]
+        records = read_trace(root / "traces" / f"{fund_run}.jsonl").records
+        [end] = [r for r in records if r.get("control") == "request_end"]
+        assert end["outcome"] == "completed"
+        [note] = [
+            r
+            for r in read_trace(sorted((root / "traces").glob("control-tour-*.jsonl"))[0]).records
+            if r["control"] == "tour_note"
+        ]
+        stopped = read_trace(root / "traces" / f"{note['stopped_run_id']}.jsonl").records
+        [requested] = [r for r in stopped if r.get("control") == "stop_requested"]
+>       assert requested["source"] == "tour" and requested["active_call_ids"]
+E       AssertionError: assert ('tour' == 'tour'
+E         
+E           tour and [])
+
+tests/test_tour.py:194: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_tour.py::test_a_real_tour_runs_the_unattended_scene_and_issues_a_real_stop
+1 failed, 2150 passed in 359.75s (0:05:59)
+done
