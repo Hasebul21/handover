@@ -36,3 +36,10 @@ def events_since(ws: Workspace, viewer: Viewer, after: int = 0) -> dict[str, Any
             }
         )
     return {"events": events, "last": found[-1]["number"]}
+
+
+def last_event(ws: Workspace) -> int:
+    """The newest event number, or 0 before the first event."""
+    with ws.state() as conn:
+        found = rows(conn, "SELECT max(rowid) AS last FROM request_status_events")
+    return int(found[0]["last"] or 0) if found else 0
