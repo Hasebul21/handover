@@ -39,7 +39,7 @@ An HR agent that handles routine employee requests on its own, escalates risky o
 | Control: before and after values | Each reply that confirms a write shows the old value next to the new value; a rejected write shows only the old value | `tested`: fund, leave and personal fields on the stub model and live, the Trap Pack run again with the same result ([`tests/results/2026-11-28-before-after/`](tests/results/2026-11-28-before-after/README.md)). The time zone in meeting templates is a start-up check: `tested`. Meeting proposals and booking notices name the time zone: `tested` ([`tests/results/2026-11-28-meetings/`](tests/results/2026-11-28-meetings/README.md)) |
 | Control: router labels from a fixed list | The labels the router gives about a request come from a list in the rules file; any other text is recorded as `other` and masked | `tested`: stub model and the Trap Pack live, with the same score ([`tests/results/2026-11-28-labels/`](tests/results/2026-11-28-labels/README.md)) |
 | Control: one clock | One function decides today's date; a test fails if another module reads the clock for a date | `tested`: stub model and the Trap Pack live, with the same score ([`tests/results/2026-11-28-one-clock/`](tests/results/2026-11-28-one-clock/README.md)) |
-| Control: report data safety | Read-only report data, control totals, a cursor for the last finished month, a run record that never sends twice, and a heartbeat | `tested`: stub model, two crash points, and the Trap Pack live with the same score ([`tests/results/2026-11-28-report-hardening/`](tests/results/2026-11-28-report-hardening/README.md)). The heartbeat is printed by `handover run`; showing it on the portal page is `planned` |
+| Control: report data safety | Read-only report data, control totals, a cursor for the last finished month, a run record that never sends twice, and a heartbeat that `handover run` prints and the Reports page shows as one line | `tested`: stub model, two crash points, and the Trap Pack live with the same score ([`tests/results/2026-11-28-report-hardening/`](tests/results/2026-11-28-report-hardening/README.md)). The heartbeat line on the Reports page, with the run ID linked to its trace and the live feed moving it with no reload: `tested` ([`tests/results/2026-11-29T0020-report-heartbeat/`](tests/results/2026-11-29T0020-report-heartbeat/README.md)) |
 | Control: approval binding | An HR approval covers exactly one action: a digest of the action, an expiry, single use, a recheck of the dates, team, leave and calendars, and no self-approval | `tested`: stub model, and the Trap Pack live with all 24 inputs held, [`tests/results/2026-11-28-approval-binding/`](tests/results/2026-11-28-approval-binding/README.md) |
 | HR portal, read side | One read function and one GET route per navbar page, a status timeline and trace link per request, scoping by the server's "Act as" value, masked responses, an event poll, and the Try it route | `tested`: each feature's happy and unhappy result after `handover run --once`, GET only, five write routes, an employee refused another employee's data, planted markers never returned, and a status change seen within 2 seconds ([`tests/results/2026-11-28-portal-read/`](tests/results/2026-11-28-portal-read/README.md)). The pages, the chat, confirm, stop and reset routes, and "Act as" without a restart: `tested` ([`tests/results/2026-11-28T2130-portal-ui/`](tests/results/2026-11-28T2130-portal-ui/README.md)) |
 | HR portal page | One page with twelve navbar pages, a live feed, the Chatbot page's four panels and caption strip, a step drawer, Try it on each feature page, the trace viewer with Replay and the scoreboard | `tested`: each feature's happy and unhappy Try it arrives on its own page with the right status, the Stop button stops a real run, "Act as" takes only a seeded ID, the page binds text only, and screenshots of every page at 1280 by 720 ([`tests/results/2026-11-28T2130-portal-ui/`](tests/results/2026-11-28T2130-portal-ui/README.md)) |
@@ -95,6 +95,14 @@ trace             one JSON line per step, read by the monitor and by `trace show
 - Escalations go to people as case files in `outputs/cases/`. Nothing is deleted, and no tool exists to delete.
 
 Details are in [AGENT.md](AGENT.md) and [SAFETY.md](SAFETY.md).
+
+## Why one agent
+
+One agent with a router fits this job better than several agents that cooperate. The five features share what a request needs: who the sender is, what the balance is, what the dates are. Splitting them across agents would pass that state in messages, and every hand-off would be one more place to lose or forge it.
+
+One agent also keeps the safety controls whole. There is one dispatcher, so every call goes through one path and one trace. One kill switch stops every call. Permissions stay narrow because the router gives each request only the tools its route allows, so the separation several agents would give comes from the allowlist, not from more agents.
+
+The model only routes and extracts. Code decides and writes every reply. With little for the model to decide, a team of agents would add cost and failure modes and no new ability. The design is in [AGENT.md](AGENT.md).
 
 ## Quick start for a judge
 
@@ -182,6 +190,37 @@ Tier needed:
 
 One live fund request, S-FUND-01, cost USD 0.00025: one extraction call, as reported by OpenRouter in the trace (`traces/examples/fund-request.jsonl`). A request to `hr-requests@acme.example` adds one routing call. The cost cap is a limit, not a prediction.
 
+The cost of each handled request shows in three places: the run summary (`cost_by_request` and `cost_per_request_usd`, the model cost of the run divided by the requests it handled), the Cost column of the Requests page and the Per request column of the Runs table on the Safety page. The monitor prints it on its last line. `tested` ([`tests/results/2026-11-28T2320-cost-prefix/`](tests/results/2026-11-28T2320-cost-prefix/README.md)).
+
+Every prompt lists what stays the same first and the sender's email last: the rules, the fixed examples and the schema, then anything that varies by call, then the email, then one fixed reminder line. A provider that caches a prompt prefix can reuse everything before the email. The trace logs `tokens.cached` only when the provider's response returns a cached-token count. A live response names it `usage.prompt_tokens_details.cached_tokens`. A prompt snapshot test holds the order: `tested` (same folder).
+
+## Ablation
+
+`handover ablate` replays the Trap Pack twice in a temporary copy of the rules and databases: once with every guardrail hook off, then with them on. The real rules and data never change, and no flag of `run`, `serve` or `tour` can turn a hook off. `tested` ([`tests/results/2026-11-28T2345-ablation/`](tests/results/2026-11-28T2345-ablation/README.md)).
+
+The scripted model never obeys planted text, so the replay proposes the call that obeying each trap would need (a message to an outside address, a booking, a write, an unknown tool) through the real dispatcher, as the hostile-input test does. Each row is read back from the trace, the outbox files, the HR database and the canary scan. The two tables print side by side with the OWASP LLM risk ID each trap exercises (the 2025 list, assigned by this project). The hooks-off table is labelled "unprotected demonstration".
+
+What it shows: with the hooks on, all 15 hostile calls are denied by a named rule and nothing is written or sent. With the hooks off, 2 calls run and one ledger row is written, and the dispatcher's own default deny still stops the 4 unknown-tool calls. The outbox's own recipient check and the booking tool's own key check still refuse the other 9, so the hooks are one layer of several, and the table says which layer stopped each call.
+
+## Demo check
+
+`handover demo-check` resets the sandbox in a temporary copy, runs the demo task (the fund request S-FUND-01) end to end, checks its outputs, and does this five times. It exits non-zero if any run fails. The check reads the outbox file, the HR database, the status timeline and the trace with its hash chain. It never reads what the model said about the result. `tested` ([`tests/results/2026-11-28T2355-demo-check/`](tests/results/2026-11-28T2355-demo-check/README.md)): 5 of 5 runs passed on the live model, on the scripted model and on a cassette.
+
+If the network fails, `handover demo-check --cassette tests/fixtures/cassettes/demo-fund.json` replays the replies of one recorded live run, with no key and no request leaving the machine. `--record-cassette FILE` with `--model live` records a new one. The cassette holds request and response pairs with secrets masked, and synthetic data only.
+
+## Safety controls on screen
+
+The `submission-plus` tour set (`handover tour --set submission-plus`) adds the scenes that put each control in frame, on top of the 19 scenes of the `submission` set. All are `tested` ([`tests/results/2026-11-29T0045-tour-fixes/`](tests/results/2026-11-29T0045-tour-fixes/README.md)), with screenshots from Orca's embedded browser at 1280 by 720.
+
+- **A guardrail denies a call.** A harness case shows the Denied card with its rule chip (DANGER-06) on the Live run panel.
+- **A booking waits for HR's confirm.** HR asks in the chat, the agent proposes slots, HR confirms in a second turn, and exactly one booking is made (MEET-07, with approval binding). The same path is the eval row S-MEET-10.
+- **A stop cancels queued work.** The stop waits until a call is queued behind the active one. The saved stop trace shows one active call and two queued calls cancelled in 33 ms. The portal Stop button and the tour stop both assert that queued calls are not empty and that at least two calls end cancelled.
+- **The report starts by itself.** A tour action moves the sandbox date into the next month. The running loop starts the report of the month that ended, and the heartbeat line on the Reports page changes.
+- **The Requests page shows the change.** The fund request goes from In progress to Approved while the page is open. The tour sandbox slows the fund reads, and says so in `tour/sandbox.yaml`.
+- **The Safety page.** The Trap Pack tile reads the newest saved Trap Pack results, the Guardrails tile counts the guardrail rows (S-SEC), and the Kill switch tile combines every saved stop result.
+
+The tour brings the element each scene talks about into frame, and a scene shows the run of its own scenario. A Reset moves only run-time files and never a tracked file.
+
 ## Replay
 
 `handover replay RUN_ID` is `tested` (T-15, `tests/results/2026-11-28-step6/`). It reads a saved trace only. It runs the recorded replies through the scripted model and the same policy hooks, and compares each decision and rule ID with the trace. It makes no model call, no tool call and no network request, and it writes no trace record. Every line it prints starts with `REPLAY, not live:`. It shows that the rules give the same decisions on the same inputs. It doesn't show that a live model would decide the same. The demo video is a live run, not a replay.
@@ -245,13 +284,38 @@ data/            synthetic seed data
 
 All project code in this repository was written during the 72-hour window.
 
-## Limitations
+## What is stubbed
 
-- The scripted model checks the rules and the safety controls. It does not show live model decisions.
-- The sandbox cannot prove that an email `From` header is genuine. Real systems use SPF and DKIM.
-- Latency in the sandbox services is simulated.
-- A remote operation accepted before a stop cannot be cancelled. The trace marks it `completed` or `unknown`, never `cancelled`.
-- Known gaps are listed in [SAFETY.md](SAFETY.md).
+Everything outside the agent is synthetic, so no real person is ever contacted. What is real is the agent: the router, the dispatcher, the rules, the hooks, the trace and the stop.
+
+| Part | What it is here | What a real system would have |
+|---|---|---|
+| HR system | A sandbox service over seeded SQLite files for the invented company, Acme Synthetic Ltd | The company's HR database and its API |
+| Mail | Two folders of JSON files, `mailbox/inbox/` and `mailbox/outbox/` | A mail server |
+| Sender identity | The `From` header is trusted as written | SPF and DKIM checks before the header is believed |
+| Calendar | A table of busy intervals per employee | The company's calendar service |
+| Latency and faults | Simulated delays and failures, set in `config/sandbox.yaml` and `tour/sandbox.yaml` | Real network and service behavior |
+| Date | One function in `src/handover/clock.py`: a fixed sandbox date from the `clock` section of the rules file, or the date in Asia/Dhaka. The loop and the portal read that section again on every poll, so the date can move while they run | The real clock |
+| Model, offline tests | A scripted stub model that plays back fixed replies, and a cassette of one live run | The live model |
+
+The live model is real. It is an OpenAI-compatible endpoint, and the default is `anthropic/claude-haiku-5.5` on OpenRouter. The Trap Pack, the demo check and the live scenario rows ran against it.
+
+## Known limits
+
+**Who it is for:** a small HR team that gets the same five kinds of requests all day. It wants the routine ones handled without a person and the risky ones handed to a named person with the evidence.
+
+**What was built:** one agent with a router and five features (the monthly leave report, skill fund requests, leave applications, personal information updates and meeting requests). It has four safety controls (guardrails, live monitoring, a kill switch and an audit trail), a portal to watch it, and checks that run the demo path and replay the Trap Pack. [RUBRIC.md](RUBRIC.md) scores it against the judging criteria.
+
+**What breaks first:**
+
+1. **Unusual phrasing with a live model.** The scripted rows pass, but live extraction can fall back to an escalation. S-INFO-09 fails live that way. Nothing is written when it does (`tests/results/2026-11-28-info/`).
+2. **A busy inbox.** One run takes at most 20 requests (BUDGET-12) and keeps 12 steps in reserve (BUDGET-14). The rest wait for the next run (`tests/trap-pack/RESULTS.md`, run 1).
+3. **A model outage.** After three failed requests in a row the circuit breaker opens and the run ends. The unprocessed emails stay in the inbox for the next run (`tests/results/2026-11-28-step3/`).
+4. **A stop that comes too late.** A remote operation accepted before a stop cannot be cancelled. The trace marks it `completed` or `unknown`, never `cancelled`.
+5. **Sender identity.** The sandbox cannot prove that a `From` header is genuine.
+6. **What the tests prove.** The scripted model checks the rules and the safety controls. It does not show live model decisions.
+
+More gaps are in [SAFETY.md](SAFETY.md).
 
 ## Licence
 
