@@ -93,7 +93,8 @@ def gate(group: str) -> Callable[[Request], Any]:
         settings: SandboxSettings = request.app.state.settings
         spec = settings.groups[group]
         await asyncio.sleep(spec.latency_ms / 1000)
-        if spec.employee_ids and request.query_params.get("employee_id") not in spec.employee_ids:
+        who = request.query_params.get("employee_id") or request.path_params.get("employee_id")
+        if spec.employee_ids and who not in spec.employee_ids:
             return  # the fault is limited to other employees
         if spec.fault == "slow":
             await asyncio.sleep(settings.slow_ms / 1000)
