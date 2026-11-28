@@ -138,6 +138,21 @@ def _control_line(state: MonitorState, record: dict[str, Any], seq: Any) -> str 
         )
     if control == "stop_acknowledged":
         return f"#{seq} stop acknowledged in {record.get('latency_ms')} ms  | {_tail(state)}"
+    if control == "switch_flipped":
+        size, name = escape(str(record.get("size"))), escape(str(record.get("name")))
+        rules = ", ".join(record.get("rule_ids") or [])
+        return (
+            f"#{seq} [bold white on red] SWITCH [/] {size} {name} {record.get('state')},"
+            f" active {len(record.get('active_call_ids') or [])},"
+            f" queued {len(record.get('queued_call_ids') or [])}"
+            f"{' rule ' + escape(rules) if rules else ''}  | {_tail(state)}"
+        )
+    if control == "switch_acknowledged":
+        return (
+            f"#{seq} switch {escape(str(record.get('size')))} {escape(str(record.get('name')))}"
+            f" stopped {record.get('stopped_calls')} calls,"
+            f" switch_latency_ms {record.get('switch_latency_ms')}  | {_tail(state)}"
+        )
     if control == "circuit_breaker":
         state.breaker = str(record.get("state"))
         return f"#{seq} [bold red]circuit breaker {escape(state.breaker)}[/]  | {_tail(state)}"

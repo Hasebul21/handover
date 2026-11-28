@@ -40,6 +40,7 @@ class Decision:
     policy_rule: str | None = None
     summary: str | None = None
     stop: bool = False
+    switch: bool = False  # a kill switch denied it (STOP-02, STOP-03): not a policy denial
 
     @classmethod
     def allow(cls, hook: str, rule_ids: tuple[str, ...] = ()) -> "Decision":
@@ -54,6 +55,7 @@ class Decision:
         *,
         stop: bool = False,
         also: tuple[str, ...] = (),
+        switch: bool = False,
     ) -> "Decision":
         return cls(
             allowed=False,
@@ -62,6 +64,7 @@ class Decision:
             policy_rule=rule,
             summary=summary,
             stop=stop,
+            switch=switch,
         )
 
 

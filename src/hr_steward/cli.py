@@ -78,6 +78,16 @@ def build_parser() -> argparse.ArgumentParser:
     stop.add_argument("--traces", default=str(DEFAULT_TRACES), help="the traces folder")
     stop.add_argument("--wait", type=float, default=10.0, help="seconds to wait for the run")
 
+    for action, target, text in (
+        ("pause", "FEATURE", "pause a feature: fund, leave, info, report or meeting (STOP-02)"),
+        ("resume", "FEATURE", "resume a paused feature"),
+        ("tool-off", "NAME", "switch a tool off for every run (STOP-03)"),
+        ("tool-on", "NAME", "switch a tool back on"),
+    ):
+        switch = sub.add_parser(action, help=text)
+        switch.add_argument("name", metavar=target)
+        switch.add_argument("--traces", default=str(DEFAULT_TRACES), help="the traces folder")
+
     evaluate = sub.add_parser("eval", help="run the scenario suite")
     evaluate.add_argument(
         "--model",
@@ -432,6 +442,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return monitor_command(Path(args.traces), args.run_id, args.timeout)
     if args.command == "stop":
         return stop_command(Path(args.traces), args.run_id, wait_s=args.wait)
+    if args.command in ("pause", "resume", "tool-off", "tool-on"):
+        from hr_steward.runtime.switches import switch_command
+
+        return switch_command(Path(args.traces), args.command, args.name)
     name = f"{args.command} {args.trace_command}" if args.command == "trace" else args.command
     print(f"hr-steward {name}: {NOT_BUILT}")
     return 0

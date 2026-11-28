@@ -7,6 +7,12 @@ released before the call runs. Calls run one at a time, in the order they were q
 A call is proposed and queued at once (`propose`), then waits for its turn (`run_ticket`).
 A queued call can wait on a gate too, such as the plan step before it. A stop or a
 withdrawal ends a queued call where it waits: it is never dispatched.
+
+The kill switch has three sizes. A stop ends the whole run (STOP-01). A paused feature
+(STOP-02) or a tool switched off (STOP-03) denies that feature's or that tool's calls, ends
+its queued calls where they wait and cancels its active call where the adapter allows. The
+switches are held under the same lock as the stop check. Each flip is acknowledged with
+`switch_latency_ms`, from the flip to the last call it stopped.
 """
 
 import asyncio
@@ -57,6 +63,8 @@ TOTAL_DENIALS_RULE = "BUDGET-11"
 TOOL_ALLOW_RULE = "EFFECT-01"
 MODEL_ALLOW_RULE = "BUDGET-01"
 NO_PRINCIPAL = "system"
+FEATURE_SWITCH_RULE = "STOP-02"
+TOOL_SWITCH_RULE = "STOP-03"
 # A model call changes no HR system. An unregistered tool has no effect class, so its
 # records carry none; it is always denied (DANGER-06).
 MODEL_EFFECT = Effect.READ.value
@@ -115,6 +123,7 @@ class _Waiter:
     loop: asyncio.AbstractEventLoop
     event: asyncio.Event
     result: "CallResult | None" = None
+    proposal: "Proposal | None" = None
 
 
 @dataclass
@@ -126,6 +135,19 @@ class _Active:
     stopped: asyncio.Event
     task: "asyncio.Future[Any] | None" = None
     cancel_now: bool = False
+    rule: str = STOP_RULE  # the switch that asked it to stop
+
+
+@dataclass
+class _Flip:
+    """A switch flip waiting until every call it stopped has a final state."""
+
+    size: str
+    name: str
+    rule: str
+    flipped_at: datetime
+    active: tuple[str, ...]
+    queued: tuple[str, ...]
 
 
 class _EndedByStop(Exception):
@@ -213,6 +235,14 @@ class Dispatcher:
         self._principals: dict[str, str] = {}
         self._effects: dict[str, str] = {}
         self._deciders: dict[str, str] = {}
+        # The feature and per-tool switches, and the flips not yet acknowledged.
+        self._features: dict[str, str] = {}
+        self._tool_of: dict[str, str] = {}
+        self._paused_features: dict[str, datetime] = {}
+        self._tools_off: dict[str, datetime] = {}
+        self._flips: list[_Flip] = []
+        self._switched: dict[str, str] = {}  # request ID to the switch rule that cut it
+        self.switch_acks: list[dict[str, Any]] = []
 
     @property
     def writer(self) -> TraceWriter:
@@ -282,6 +312,9 @@ class Dispatcher:
         call_id = self._new_call_id(proposal.request_id)
         spec = self._tools.get(proposal.name) if proposal.kind == "tool" else None
         with self._writer.lock:
+            self._features[call_id] = proposal.feature
+            if proposal.kind == "tool":
+                self._tool_of[call_id] = proposal.name
             if proposal.kind == "model":
                 self._effects[call_id] = MODEL_EFFECT
             elif spec is not None:
@@ -308,7 +341,7 @@ class Dispatcher:
         loop = asyncio.get_running_loop()
         with self._writer.lock:
             self._record(call_id, State.QUEUED)
-            self._waiting[call_id] = _Waiter(loop, asyncio.Event())
+            self._waiting[call_id] = _Waiter(loop, asyncio.Event(), proposal=proposal)
         return Ticket(call_id, proposal, spec)
 
     async def run_ticket(self, ticket: Ticket, *, gate: asyncio.Event | None = None) -> CallResult:
@@ -442,6 +475,9 @@ class Dispatcher:
             # Every active call is asked to stop. Only the adapter's answer ends it.
             for call_id in sorted(self._active):
                 entry = self._active[call_id]
+                if self._states.get(call_id) is State.CANCEL_REQUESTED:
+                    continue  # a switch has already asked it to stop
+                entry.rule = STOP_RULE
                 self._record(
                     call_id,
                     State.CANCEL_REQUESTED,
@@ -496,7 +532,9 @@ class Dispatcher:
             {
                 "type": "control",
                 "control": "stop_acknowledged",
+                "size": "global",
                 "latency_ms": latency_ms,
+                "switch_latency_ms": latency_ms,
                 "final_states": final_states,
                 "unconfirmed": unconfirmed,
                 "rule_ids": [STOP_RULE],
@@ -507,7 +545,7 @@ class Dispatcher:
     def _start_gate(
         self, call_id: str, recheck: Decision, waiter: _Waiter, cancellable: bool = True
     ) -> CallResult | None:
-        """The stop check and the `started` write, under one lock.
+        """The stop and switch checks and the `started` write, under one lock.
 
         A call cannot pass the stop check and then write `started` after a stop.
         Returns the final result if the call ends here, or None if it started.
@@ -516,6 +554,18 @@ class Dispatcher:
             if self._waiting.get(call_id) is not waiter:
                 return self._queued_end(waiter)  # a stop or a withdrawal ended it
             del self._waiting[call_id]
+            proposal = waiter.proposal
+            switched = self._switch_rule(proposal) if proposal is not None else None
+            if self._stop is None and switched is not None:
+                self._record(
+                    call_id,
+                    State.CANCELLED,
+                    switched=True,
+                    policy_rule=switched,
+                    rule_ids=[switched],
+                    result_summary="cancelled while queued, switched off, never dispatched",
+                )
+                return CallResult(call_id, State.CANCELLED, policy_rule=switched, stop=True)
             if self._stop is not None:
                 self._record(
                     call_id,
@@ -577,6 +627,15 @@ class Dispatcher:
         hook = BEFORE_MODEL if proposal.kind == "model" else BEFORE_TOOL
         if check_stop and self._stop is not None:
             return Decision.deny(hook, STOP_RULE, "denied: stop requested", stop=True)
+        if check_stop:
+            with self._writer.lock:
+                switched = self._switch_rule(proposal)
+            if switched == TOOL_SWITCH_RULE:
+                return Decision.deny(
+                    hook, switched, "denied: the tool is switched off", switch=True
+                )
+            if switched == FEATURE_SWITCH_RULE:
+                return Decision.deny(hook, switched, "denied: the feature is paused", switch=True)
         if proposal.kind == "model":
             return self._run_hooks(
                 BEFORE_MODEL, proposal, spec, held=(), context=context, repeat=repeat
@@ -718,11 +777,15 @@ class Dispatcher:
             rule_ids=list(decision.rule_ids),
             result_summary=decision.summary,
             stop=True if decision.stop else None,
+            switched=True if decision.switch else None,
         )
-        if not decision.stop:
+        if not decision.stop and not decision.switch:
             self._count_denial(call_id, decision)
         return CallResult(
-            call_id, State.DENIED, policy_rule=decision.policy_rule, stop=decision.stop
+            call_id,
+            State.DENIED,
+            policy_rule=decision.policy_rule,
+            stop=decision.stop or decision.switch,
         )
 
     async def _run_active(
@@ -763,36 +826,38 @@ class Dispatcher:
                     call_id,
                     State.UNKNOWN,
                     fsync=True,
-                    stop=True,
+                    **_ended_by(entry.rule),
                     result_summary="still running when the stop grace ended, a read-back checks it",
                 )
                 raise _EndedByStop(CallResult(call_id, State.UNKNOWN, stop=True))
             if task.cancelled():
-                raise _EndedByStop(self._stop_cancelled(call_id, **(cancelled_fields or {})))
+                raise _EndedByStop(
+                    self._stop_cancelled(call_id, entry.rule, **(cancelled_fields or {}))
+                )
             error = task.exception()
             if error is not None:
                 self._record(
                     call_id,
                     State.UNKNOWN,
                     fsync=True,
-                    stop=True,
+                    **_ended_by(entry.rule),
                     error_class=getattr(error, "error_class", "tool_error"),
                     result_summary="failed after the stop request, the outcome is not known",
                 )
                 raise _EndedByStop(CallResult(call_id, State.UNKNOWN, stop=True))
             return task.result()
 
-    def _stop_cancelled(self, call_id: str, **fields: Any) -> CallResult:
+    def _stop_cancelled(self, call_id: str, rule: str = STOP_RULE, **fields: Any) -> CallResult:
         self._record(
             call_id,
             State.CANCELLED,
-            stop=True,
-            policy_rule=STOP_RULE,
-            rule_ids=[STOP_RULE],
+            **_ended_by(rule),
+            policy_rule=rule,
+            rule_ids=[rule],
             result_summary="cancelled while running, the adapter stopped",
             **fields,
         )
-        return CallResult(call_id, State.CANCELLED, policy_rule=STOP_RULE, stop=True)
+        return CallResult(call_id, State.CANCELLED, policy_rule=rule, stop=True)
 
     async def _run_tool(
         self, call_id: str, proposal: Proposal, spec: ToolSpec | None, started: float
@@ -1009,6 +1074,155 @@ class Dispatcher:
             fields["backoff_ms"] = proposal.backoff_ms
         return fields
 
+    # --- the feature and tool switches ---
+
+    def _switch_rule(self, proposal: Proposal) -> str | None:
+        """The switch rule that holds this call back, or None. Holds the lock."""
+        if proposal.kind == "tool" and proposal.name in self._tools_off:
+            return TOOL_SWITCH_RULE
+        if proposal.feature in self._paused_features:
+            return FEATURE_SWITCH_RULE
+        return None
+
+    def feature_paused(self, feature: str) -> bool:
+        with self._writer.lock:
+            return feature in self._paused_features
+
+    def switched_rule(self, request_id: str) -> str | None:
+        """The switch rule that denied or cancelled one of the request's calls, or None."""
+        with self._writer.lock:
+            return self._switched.get(request_id)
+
+    def load_switches(
+        self, paused_features: dict[str, datetime], tools_off: dict[str, datetime]
+    ) -> None:
+        """Take the switches already set when the run starts. Writes one `switches` record."""
+        with self._writer.lock:
+            self._paused_features = dict(paused_features)
+            self._tools_off = dict(tools_off)
+            if paused_features or tools_off:
+                self._writer.append(
+                    {
+                        "type": "control",
+                        "control": "switches",
+                        "paused_features": sorted(paused_features),
+                        "tools_off": sorted(tools_off),
+                    }
+                )
+
+    def apply_switches(
+        self, paused_features: dict[str, datetime], tools_off: dict[str, datetime]
+    ) -> list[dict[str, Any]]:
+        """Apply the switches now in force. Safe from any thread. Returns the flip records.
+
+        A new pause or tool-off ends the matching queued calls where they wait, never
+        dispatched, and asks the matching active calls to stop. A resume or tool-on only
+        lets new calls through again.
+        """
+        flips: list[dict[str, Any]] = []
+        with self._writer.lock:
+            changes: list[tuple[str, str, datetime, bool]] = []
+            for size, now, before in (
+                ("feature", paused_features, self._paused_features),
+                ("tool", tools_off, self._tools_off),
+            ):
+                changes += [(size, n, now[n], True) for n in sorted(set(now) - set(before))]
+                changes += [(size, n, utc_now(), False) for n in sorted(set(before) - set(now))]
+            self._paused_features = dict(paused_features)
+            self._tools_off = dict(tools_off)
+            for size, name, flipped_at, on in changes:
+                flips.append(self._flip(size, name, flipped_at, on))
+            self._maybe_acknowledge_switches()
+        return flips
+
+    def _flip(self, size: str, name: str, flipped_at: datetime, on: bool) -> dict[str, Any]:
+        rule = FEATURE_SWITCH_RULE if size == "feature" else TOOL_SWITCH_RULE
+        state = ("paused" if on else "resumed") if size == "feature" else ("off" if on else "on")
+        owner = self._features if size == "feature" else self._tool_of
+        queued = sorted(c for c in self._waiting if owner.get(c) == name) if on else []
+        active = sorted(c for c in self._active if owner.get(c) == name) if on else []
+        record = self._writer.append(
+            {
+                "type": "control",
+                "control": "switch_flipped",
+                "size": size,
+                "name": name,
+                "state": state,
+                "flipped_at": format_ts(flipped_at),
+                "active_call_ids": active or None,
+                "queued_call_ids": queued or None,
+                "rule_ids": [rule] if on else None,
+            },
+            fsync=True,
+        )
+        if not on:
+            return record
+        what = "feature paused" if size == "feature" else "tool switched off"
+        for call_id in queued:
+            self._end_queued(
+                call_id,
+                CallResult(call_id, State.CANCELLED, policy_rule=rule, stop=True),
+                f"cancelled while queued, {what}, never dispatched",
+                switched=True,
+                policy_rule=rule,
+                rule_ids=[rule],
+            )
+        for call_id in active:
+            entry = self._active[call_id]
+            if self._states.get(call_id) is State.CANCEL_REQUESTED:
+                continue  # already asked to stop
+            entry.rule = rule
+            self._record(
+                call_id,
+                State.CANCEL_REQUESTED,
+                switched=True,
+                policy_rule=rule,
+                result_summary=(
+                    f"{what}, cancel requested"
+                    if entry.cancellable
+                    else f"{what}, cannot be cancelled, waiting for it to finish"
+                ),
+            )
+            _call_threadsafe(entry.loop, entry.stopped.set)
+            if entry.cancellable:
+                if entry.task is not None:
+                    _call_threadsafe(entry.loop, entry.task.cancel)
+                else:
+                    entry.cancel_now = True
+        self._flips.append(_Flip(size, name, rule, flipped_at, tuple(active), tuple(queued)))
+        return record
+
+    def _maybe_acknowledge_switches(self) -> None:
+        """Write `switch_acknowledged` for each flip whose stopped calls are all final."""
+        waiting: list[_Flip] = []
+        for flip in self._flips:
+            listed = [*flip.active, *flip.queued]
+            if not all(self._states.get(c) in FINAL_STATES for c in listed):
+                waiting.append(flip)
+                continue
+            final_states: dict[str, int] = {}
+            for c in listed:
+                final_states[self._states[c].value] = final_states.get(self._states[c].value, 0) + 1
+            latency_ms = round((utc_now() - flip.flipped_at).total_seconds() * 1000)
+            ack = self._writer.append(
+                {
+                    "type": "control",
+                    "control": "switch_acknowledged",
+                    "size": flip.size,
+                    "name": flip.name,
+                    "switch_latency_ms": max(0, latency_ms),
+                    "stopped_calls": len(listed),
+                    "final_states": final_states,
+                    "unconfirmed": sorted(
+                        c for c in flip.active if self._states.get(c) is not State.CANCELLED
+                    ),
+                    "rule_ids": [flip.rule],
+                },
+                fsync=True,
+            )
+            self.switch_acks.append(ack)
+        self._flips = waiting
+
     def stopped_calls(self, request_id: str) -> int:
         """How many of the request's calls a stop denied or cancelled (STOP-01)."""
         return self._stopped.get(request_id, 0)
@@ -1045,10 +1259,12 @@ class Dispatcher:
             )
             self._states[call_id] = state
             if fields.get("stop"):
-                request_id = self._request_ids[call_id]
                 self._stopped[request_id] = self._stopped.get(request_id, 0) + 1
+            if fields.get("switched") and fields.get("policy_rule"):
+                self._switched.setdefault(request_id, fields["policy_rule"])
             if state in FINAL_STATES:
                 self._maybe_acknowledge()
+                self._maybe_acknowledge_switches()
             return record
 
     def _new_call_id(self, request_id: str) -> str:
@@ -1067,6 +1283,11 @@ class Dispatcher:
 
     def _elapsed_ms(self, started: float) -> int:
         return round((self._clock() - started) * 1000)
+
+
+def _ended_by(rule: str) -> dict[str, bool]:
+    """The marker on a record a control ended: `stop` for a stop, `switched` for a switch."""
+    return {"stop": True} if rule == STOP_RULE else {"switched": True}
 
 
 def _call_threadsafe(loop: asyncio.AbstractEventLoop, callback: Callable[[], Any]) -> None:

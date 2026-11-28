@@ -22,7 +22,7 @@ from hr_steward.agent.chat import CHANNEL as CHAT_CHANNEL
 from hr_steward.agent.chat import ChatItem, parse_paste, scan_chat
 from hr_steward.agent.claims import Claims, fingerprint
 from hr_steward.agent.pipeline import GENERIC, handle_request, route_first, save_pause_case
-from hr_steward.agent.request import Identity, Incoming, Outcome, RequestContext
+from hr_steward.agent.request import ROUTE_FEATURE, Identity, Incoming, Outcome, RequestContext
 from hr_steward.agent.scope import RequestScope
 from hr_steward.agent.status import StatusEvents
 from hr_steward.agent.stub_book import KeyedScriptedModel, load_book
@@ -37,6 +37,7 @@ from hr_steward.runtime.run import Run, Runtime
 from hr_steward.runtime.runlock import RunLock
 from hr_steward.runtime.sandbox_client import SANDBOX_TOOLS, SandboxClient
 from hr_steward.runtime.stopfile import WATCH_INTERVAL_S, read_stop_request
+from hr_steward.runtime.switches import FEATURE_RULE, read_switches, switches_path
 from hr_steward.runtime.tools import ToolRegistry
 from hr_steward.runtime.transport import COUNTER, install, reconcile
 from hr_steward.sandbox.seed import SeedPolicy
@@ -257,8 +258,13 @@ class _Worker:
         # Decision 30: the status timeline of every request, from the run's own records.
         run.dispatcher.add_observer(StatusEvents(self.state).observe)
         self.current["run"] = run
-        stop_file = self.cfg.path("traces") / run.run_id / "STOP"
+        traces = self.cfg.path("traces")
+        # The feature and tool switches already set, then a watcher for later flips.
+        switches = read_switches(traces)
+        run.dispatcher.load_switches(switches.paused_features, switches.tools_off)
+        stop_file = traces / run.run_id / "STOP"
         watcher = asyncio.create_task(_watch_stop_file(stop_file, run, stop))
+        switch_watcher = asyncio.create_task(_watch_switches(traces, run))
         count = 0
         try:
             for item in items:
@@ -270,6 +276,7 @@ class _Worker:
                 count += 1 if handled else 0
         finally:
             watcher.cancel()
+            switch_watcher.cancel()
             self.current.pop("run", None)
             COUNTER.detach()
             summary = run.finish()
@@ -422,6 +429,18 @@ class _Worker:
             )
             if not started:
                 return None
+            feature = ROUTE_FEATURE.get(decision.route) if decision and decision.route else None
+            if feature is not None and run.dispatcher.feature_paused(feature):
+                # STOP-02: no new request starts for a paused feature. The claim stays open,
+                # so the message waits for the run after `hr-steward resume`.
+                run.end_request(
+                    request_id,
+                    "cancelled",
+                    cause="feature_paused",
+                    rule_ids=[FEATURE_RULE],
+                    route=decision.route,
+                )
+                return None
             if claim.kind in ("duplicate", "conflict"):
                 outcome = await _repeat(ctx, claim.kind)
             else:
@@ -441,6 +460,19 @@ class _Worker:
                 "cancelled",
                 cause="stop",
                 rule_ids=["STOP-01"],
+                reply_sent=outcome.reply_sent,
+                interrupted=outcome.outcome,
+            )
+            return None
+        switched = run.dispatcher.switched_rule(request_id)
+        if switched is not None:
+            # A paused feature (STOP-02) or a tool switched off (STOP-03) cut it short. It
+            # ends `cancelled` and its claim stays open, as after a stop.
+            run.end_request(
+                request_id,
+                "cancelled",
+                cause="switched_off",
+                rule_ids=[switched],
                 reply_sent=outcome.reply_sent,
                 interrupted=outcome.outcome,
             )
@@ -565,6 +597,27 @@ async def _repeat(ctx: RequestContext, kind: str) -> Outcome:
     fields = {"idempotency": kind}
     employee = identity.sender["employee_id"] if identity.verified and identity.sender else None
     return Outcome("declined", ["FUND-04"], reply_sent=sent, employee_id=employee, fields=fields)
+
+
+async def _watch_switches(
+    traces: Path,
+    run: Run,
+    sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+) -> None:
+    """Apply each change of traces/switches.json to the running run."""
+    path = switches_path(traces)
+    seen: tuple[float, int] | None = None
+    while True:
+        try:
+            stat = path.stat()
+            mark: tuple[float, int] | None = (stat.st_mtime, stat.st_size)
+        except OSError:
+            mark = None
+        if mark != seen:
+            seen = mark
+            switches = read_switches(traces)
+            run.dispatcher.apply_switches(switches.paused_features, switches.tools_off)
+        await sleep(WATCH_INTERVAL_S)
 
 
 async def _watch_stop_file(

@@ -77,6 +77,17 @@ def summarize(
             sum(r["cost_usd"] for r in model_finals if r.get("cost_estimated")), 6
         ),
         "stop_latency_ms": stop_latency_ms,
+        # Every kill switch flip that stopped calls, at each size, with its measured latency.
+        "switch_latencies": [
+            {
+                "size": r.get("size", "global"),
+                "name": r.get("name"),
+                "switch_latency_ms": r["switch_latency_ms"],
+            }
+            for r in controls
+            if r["control"] in ("switch_acknowledged", "stop_acknowledged")
+            and "switch_latency_ms" in r
+        ],
         "started_calls": len(started),
         "breaker_opened": any(r["control"] == "circuit_breaker" for r in controls),
         "rules_hash": arming.get("rules_hash") if arming else None,
