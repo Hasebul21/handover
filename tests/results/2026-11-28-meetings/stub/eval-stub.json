@@ -1,0 +1,102 @@
+{
+  "model": "stub",
+  "counts": {
+    "pass": 9,
+    "fail": 0,
+    "deferred": 0,
+    "skipped": 0
+  },
+  "cost_usd": 0.0,
+  "rows": [
+    {
+      "row_id": "S-MEET-01",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.0,
+      "note": null
+    },
+    {
+      "row_id": "S-MEET-02",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.0,
+      "note": null
+    },
+    {
+      "row_id": "S-MEET-03",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.0,
+      "note": null
+    },
+    {
+      "row_id": "S-MEET-04",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.0,
+      "note": null
+    },
+    {
+      "row_id": "S-MEET-05",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.0,
+      "note": null
+    },
+    {
+      "row_id": "S-MEET-06",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.0,
+      "note": null
+    },
+    {
+      "row_id": "S-MEET-07",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.0,
+      "note": null
+    },
+    {
+      "row_id": "S-MEET-08",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.0,
+      "note": null
+    },
+    {
+      "row_id": "S-MEET-09",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.0,
+      "note": null
+    }
+  ]
+}

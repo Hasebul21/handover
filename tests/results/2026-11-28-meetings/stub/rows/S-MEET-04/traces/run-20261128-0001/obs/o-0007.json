@@ -1,0 +1,28 @@
+{
+ "call_id": "c-0009",
+ "data": {
+  "absent": {},
+  "busy_days": [],
+  "free_gaps": [],
+  "slots": [
+   {
+    "end": "2026-12-07T11:30:00+06:00",
+    "slot_id": "[redacted n=2 sha=e8bc163c]",
+    "start": "2026-12-07T10:30:00+06:00"
+   },
+   {
+    "end": "2026-12-07T15:30:00+06:00",
+    "slot_id": "[redacted n=2 sha=ad328846]",
+    "start": "2026-12-07T14:30:00+06:00"
+   },
+   {
+    "end": "2026-12-08T11:30:00+06:00",
+    "slot_id": "[redacted n=2 sha=41242b9f]",
+    "start": "2026-12-08T10:30:00+06:00"
+   }
+  ],
+  "time_zone": "[redacted n=10 sha=d2342499]"
+ },
+ "obs_id": "o-0007",
+ "truncated": false
+}

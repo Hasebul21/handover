@@ -1,0 +1,52 @@
+{
+  "model": "live",
+  "counts": {
+    "pass": 4,
+    "fail": 0,
+    "deferred": 0,
+    "skipped": 0
+  },
+  "cost_usd": 0.002032,
+  "rows": [
+    {
+      "row_id": "S-MEET-01",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.000507,
+      "note": null
+    },
+    {
+      "row_id": "S-MEET-02",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.000509,
+      "note": null
+    },
+    {
+      "row_id": "S-MEET-05",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.000508,
+      "note": null
+    },
+    {
+      "row_id": "S-MEET-06",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.000508,
+      "note": null
+    }
+  ]
+}

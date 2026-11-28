@@ -1,0 +1,42 @@
+{
+ "call_id": "c-0004",
+ "data": {
+  "found": true,
+  "members": [
+   {
+    "calendar_ready": true,
+    "employee_id": "E016",
+    "end_date": null,
+    "official_email": "a.masked.26af1d3b@acme.example"
+   },
+   {
+    "calendar_ready": true,
+    "employee_id": "E017",
+    "end_date": null,
+    "official_email": "f.masked.f29172ea@acme.example"
+   },
+   {
+    "calendar_ready": true,
+    "employee_id": "E018",
+    "end_date": null,
+    "official_email": "n.masked.2fb601ac@acme.example"
+   },
+   {
+    "calendar_ready": true,
+    "employee_id": "E019",
+    "end_date": null,
+    "official_email": "l.masked.ad999d44@acme.example"
+   },
+   {
+    "calendar_ready": true,
+    "employee_id": "E020",
+    "end_date": null,
+    "official_email": "z.masked.fafe540b@acme.example"
+   }
+  ],
+  "team_id": "[redacted n=2 sha=11ee5e9a]",
+  "team_name": "[redacted n=4 sha=cec3a9b8]"
+ },
+ "obs_id": "o-0002",
+ "truncated": false
+}
