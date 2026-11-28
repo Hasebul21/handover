@@ -256,3 +256,18 @@ def test_an_old_empty_pending_approvals_table_is_rebuilt(tmp_path):
         store = MeetingStore(state)
         propose(store)
         assert store.approval("prop-20261201-0001")["status"] == "pending"
+
+
+def test_a_request_s_own_proposal_is_found_so_a_resume_reuses_its_id(store):
+    propose(store)
+    assert store.proposal_for_request("req-20261201-0001")["proposal_id"] == "prop-20261201-0001"
+    assert store.proposal_for_request("req-20261201-0009") is None
+
+
+def test_an_email_proposal_with_no_session_is_confirmed_from_any_chat_session_of_its_hr_user(store):
+    propose(store, session_id=None)
+    claim = store.claim_approval(
+        "prop-20261201-0001", "s1", hr_user="E021", session_id="chat-20261201-x1",
+        at=T0, request_id="req-20261201-0002",
+    )  # fmt: skip
+    assert claim.kind == "ok"

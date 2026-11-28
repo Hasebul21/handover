@@ -179,6 +179,15 @@ class MeetingStore:
         )
         return self._proposal_row(rows[0]) if rows else None
 
+    def proposal_for_request(self, request_id: str) -> dict[str, Any] | None:
+        """The proposal this request saved, so a resumed request reuses its ID."""
+        rows = self._state.query(
+            f"SELECT {', '.join(PROPOSAL_COLUMNS)} FROM meeting_proposals WHERE request_id = ? "
+            "ORDER BY proposal_id",
+            request_id,
+        )
+        return self._proposal_row(rows[0]) if rows else None
+
     def proposals(self) -> list[dict[str, Any]]:
         rows = self._state.query(
             f"SELECT {', '.join(PROPOSAL_COLUMNS)} FROM meeting_proposals ORDER BY proposal_id"
@@ -223,7 +232,10 @@ class MeetingStore:
             return ApprovalClaim("ok", proposal, slot)  # the same request, resumed
         if slot is None:
             return ApprovalClaim("unknown_slot", proposal)
-        if approval["requested_by"] != hr_user or approval["session_id"] != session_id:
+        # A chat proposal is confirmed in its own session; one sent by email has no session
+        # and is confirmed in any chat session of the HR user who asked.
+        bound_session = approval["session_id"]
+        if approval["requested_by"] != hr_user or (bound_session and bound_session != session_id):
             return ApprovalClaim("not_bound", proposal, slot)
         if approval["status"] != "pending":
             return ApprovalClaim("not_pending", proposal, slot)
