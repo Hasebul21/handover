@@ -1,0 +1,6 @@
+previous run run-20261128-0003 ended completed: 0 calls recovered as unknown (0 unknown in all), 0 emails left unprocessed, 0 claims open
+previous report run run-20261128-0002 for 2026-11 may have finished (maybe_done): resuming req-20261128-0001; a notice already written is not written again
+run-20261128-0003: traces/run-20261128-0003.jsonl (scripted stub model, not live)
+run-20261128-0004: traces/run-20261128-0004.jsonl (scripted stub model, not live)
+requests handled: 1
+report heartbeat: last successful scheduled run run-20261128-0003 for 2026-11 at 2026-11-28T12:26:04+00:00 (last check 2026-11-28T12:26:04+00:00)

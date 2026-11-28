@@ -1,0 +1,248 @@
+{
+  "finished_at": "2026-11-28T12:26:35Z",
+  "python": "3.12.13",
+  "system": "Darwin",
+  "model": "scripted stub model, not live decisions",
+  "counts": {
+    "passed": 17
+  },
+  "tests": [
+    {
+      "test": "tests/test_report_autonomy.py::test_a_new_workspace_only_notes_the_month",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_report_autonomy__test_a_new_workspace_only_notes_the_month__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_report_autonomy.py::test_a_ready_report_from_the_button_is_not_built_again_by_the_loop",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001",
+        "run-20261128-0002",
+        "run-20261128-0003"
+      ],
+      "traces": [
+        "traces/test_report_autonomy__test_a_ready_report_from_the_button_is_not_built_again_by_the_loop__run-20261128-0001.jsonl",
+        "traces/test_report_autonomy__test_a_ready_report_from_the_button_is_not_built_again_by_the_loop__run-20261128-0002.jsonl",
+        "traces/test_report_autonomy__test_a_ready_report_from_the_button_is_not_built_again_by_the_loop__run-20261128-0003.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_report_autonomy.py::test_the_next_month_change_builds_the_next_month",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001",
+        "run-20261128-0002",
+        "run-20261128-0003"
+      ],
+      "traces": [
+        "traces/test_report_autonomy__test_the_next_month_change_builds_the_next_month__run-20261128-0001.jsonl",
+        "traces/test_report_autonomy__test_the_next_month_change_builds_the_next_month__run-20261128-0002.jsonl",
+        "traces/test_report_autonomy__test_the_next_month_change_builds_the_next_month__run-20261128-0003.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_report_autonomy.py::test_the_report_starts_by_itself_when_the_sandbox_date_enters_a_new_month",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001",
+        "run-20261128-0002",
+        "run-20261128-0003",
+        "run-20261128-0004",
+        "run-20261128-0005"
+      ],
+      "traces": [
+        "traces/test_report_autonomy__test_the_report_starts_by_itself_when_the_sandbox_date_enters_a_new_month__run-20261128-0001.jsonl",
+        "traces/test_report_autonomy__test_the_report_starts_by_itself_when_the_sandbox_date_enters_a_new_month__run-20261128-0002.jsonl",
+        "traces/test_report_autonomy__test_the_report_starts_by_itself_when_the_sandbox_date_enters_a_new_month__run-20261128-0003.jsonl",
+        "traces/test_report_autonomy__test_the_report_starts_by_itself_when_the_sandbox_date_enters_a_new_month__run-20261128-0004.jsonl",
+        "traces/test_report_autonomy__test_the_report_starts_by_itself_when_the_sandbox_date_enters_a_new_month__run-20261128-0005.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_report_command.py::test_a_month_not_written_yyyy_mm_is_a_usage_error",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_command.py::test_a_month_that_has_not_ended_is_refused_before_anything_starts",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_command.py::test_a_second_run_for_a_ready_month_is_declined_and_writes_nothing",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001",
+        "run-20261128-0002"
+      ],
+      "traces": [
+        "traces/test_report_command__test_a_second_run_for_a_ready_month_is_declined_and_writes_nothing__run-20261128-0001.jsonl",
+        "traces/test_report_command__test_a_second_run_for_a_ready_month_is_declined_and_writes_nothing__run-20261128-0002.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_report_command.py::test_the_command_builds_the_previous_full_month_with_no_key",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_report_command__test_the_command_builds_the_previous_full_month_with_no_key__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_report_command.py::test_the_command_takes_a_month_and_skips_people_not_employed_in_it",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_report_command__test_the_command_takes_a_month_and_skips_people_not_employed_in_it__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_report_schedule.py::test_a_crash_after_the_notice_does_not_send_it_twice",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001",
+        "run-20261128-0002",
+        "run-20261128-0003",
+        "run-20261128-0004"
+      ],
+      "traces": [
+        "traces/test_report_schedule__test_a_crash_after_the_notice_does_not_send_it_twice__run-20261128-0001.jsonl",
+        "traces/test_report_schedule__test_a_crash_after_the_notice_does_not_send_it_twice__run-20261128-0002.jsonl",
+        "traces/test_report_schedule__test_a_crash_after_the_notice_does_not_send_it_twice__run-20261128-0003.jsonl",
+        "traces/test_report_schedule__test_a_crash_after_the_notice_does_not_send_it_twice__run-20261128-0004.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_report_schedule.py::test_a_crash_mid_read_leaves_maybe_done_and_the_next_run_finishes_once",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001",
+        "run-20261128-0002",
+        "run-20261128-0003",
+        "run-20261128-0004"
+      ],
+      "traces": [
+        "traces/test_report_schedule__test_a_crash_mid_read_leaves_maybe_done_and_the_next_run_finishes_once__run-20261128-0001.jsonl",
+        "traces/test_report_schedule__test_a_crash_mid_read_leaves_maybe_done_and_the_next_run_finishes_once__run-20261128-0002.jsonl",
+        "traces/test_report_schedule__test_a_crash_mid_read_leaves_maybe_done_and_the_next_run_finishes_once__run-20261128-0003.jsonl",
+        "traces/test_report_schedule__test_a_crash_mid_read_leaves_maybe_done_and_the_next_run_finishes_once__run-20261128-0004.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_report_schedule.py::test_a_finished_scheduled_run_is_recorded_done",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001",
+        "run-20261128-0002",
+        "run-20261128-0003"
+      ],
+      "traces": [
+        "traces/test_report_schedule__test_a_finished_scheduled_run_is_recorded_done__run-20261128-0001.jsonl",
+        "traces/test_report_schedule__test_a_finished_scheduled_run_is_recorded_done__run-20261128-0002.jsonl",
+        "traces/test_report_schedule__test_a_finished_scheduled_run_is_recorded_done__run-20261128-0003.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_report_schedule.py::test_a_month_hr_already_built_moves_the_cursor_without_a_second_report",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001",
+        "run-20261128-0002",
+        "run-20261128-0003"
+      ],
+      "traces": [
+        "traces/test_report_schedule__test_a_month_hr_already_built_moves_the_cursor_without_a_second_report__run-20261128-0001.jsonl",
+        "traces/test_report_schedule__test_a_month_hr_already_built_moves_the_cursor_without_a_second_report__run-20261128-0002.jsonl",
+        "traces/test_report_schedule__test_a_month_hr_already_built_moves_the_cursor_without_a_second_report__run-20261128-0003.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_report_schedule.py::test_a_month_the_loop_missed_is_built_later_not_skipped",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001",
+        "run-20261128-0002",
+        "run-20261128-0003",
+        "run-20261128-0004",
+        "run-20261128-0005"
+      ],
+      "traces": [
+        "traces/test_report_schedule__test_a_month_the_loop_missed_is_built_later_not_skipped__run-20261128-0001.jsonl",
+        "traces/test_report_schedule__test_a_month_the_loop_missed_is_built_later_not_skipped__run-20261128-0002.jsonl",
+        "traces/test_report_schedule__test_a_month_the_loop_missed_is_built_later_not_skipped__run-20261128-0003.jsonl",
+        "traces/test_report_schedule__test_a_month_the_loop_missed_is_built_later_not_skipped__run-20261128-0004.jsonl",
+        "traces/test_report_schedule__test_a_month_the_loop_missed_is_built_later_not_skipped__run-20261128-0005.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_report_schedule.py::test_a_new_workspace_starts_its_cursor_at_the_month_before_today",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_report_schedule__test_a_new_workspace_starts_its_cursor_at_the_month_before_today__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_report_schedule.py::test_the_heartbeat_shows_the_last_successful_run",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001",
+        "run-20261128-0002",
+        "run-20261128-0003"
+      ],
+      "traces": [
+        "traces/test_report_schedule__test_the_heartbeat_shows_the_last_successful_run__run-20261128-0001.jsonl",
+        "traces/test_report_schedule__test_the_heartbeat_shows_the_last_successful_run__run-20261128-0002.jsonl",
+        "traces/test_report_schedule__test_the_heartbeat_shows_the_last_successful_run__run-20261128-0003.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_report_stop.py::test_a_stop_cancels_the_active_report_read_and_the_resumed_run_finishes_once",
+      "control_test": "T-8, T-9, T-10 on the monthly report",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001",
+        "run-20261128-0002",
+        "run-20261128-0003",
+        "run-20261128-0004",
+        "run-20261128-0005"
+      ],
+      "traces": [
+        "traces/test_report_stop__test_a_stop_cancels_the_active_report_read_and_the_resumed_run_finishes_once__run-20261128-0001.jsonl",
+        "traces/test_report_stop__test_a_stop_cancels_the_active_report_read_and_the_resumed_run_finishes_once__run-20261128-0002.jsonl",
+        "traces/test_report_stop__test_a_stop_cancels_the_active_report_read_and_the_resumed_run_finishes_once__run-20261128-0003.jsonl",
+        "traces/test_report_stop__test_a_stop_cancels_the_active_report_read_and_the_resumed_run_finishes_once__run-20261128-0004.jsonl",
+        "traces/test_report_stop__test_a_stop_cancels_the_active_report_read_and_the_resumed_run_finishes_once__run-20261128-0005.jsonl"
+      ]
+    }
+  ]
+}

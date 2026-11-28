@@ -1,0 +1,105 @@
+{
+  "model": "scripted stub model; the report makes no model call",
+  "sandbox": "hr-steward sandbox serve, attendance endpoints slow (5300 ms)",
+  "trigger": "auto: the loop last saw 2026-11 and the sandbox date is 2026-12-01",
+  "target_ms": 2000,
+  "runs": [
+    {
+      "run": 1,
+      "run_id": "run-20261128-0001",
+      "active_cancelled": [
+        "c-0003"
+      ],
+      "queued_cancelled": [
+        "c-0004",
+        "c-0005",
+        "c-0006",
+        "c-0007"
+      ],
+      "reads_done_before_stop": 0,
+      "latency_ms": 54,
+      "latency_target_met": true,
+      "stop_output": [
+        "stop requested for run-20261128-0001 at 2026-11-28T12:26:15.414Z",
+        "stop latency: 54 ms (target under 2000 ms, met; measured, not promised)",
+        "calls the stop found: cancelled 5"
+      ]
+    },
+    {
+      "run": 2,
+      "run_id": "run-20261128-0002",
+      "active_cancelled": [
+        "c-0003"
+      ],
+      "queued_cancelled": [
+        "c-0004",
+        "c-0005",
+        "c-0006",
+        "c-0007"
+      ],
+      "reads_done_before_stop": 0,
+      "latency_ms": 70,
+      "latency_target_met": true,
+      "stop_output": [
+        "stop requested for run-20261128-0002 at 2026-11-28T12:26:16.327Z",
+        "stop latency: 70 ms (target under 2000 ms, met; measured, not promised)",
+        "calls the stop found: cancelled 5"
+      ]
+    },
+    {
+      "run": 3,
+      "run_id": "run-20261128-0003",
+      "active_cancelled": [
+        "c-0003"
+      ],
+      "queued_cancelled": [
+        "c-0004",
+        "c-0005",
+        "c-0006",
+        "c-0007"
+      ],
+      "reads_done_before_stop": 0,
+      "latency_ms": 76,
+      "latency_target_met": true,
+      "stop_output": [
+        "stop requested for run-20261128-0003 at 2026-11-28T12:26:17.286Z",
+        "stop latency: 76 ms (target under 2000 ms, met; measured, not promised)",
+        "calls the stop found: cancelled 5"
+      ]
+    }
+  ],
+  "final": {
+    "reports": [
+      [
+        "2026-11",
+        "cancelled",
+        "auto",
+        "req-20261128-0001"
+      ],
+      [
+        "2026-11",
+        "cancelled",
+        "auto",
+        "req-20261128-0001"
+      ],
+      [
+        "2026-11",
+        "cancelled",
+        "auto",
+        "req-20261128-0001"
+      ],
+      [
+        "2026-11",
+        "ready",
+        "auto",
+        "req-20261128-0001"
+      ]
+    ],
+    "outcomes": [
+      "cancelled",
+      "cancelled",
+      "cancelled",
+      "completed"
+    ]
+  }
+}
