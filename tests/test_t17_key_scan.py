@@ -74,3 +74,12 @@ def test_a_file_name_that_holds_a_key_shape_is_found_and_not_printed(tmp_path, c
     out = capsys.readouterr().out
     assert SHAPED not in out
     assert "place withheld" in out
+
+
+def test_with_no_key_configured_a_shaped_name_is_still_found(tmp_path, monkeypatch, capsys):
+    monkeypatch.delenv("MODEL_API_KEY", raising=False)
+    outputs = tmp_path / "outputs"
+    outputs.mkdir()
+    (outputs / f"{SHAPED}.bin").write_bytes(b"\x00\x01")
+    assert main(["key-scan", "--root", str(tmp_path)]) == 1
+    assert SHAPED not in capsys.readouterr().out

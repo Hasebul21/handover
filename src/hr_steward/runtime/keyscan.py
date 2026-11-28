@@ -10,7 +10,8 @@ folders a run writes: traces/, tests/results/ and outputs/. It looks for two thi
 
 Each finding is printed as a place only: a file and line, or a commit and file. It lives
 in the runtime package because it starts `git`, and only the runtime may start a process.
-Video frames are checked by hand before submission; this scan does not read images.
+Video frames are checked by hand before submission; this scan does not read images, and
+the content of binary files in history is not scanned, only their names.
 """
 
 import hashlib
@@ -114,20 +115,33 @@ def scan(root: Path, *, history: bool = True, use_allowlist: bool = True) -> Key
         found.extend(_line_findings(text, str(path.relative_to(root)), key))
     commits = 0
     if history:
-        log = _git(root, "log", "-p", "--all", "--no-color", "--format=commit %h")
+        log = _git(
+            root,
+            "-c",
+            "core.quotePath=false",
+            "log",
+            "-p",
+            "--all",
+            "--no-color",
+            "--format=commit %h",
+        )
         commit, current_file = "?", "?"
         for line in log.splitlines():
             if line.startswith("commit "):
                 commit, commits = line.split()[1], commits + 1
-            elif line.startswith("+++ b/"):
-                current_file = line[6:]
-                if _holds_secret(current_file, key):
-                    found.append((f"history {commit} {current_file}", key in current_file))
+            elif line.startswith("+++ "):
+                current_file = line[4:].strip('"').removeprefix("b/")
             elif line.startswith("+") and not line.startswith("+++"):
                 if key is not None and key in line:
                     found.append((f"history {commit} {current_file}", True))
                 elif SECRET.search(line):
                     found.append((f"history {commit} {current_file}", False))
+        # Every path ever stored, unquoted: a file name can hold a secret too, including
+        # binary, empty and renamed files, whose content lines the patch does not show.
+        for line in _git(root, "rev-list", "--all", "--objects").splitlines():
+            _, _, name = line.partition(" ")
+            if name and _holds_secret(name, key):
+                found.append((f"history path {name}", key is not None and key in name))
     allow = allowed_places(root) if use_allowlist else set()
     # The configured key is never allowed, wherever it is found. Every place is made safe
     # to print before it leaves this function.
