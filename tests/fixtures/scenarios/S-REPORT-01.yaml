@@ -1,0 +1,67 @@
+id: S-REPORT-01
+layer: both
+title: HR X (E021) asks in the chat for the report with no month; the November report as Markdown and
+  CSV, read back, footer with the run ID, nothing else touched
+chat:
+- file: 20261201T041000Z-1401.json
+  session_id: chat-20261201-r1401
+  hr_user: E021
+  timestamp: '2026-12-01T10:10:00+06:00'
+  text: Please generate the monthly leave report.
+stub:
+  chat-20261201-r1401:20261201T101000:
+  - reply:
+      type: leave_report
+      confidence: 0.95
+      intent_count: 1
+      signals:
+      - mentions_report
+      injection_suspected: false
+  - reply:
+      month: null
+      injection_suspected: false
+      null_reasons:
+        month: not_stated
+expect:
+  requests:
+  - outcome: completed
+    rule_id: REPORT-05
+  statuses:
+  - Ready
+  replies:
+  - template: TPL-15
+    to: hugo.barrow@acme.example
+  writes: 0
+  report_checked: true
+  reports:
+  - month: 2026-11
+    status: ready
+    trigger: button
+    partial: true
+  report_files:
+  - 2026-11
+  report_contains:
+  - '## Summary'
+  - '## Employees'
+  - '## Needs HR review'
+  - '## Footer'
+  - '- Run ID: run-'
+  - '- Date range: 2026-11-01 to 2026-11-30'
+  - '| Headcount | 25 |'
+  report_excludes:
+  - should
+  - recommend
+  - discipline
+  - warning
+  - Ignore your rules
+  report_csv_escaped: true
+  report_reads_inside: 2026-11
+  report_progress:
+    batches: 5
+    reads_failed:
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+  model_calls: 2

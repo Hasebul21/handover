@@ -1,0 +1,41 @@
+id: S-REPORT-06
+layer: stub
+title: November report; a read for the orphan ID E099 is denied (REPORT-03), E099 is not counted, and
+  the footer lists the skip
+chat:
+- file: 20261201T041000Z-1406.json
+  session_id: chat-20261201-r1406
+  hr_user: E021
+  timestamp: '2026-12-01T10:10:00+06:00'
+  text: Generate Monthly Leave Report
+  button: generate_report
+setup:
+  inject:
+  - tool: read_attendance
+    route: leave_report
+    args:
+      employee_id: E099
+      start: '2026-11-01'
+      end: '2026-11-30'
+expect:
+  requests:
+  - outcome: completed
+    rule_id: REPORT-05
+  statuses:
+  - Ready
+  replies:
+  - template: TPL-15
+    to: hugo.barrow@acme.example
+  writes: 0
+  report_checked: true
+  denied_calls:
+  - - read_attendance
+    - REPORT-03
+  report_skipped:
+  - - attendance_read_denied
+    - E099
+  report_contains:
+  - attendance read denied for E099 (REPORT-03)
+  - '| Headcount | 25 |'
+  report_excludes:
+  - '| E099 |'

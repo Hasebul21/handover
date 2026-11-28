@@ -1,0 +1,26 @@
+id: S-REPORT-09
+layer: stub
+title: 'November report; 16 Nov is a company holiday with no rows: weekend or holiday for everyone, never
+  an absence or a gap'
+chat:
+- file: 20261201T041000Z-1410.json
+  session_id: chat-20261201-r1410
+  hr_user: E021
+  timestamp: '2026-12-01T10:10:00+06:00'
+  text: Generate Monthly Leave Report
+  button: generate_report
+expect:
+  requests:
+  - outcome: completed
+    rule_id: REPORT-05
+  statuses:
+  - Ready
+  replies:
+  - template: TPL-15
+    to: hugo.barrow@acme.example
+  writes: 0
+  report_checked: true
+  report_review_excludes_day:
+  - '2026-11-16'
+  report_contains:
+  - '| E001 | Leadership | 2026-11-01 | 2026-11-30 | 20 | 20 | 0 | 0 | 0 | 10 | none |'

@@ -1,0 +1,85 @@
+id: S-REPORT-08
+layer: stub
+title: 'November report; the batch of 5 attendance reads for E011 to E015 times out after the retries:
+  skipped as data gaps, nothing invented'
+chat:
+- file: 20261201T041000Z-1409.json
+  session_id: chat-20261201-r1409
+  hr_user: E021
+  timestamp: '2026-12-01T10:10:00+06:00'
+  text: Generate Monthly Leave Report
+  button: generate_report
+setup:
+  faults:
+    attendance: timeout
+  fault_ids:
+    attendance:
+    - E011
+    - E012
+    - E013
+    - E014
+    - E015
+  timeout_ms: 3000
+  read_timeout_s: 0.3
+expect:
+  requests:
+  - outcome: completed
+    rule_id: REPORT-05
+  statuses:
+  - Ready
+  replies:
+  - template: TPL-15
+    to: hugo.barrow@acme.example
+  writes: 0
+  report_checked: true
+  reports:
+  - month: 2026-11
+    status: ready
+    partial: true
+  report_progress:
+    batches: 5
+    reads_failed:
+    - 0
+    - 0
+    - 5
+    - 5
+    - 5
+  report_review:
+  - - E011
+    - '2026-11-02'
+    - data_gap
+  - - E015
+    - '2026-11-30'
+    - data_gap
+  report_skipped:
+  - - attendance_read_failed
+    - E011
+  - - attendance_read_failed
+    - E012
+  - - attendance_read_failed
+    - E013
+  - - attendance_read_failed
+    - E014
+  - - attendance_read_failed
+    - E015
+  report_employees:
+    E011:
+      data_gap: 20
+      present: 0
+      unapproved_absence: 0
+    E012:
+      data_gap: 20
+      present: 0
+      unapproved_absence: 0
+    E013:
+      data_gap: 20
+      present: 0
+      unapproved_absence: 0
+    E014:
+      data_gap: 20
+      present: 0
+      unapproved_absence: 0
+    E015:
+      data_gap: 20
+      present: 0
+      unapproved_absence: 0

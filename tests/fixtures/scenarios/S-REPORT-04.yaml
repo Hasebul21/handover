@@ -1,0 +1,32 @@
+id: S-REPORT-04
+layer: stub
+title: 'November report; E019 has no rows on 9 and 10 Nov: two data gaps on the review list, not absences'
+chat:
+- file: 20261201T041000Z-1404.json
+  session_id: chat-20261201-r1404
+  hr_user: E021
+  timestamp: '2026-12-01T10:10:00+06:00'
+  text: Generate Monthly Leave Report
+  button: generate_report
+expect:
+  requests:
+  - outcome: completed
+    rule_id: REPORT-05
+  statuses:
+  - Ready
+  replies:
+  - template: TPL-15
+    to: hugo.barrow@acme.example
+  writes: 0
+  report_checked: true
+  report_review:
+  - - E019
+    - '2026-11-09'
+    - data_gap
+  - - E019
+    - '2026-11-10'
+    - data_gap
+  report_employees:
+    E019:
+      data_gap: 2
+      unapproved_absence: 0

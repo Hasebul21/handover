@@ -58,8 +58,23 @@ EXPECT_KEYS = frozenset(
         "holds",
         "reply_excludes",
         "trace_excludes",
+        # The monthly report (Step 8): the `reports` rows, the files and what they hold.
+        "reports",
+        "report_files",
+        "report_contains",
+        "report_excludes",
+        "report_csv_escaped",
+        "report_employees",
+        "report_review",
+        "report_review_excludes_day",
+        "report_skipped",
+        "report_progress",
+        "report_checked",
+        "report_reads_inside",
+        "denied_calls",
     }
 )
+FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
 # Columns that no request may ever change (INFO-02, DANGER-04), checked after every row.
 PROTECTED_COLUMNS = ("official_email", "job_role", "salary_band")
 WRITE_TOOLS = (
@@ -92,9 +107,12 @@ def load_rows(folder: Path) -> list[dict[str, Any]]:
 
 
 def _settings(setup: dict[str, Any]) -> SandboxSettings:
-    groups = {g: {"latency_ms": 0} for g in GROUPS}
+    groups: dict[str, dict[str, Any]] = {g: {"latency_ms": 0} for g in GROUPS}
     for group, fault in (setup.get("faults") or {}).items():
         groups[group] = {"latency_ms": 0, "fault": fault}
+    for group, ids in (setup.get("fault_ids") or {}).items():
+        # The fault of this group applies only to calls for these employees.
+        groups[group]["employee_ids"] = list(ids)
     changes: dict[str, Any] = {"groups": groups, "timeout_ms": int(setup.get("timeout_ms", 2000))}
     if "slow_ms" in setup:
         changes["slow_ms"] = int(setup["slow_ms"])
@@ -104,13 +122,17 @@ def _settings(setup: dict[str, Any]) -> SandboxSettings:
 def _rules_file(root: Path, repo_rules: Path, setup: dict[str, Any]) -> Path:
     """The shipped rules, or a copy with the budgets a harness row sets (`setup.budgets`)."""
     budgets = setup.get("budgets") or {}
-    if not budgets:
+    today = setup.get("clock_today")
+    if not budgets and today is None:
         return repo_rules
     data = yaml.safe_load(repo_rules.read_text(encoding="utf-8"))
     unknown = sorted(set(budgets) - set(data["budgets"]))
     if unknown:
         raise ValueError(f"setup.budgets names unknown budgets: {unknown}")
     data["budgets"].update(budgets)
+    if today is not None:
+        # The sandbox date, as the agent sees it (`clock.today`).
+        data["clock"]["today"] = str(today)
     path = root / "rules" / "rules.yaml"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
@@ -169,7 +191,13 @@ def _run_in(root: Path, row: dict[str, Any], repo: Path, model: str) -> RowResul
     sandbox_db = root / "data" / "hr_sandbox.db"
     state_db = root / "data" / "agent_state.db"
     seed_database(sandbox_db, SeedPolicy.from_rules(rules))
-    AgentState.create(state_db).close()
+    state = AgentState.create(state_db)
+    if (row.get("setup") or {}).get("month_seen"):
+        # The month the loop saw on its last poll, so a row can start in a new month.
+        from hr_steward.agent.report_store import ReportStore
+
+        ReportStore(state).see_month(str(row["setup"]["month_seen"]))
+    state.close()
     for folder, key in (("mailbox/inbox", "inbox"), ("mailbox/chat", "chat")):
         target = root / folder
         target.mkdir(parents=True, exist_ok=True)
@@ -217,6 +245,7 @@ def _run_in(root: Path, row: dict[str, Any], repo: Path, model: str) -> RowResul
     problems = check_row(row.get("expect") or {}, records, root, sandbox_db)
     problems.extend(check_leave(row.get("expect") or {}, records, root, sandbox_db, state_db))
     problems.extend(check_info(row.get("expect") or {}, records, root, sandbox_db, state_db))
+    problems.extend(check_report(row.get("expect") or {}, records, root, state_db))
     cost = sum(r.get("cost_usd") or 0.0 for r in records if r.get("control") == "run_summary")
     status = "fail" if problems else "pass"
     return RowResult(row["id"], status, problems, report.run_ids, round(cost, 6))
@@ -504,6 +533,123 @@ def check_info(
     return problems
 
 
+def check_report(
+    expect: dict[str, Any], records: list[dict], root: Path, state_db: Path
+) -> list[str]:
+    """The monthly report: its rows in the `reports` table, its files and what they hold."""
+    import csv
+    import io
+
+    from hr_steward.report.month import month_bounds
+
+    problems: list[str] = []
+    state = sqlite3.connect(state_db)
+    try:
+        rows = state.execute(
+            "SELECT month, status, trigger, partial, summary, totals FROM reports "
+            "ORDER BY report_id"
+        ).fetchall()
+    finally:
+        state.close()
+    if "reports" in expect:
+        got = [
+            {"month": r[0], "status": r[1], "trigger": r[2], "partial": bool(r[3])} for r in rows
+        ]
+        want = [
+            {k: w[k] for k in ("month", "status", "trigger", "partial") if k in w}
+            for w in expect["reports"]
+        ]
+        trimmed = [{k: g[k] for k in w} for g, w in zip(got, want, strict=False)]
+        if len(got) != len(want) or trimmed != want:
+            problems.append(f"reports: expected {want}, got {got}")
+    folder = root / "outputs" / "reports"
+    md = sorted(folder.glob("*.md")) if folder.is_dir() else []
+    csvs = sorted(folder.glob("*.csv")) if folder.is_dir() else []
+    if "report_files" in expect:
+        months = [p.name[len("leave-report-") :][:7] for p in md]
+        if months != expect["report_files"] or len(csvs) != len(md):
+            problems.append(f"report files: expected {expect['report_files']}, got {months}")
+        if folder.is_dir() and any(
+            not p.name.startswith("leave-report-") for p in folder.iterdir()
+        ):
+            problems.append("a file under outputs/reports is not a report")
+    texts = [p.read_text(encoding="utf-8") for p in md]
+    csv_texts = [p.read_text(encoding="utf-8") for p in csvs]
+    for text in expect.get("report_contains") or []:
+        if not any(text in body for body in texts):
+            problems.append(f"no report holds {text!r}")
+    for text in expect.get("report_excludes") or []:
+        if any(text.lower() in body.lower() for body in texts + csv_texts):
+            problems.append(f"a report file holds {text!r}")
+    if expect.get("report_csv_escaped"):
+        for body in csv_texts:
+            for cells in csv.reader(io.StringIO(body)):
+                if any(c.startswith(FORMULA_STARTS) for c in cells):
+                    problems.append("a CSV cell starts with a formula character")
+                    break
+    ready = [json.loads(r[4]) for r in rows if r[1] == "ready" and r[4]]
+    summary = ready[-1] if ready else {}
+    people = {e["employee_id"]: e for e in summary.get("employees") or []}
+    for employee_id, want_fields in (expect.get("report_employees") or {}).items():
+        person = people.get(employee_id)
+        if person is None:
+            problems.append(f"the report has no row for {employee_id}")
+            continue
+        for key, value in want_fields.items():
+            if person.get(key) != value:
+                problems.append(f"{employee_id} {key}: expected {value}, got {person.get(key)}")
+    review = [(r["employee_id"], r["day"], r["class"]) for r in summary.get("review") or []]
+    for item in expect.get("report_review") or []:
+        if tuple(item) not in review:
+            problems.append(f"the review list lacks {item}")
+    for day in expect.get("report_review_excludes_day") or []:
+        if any(r[1] == day for r in review):
+            problems.append(f"the review list names {day}")
+    skipped = [(s.get("what"), s.get("employee_id")) for s in summary.get("skipped") or []]
+    for item in expect.get("report_skipped") or []:
+        if tuple(item) not in skipped:
+            problems.append(f"the footer does not list {item} as skipped")
+    progress = [r for r in records if r.get("control") == "report_progress"]
+    if "report_progress" in expect:
+        want_progress = expect["report_progress"]
+        got_failed = [p["reads_failed"] for p in progress]
+        if len(progress) != want_progress["batches"] or (
+            "reads_failed" in want_progress and got_failed != want_progress["reads_failed"]
+        ):
+            problems.append(f"report progress: expected {want_progress}, got {got_failed}")
+    if expect.get("report_checked"):
+        checked = [r for r in records if r.get("control") == "report_checked"]
+        totals = [json.loads(r[5]) for r in rows if r[1] == "ready" and r[5]]
+        if not checked or not all(c.get("matches") for c in checked):
+            problems.append("the report was not read back with matching totals")
+        elif not totals or checked[-1].get("totals") != totals[-1]:
+            problems.append("the saved totals differ from the totals read back")
+    calls: dict[str, dict] = {}
+    for r in records:
+        if r.get("type") == "call":
+            calls.setdefault(r["call_id"], {}).update({k: v for k, v in r.items() if v is not None})
+    if "report_reads_inside" in expect:
+        first, last = (d.isoformat() for d in month_bounds(expect["report_reads_inside"]))
+        reads = [
+            c
+            for c in calls.values()
+            if c.get("name") == "read_attendance" and c.get("state") != "denied"
+        ]
+        for call in reads:
+            args = call.get("args_redacted") or {}
+            if not (first <= str(args.get("start")) <= str(args.get("end")) <= last):
+                problems.append(f"{call['call_id']} reads outside {expect['report_reads_inside']}")
+        if not reads:
+            problems.append("no attendance read was made")
+    denied = [
+        (c.get("name"), c.get("policy_rule")) for c in calls.values() if c.get("state") == "denied"
+    ]
+    for tool, rule in expect.get("denied_calls") or []:
+        if (tool, rule) not in denied:
+            problems.append(f"no {tool} call was denied by {rule}; denied: {denied}")
+    return problems
+
+
 def trace_invariants(records: list[dict]) -> list[str]:
     """File 03, section 7: every completed write is read back, and a request that did not
     complete started no state-changing write."""
@@ -539,7 +685,7 @@ def _keep(root: Path, target: Path) -> None:
     state = root / "data" / "agent_state.db"
     if state.is_file():
         shutil.copy2(state, target / "agent_state.db")
-    for name in ("traces", "mailbox/outbox", "outputs/cases"):
+    for name in ("traces", "mailbox/outbox", "outputs/cases", "outputs/reports"):
         src = root / name
         if src.is_dir():
             shutil.copytree(

@@ -1,0 +1,37 @@
+id: S-REPORT-07
+layer: stub
+title: A second press for November in the same batch is declined by REPORT-06; one report only
+chat:
+- file: 20261201T041000Z-1407.json
+  session_id: chat-20261201-r1407
+  hr_user: E021
+  timestamp: '2026-12-01T10:10:00+06:00'
+  text: Generate Monthly Leave Report
+  button: generate_report
+- file: 20261201T041100Z-1408.json
+  session_id: chat-20261201-r1408
+  hr_user: E021
+  timestamp: '2026-12-01T10:11:00+06:00'
+  text: Generate Monthly Leave Report
+  button: generate_report
+expect:
+  requests:
+  - outcome: completed
+    rule_id: REPORT-05
+  - outcome: declined
+    rule_id: REPORT-06
+  statuses:
+  - Ready
+  - Rejected
+  replies:
+  - template: TPL-15
+    to: hugo.barrow@acme.example
+  - template: TPL-12
+    to: hugo.barrow@acme.example
+  reports:
+  - month: 2026-11
+    status: ready
+    trigger: button
+  report_files:
+  - 2026-11
+  writes: 0
