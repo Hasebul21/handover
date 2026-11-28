@@ -286,3 +286,7 @@ Each fix has a test written first and seen failing.
 | A BUDGET-10 denial stops its own request and no longer counts toward the run fuses | The lower cap lets a very long email in a three-byte script reach the cap, and six of them would have paused the run | `tests/test_request_cap_fuses.py` | `f533660` |
 
 Not changed: a BUDGET-10 denial for a very long email in a script that takes three bytes a character. The bound on a call counts bytes, so such an email is denied by the cap above about 3,000 characters for its first model call, and above roughly 2,200 for the second (an estimate that assumes the first call cost USD 0.0006). The denial ends that request. The run goes on. `tests/test_request_cost_cap.py` keeps that limit visible.
+
+## Run 5: after the text checks and the December tour data
+
+One more live run in a clean clone of commit `36090a3`: 24 of 24 handled (7 declined, 17 needs info, 0 failed), 0 router calls cut off, 0 denied calls, USD 0.0078, canary scan [`clean (28 files, 1509 database rows)`](../results/2026-11-29T0510-hardening-checks/trap-pack/canary-scan.txt). No call to a tool that writes to the HR system started. Saved in [`tests/results/2026-11-29T0510-hardening-checks/`](../results/2026-11-29T0510-hardening-checks/README.md). Run 4 had 8 declined and 16 needs info, so one request took the other safe outcome.
