@@ -37,3 +37,6 @@ outputs/reports/*
 !outputs/reports/.gitkeep
 mailbox/chat/*
 !mailbox/chat/.gitkeep
+
+# The portal's Reset moves run-time folders here instead of deleting them.
+archive/

@@ -55,7 +55,13 @@ def sample_paths(root):
     """Every portal route with its path parameters filled from the workspace."""
     with client(root) as box:
         request_id = box.get("/api/portal/requests").json()["requests"][0]["request_id"]
-    values = {"request_id": request_id, "month": "2026-11", "employee_id": "E013", "fmt": "csv"}
+    values = {
+        "request_id": request_id,
+        "month": "2026-11",
+        "employee_id": "E013",
+        "fmt": "csv",
+        "run_id": "run-20261128-0001",
+    }
     app = create_app(Workspace.at(root), act_as="E021")
     return [re.sub(r"{(\w+)}", lambda m: values[m.group(1)], r.path) for r in portal_routes(app)]
 
@@ -71,13 +77,16 @@ def test_every_portal_route_is_get_only(root):
         assert route.methods <= READ_METHODS, route.path
 
 
-def test_the_only_write_routes_are_chat_confirm_stop_reset_and_demo_try(root):
+def test_the_only_write_routes_are_chat_confirm_stop_reset_demo_try_and_act_as(root):
     assert {path for _, path in ALLOWED_WRITES} == {
         "/api/chat",
         "/api/chat/confirm",
         "/api/stop",
         "/api/reset",
         "/api/demo/try/{scenario_id}",
+        # The sandbox identity picker and the tour (scene D2): an ID from the seeded list,
+        # held on the server, with one control record per change.
+        "/api/act-as",
     }
     app = create_app(Workspace.at(root), act_as="E021")
     writes = {
@@ -86,8 +95,7 @@ def test_the_only_write_routes_are_chat_confirm_stop_reset_and_demo_try(root):
         if isinstance(route, APIRoute)
         for method in route.methods - READ_METHODS
     }
-    assert writes <= ALLOWED_WRITES
-    assert ("POST", "/api/demo/try/{scenario_id}") in writes
+    assert writes == ALLOWED_WRITES
 
 
 def test_a_portal_route_refuses_every_other_method(root):
