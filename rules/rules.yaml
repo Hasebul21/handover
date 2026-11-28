@@ -386,7 +386,7 @@ templates:
     days_before: { type: integer, min: 0, max: 366, source: record }
     changes: { type: change_list, from: "info_update.writable_fields", max_chars: 200, labels: { name: name, address: address, mobile_number: "mobile number", emergency_contact: "emergency contact" }, source: record }
     kept: { type: value_list, from: "info_update.writable_fields", max_chars: 200, labels: { name: name, address: address, mobile_number: "mobile number", emergency_contact: "emergency contact" }, source: record }
-    reason_category: { type: enum, from: "leave.case_file.reason_categories", source: validated_field }
+    reason_category: { type: enum, from: "leave.case_file.reason_categories", labels: { personal: personal, family: family, emergency: emergency, health: health, other: other, not_stated: "not stated" }, source: validated_field }
     updated_fields: { type: field_list, from: "info_update.writable_fields", labels: { name: name, address: address, mobile_number: "mobile number", emergency_contact: "emergency contact" }, source: computed }
     held_fields: { type: field_list, from: "info_update.writable_fields", labels: { name: name, address: address, mobile_number: "mobile number", emergency_contact: "emergency contact" }, source: computed }
     need: { type: enum, values: [amount, currency, course, dates, one_request_per_email, window, team, duration, request_details, sender_line, month], source: computed }
