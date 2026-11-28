@@ -163,7 +163,7 @@ Built and `tested` (T-5). When a tool returns data the caller will read, the dis
 
 ### Run summary
 
-The last record of a run is `run_summary`. It holds the calls per final state, requests per outcome, denials per rule, retries, total cost, `stop_latency_ms` if a stop happened, the rules hash and the run outcome: `completed`, `escalated`, `stopped` or `failed`.
+The last record of a run is `run_summary`. It holds the calls per final state, requests per outcome, denials per rule, the hits per rule (`rule_hits`) and the five rules with the most hits (`top_rules`), retries, total cost, `stop_latency_ms` if a stop happened, the rules hash and the run outcome: `completed`, `escalated`, `stopped` or `failed`.
 
 It also holds `reconciled` and `transport` when the run comes from `hr-steward run`. `reconciled` is true when every counted operation happened inside a started call of its kind, nothing else connected or started a process, and model connections equal started model calls. Denied calls and calls cancelled while queued make no external request and are not counted.
 
@@ -182,6 +182,10 @@ Three hooks run in the dispatcher and read `rules/rules.yaml`:
 | `after_tool` | When a result returns | Masks personal data, caps size, marks text as untrusted |
 
 The rules file holds the whole synthetic HR policy. Every rule has an ID, and decisions, replies and trace records cite it. The agent validates the file at start, hashes it, and writes the hash in the `arming` record. It refuses to start if the file is invalid, has an unknown key, has a missing rule ID or has an unset cost cap.
+
+Every rule also has a dated entry in the `rule_meta` section: `added` (a date), `reason` (one sentence on why the rule exists) and `review_by` (the date a person looks at it again). The agent refuses to start when a rule has no entry or an entry has a missing field, a blank reason, a date that is not a date or a review date before the added date, and it names the rule and the field. A review date in the past does not stop the start. Built and `tested` (`tests/results/2026-11-28-step2a/`).
+
+A hit is one trace record that names the rule in `rule_ids`. A rule named twice in one record counts once. The `arming`, `notice_sent` and `run_summary` records are not counted, because the first and last are headers and the second repeats the rules of its request. The count comes from the trace alone, so a recovered run counts the same way. A run that fires one rule three times shows it with 3 hits in `rule_hits` and first in `top_rules`. Built and `tested` (`tests/results/2026-11-28-step2a/`).
 
 ### What is built
 
@@ -268,6 +272,7 @@ Per call, as it happens, it shows:
 - the circuit breaker state and the count of items waiting
 - counts of allowed, denied, failed, queued and cancelled calls
 - a visible `STOP REQUESTED` line once a stop is made
+- when the run ends, the five rules with the most hits, such as `top rules EFFECT-01 x3`
 
 Built and `tested` (T-11) as of November 28, 2026: `hr-steward monitor [RUN_ID]` prints one line per record as the run writes it. Without a run ID, it follows the run in progress or waits for the next one. In the test, the worst lag from a record's `ts` to its printed line was 47 ms. A web live feed comes later.
 
@@ -408,6 +413,7 @@ As of November 28, 2026, the Tier A runtime and the Tier B controls are built. T
 | Sender identity checks (ID-01 to ID-03), binding of each ledger write, recipient and case to the request's verified employee, reply slot value types and the fund tools' argument shapes | tested with the scripted stub model, `tests/results/2026-11-28-step4/`. The leave feature uses the same checks, tested in `tests/results/2026-11-28-step5/` |
 | Leave rules LEAVE-01 to LEAVE-08: working days counted by code, the exact-balance approval, the shortfall and year-crossing case files, unpaid and other leave escalated, the overlap check, the date checks, and a case file with a reason category only. The requester is never the approver of the case (ID-05) | tested with the scripted stub model, and S-LEAVE-01 and S-LEAVE-02 live, `tests/results/2026-11-28-step5/` |
 | Denial streak and queue of plan steps | tested with the stub model, `tests/results/2026-11-28-step6/` |
+| Dated rules (`added`, `reason`, `review_by`) checked at start-up, and the rule-hit counts in the run summary and the monitor | tested with the stub model, `tests/results/2026-11-28-step2a/` |
 | Circuit breaker, model retries, router outcomes, grounding and the plan record | tested with the scripted stub model, `tests/results/2026-11-28-step3/` |
 | Extraction prompts against the live model | The fund extraction ran live once in S-FUND-01, `tests/results/2026-11-28-step4/live/`. Its first attempt failed with HTTP 400 on the schema and was fixed, kept in `tests/results/2026-11-28-step4/live-first-attempt/`. The leave extraction ran live in S-LEAVE-01 and S-LEAVE-02, `tests/results/2026-11-28-step5/live/`. The other four extraction prompts have not run live |
 | Prompt builders that check that text is `Untrusted` before it enters a prompt | implemented, unit tests pass |

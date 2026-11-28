@@ -1,0 +1,951 @@
+{
+  "finished_at": "2026-11-28T01:27:10Z",
+  "python": "3.12.13",
+  "system": "Darwin",
+  "model": "scripted stub model, not live decisions",
+  "counts": {
+    "passed": 128
+  },
+  "tests": [
+    {
+      "test": "tests/test_rule_dates_and_hits.py::test_a_blank_reason_stops_start_up",
+      "control_test": "RULE-DATES",
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rule_dates_and_hits.py::test_a_date_that_is_not_a_date_stops_start_up",
+      "control_test": "RULE-DATES",
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rule_dates_and_hits.py::test_a_review_date_before_the_added_date_stops_start_up",
+      "control_test": "RULE-DATES",
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rule_dates_and_hits.py::test_a_rule_listed_twice_in_one_record_counts_once",
+      "control_test": "RULE-DATES",
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rule_dates_and_hits.py::test_a_rule_with_a_missing_field_stops_start_up_and_names_the_rule[added]",
+      "control_test": "RULE-DATES",
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rule_dates_and_hits.py::test_a_rule_with_a_missing_field_stops_start_up_and_names_the_rule[reason]",
+      "control_test": "RULE-DATES",
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rule_dates_and_hits.py::test_a_rule_with_a_missing_field_stops_start_up_and_names_the_rule[review_by]",
+      "control_test": "RULE-DATES",
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rule_dates_and_hits.py::test_a_rule_with_no_entry_stops_start_up_and_names_the_rule",
+      "control_test": "RULE-DATES",
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rule_dates_and_hits.py::test_an_entry_for_an_unknown_rule_stops_start_up",
+      "control_test": "RULE-DATES",
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rule_dates_and_hits.py::test_every_contract_rule_has_all_three_fields_in_the_shipped_file",
+      "control_test": "RULE-DATES",
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rule_dates_and_hits.py::test_one_rule_cited_three_times_counts_three_hits",
+      "control_test": "RULE-DATES",
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rule_dates_and_hits.py::test_records_with_no_rules_count_nothing",
+      "control_test": "RULE-DATES",
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rule_dates_and_hits.py::test_the_monitor_counts_hits_as_it_reads_and_shows_none_before_a_rule_fires",
+      "control_test": "RULE-DATES",
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rule_dates_and_hits.py::test_the_monitor_shows_the_top_rules_when_the_run_ends",
+      "control_test": "RULE-DATES",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_rule_dates_and_hits__test_the_monitor_shows_the_top_rules_when_the_run_ends__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_rule_dates_and_hits.py::test_the_notice_the_arming_and_the_summary_are_not_counted",
+      "control_test": "RULE-DATES",
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rule_dates_and_hits.py::test_the_rules_check_command_exits_one_and_names_the_rule",
+      "control_test": "RULE-DATES",
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rule_dates_and_hits.py::test_the_run_summary_lists_the_top_rules_and_every_hit",
+      "control_test": "RULE-DATES",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_rule_dates_and_hits__test_the_run_summary_lists_the_top_rules_and_every_hit__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_rule_dates_and_hits.py::test_the_top_five_are_ordered_by_hits_then_by_rule_id",
+      "control_test": "RULE-DATES",
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_case_pool_must_be_inside_the_approver_pool",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_case_pool_needs_one_more_person_than_the_count",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_channel_must_use_the_official_domain",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_declared_slot_that_the_text_never_uses_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_forbidden_part_cannot_be_dropped_from_the_list_to_allow_a_name",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_free_text_slot_cannot_come_from_the_request",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_missing_rule_id_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_missing_template_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_never_written_field_must_be_protected",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_rule_id_named_in_a_rule_must_be_in_the_index",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_rule_index_path_must_resolve_to_a_field",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_rule_index_path_to_a_false_flag_still_resolves",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_rule_that_cites_a_missing_template_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_slot_type_path_must_resolve",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_slot_with_no_type_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_template_that_cites_an_unknown_rule_id_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_template_with_an_unknown_id_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_tool_name_with_a_forbidden_part_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_tool_the_code_does_not_register_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_tool_the_file_leaves_out_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_an_allowlist_cannot_name_a_tool_twice",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_an_allowlist_may_only_name_tools_in_the_registry",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_an_approver_must_be_in_the_seed_data",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_an_effect_class_that_differs_from_the_code_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_an_extra_rule_id_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_an_hr_user_must_be_in_the_seed_data",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_authorisation_needs_an_entry_for_every_route",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_balance_paths_must_be_registered_tools",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_every_route_needs_an_allowlist",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_fixed_vocabularies_must_match_the_design[dangerous_actions-list-bad1-dangerous_actions.list: must list exactly the seven dangerous actions]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_fixed_vocabularies_must_match_the_design[leave.case_file-reason_categories-bad3-leave.case_file.reason_categories: must list exactly the six reason categories]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_fixed_vocabularies_must_match_the_design[protected_fields-fields-bad2-protected_fields.fields: must list exactly the six protected fields]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_fixed_vocabularies_must_match_the_design[routes-types-bad0-routes.types: must list exactly the seven route labels]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_phrases_must_match_the_values_of_one_slot",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_text_that_uses_an_undeclared_slot_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_the_allowed_domains_must_include_the_official_and_personal_domains",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_the_approver_cases_must_be_the_three_the_design_names",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_the_approver_pool_cannot_list_a_person_twice",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_the_approver_pool_needs_three_distinct_people",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_the_channels_must_be_the_three_the_design_names",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_the_contract_has_73_unique_rule_ids_including_stop_01",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_the_dangerous_action_count_needs_a_spare_approver",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_the_leave_types_must_be_the_four_the_design_names",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_the_shipped_file_passes_every_cross_check",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_a_duplicate_key_is_refused_with_its_name_and_line",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_a_file_that_is_not_a_mapping_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_a_loaded_rules_object_is_read_only",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_a_missing_file_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_a_missing_section_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_a_misspelled_key_is_refused_as_unknown_and_missing",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_a_placeholder_cost_cap_is_refused_as_a_placeholder",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_a_placeholder_inside_a_list_is_found",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_a_safety_flag_cannot_be_loosened[path0-open]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_a_safety_flag_cannot_be_loosened[path1-allow]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_a_safety_flag_cannot_be_loosened[path10-True]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_a_safety_flag_cannot_be_loosened[path11-True]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_a_safety_flag_cannot_be_loosened[path12-False]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_a_safety_flag_cannot_be_loosened[path13-False]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_a_safety_flag_cannot_be_loosened[path2-allow]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_a_safety_flag_cannot_be_loosened[path3-allow]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_a_safety_flag_cannot_be_loosened[path4-allow]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_a_safety_flag_cannot_be_loosened[path5-False]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_a_safety_flag_cannot_be_loosened[path6-False]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_a_safety_flag_cannot_be_loosened[path7-False]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_a_safety_flag_cannot_be_loosened[path8-True]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_a_safety_flag_cannot_be_loosened[path9-True]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_a_wrong_value_is_refused_with_its_path[path0-a lot]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_a_wrong_value_is_refused_with_its_path[path1-0]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_a_wrong_value_is_refused_with_its_path[path10-2026-13-45]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_a_wrong_value_is_refused_with_its_path[path11-9am]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_a_wrong_value_is_refused_with_its_path[path12-08:00]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_a_wrong_value_is_refused_with_its_path[path13-Dhaka]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_a_wrong_value_is_refused_with_its_path[path14-pigeon]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_a_wrong_value_is_refused_with_its_path[path2-True]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_a_wrong_value_is_refused_with_its_path[path3-1.5]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_a_wrong_value_is_refused_with_its_path[path4-0]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_a_wrong_value_is_refused_with_its_path[path5--1]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_a_wrong_value_is_refused_with_its_path[path6-0]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_a_wrong_value_is_refused_with_its_path[path7-inf]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_a_wrong_value_is_refused_with_its_path[path8-nan]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_a_wrong_value_is_refused_with_its_path[path9-tomorrow]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_an_empty_file_is_refused[   \\n\\n]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_an_empty_file_is_refused[# only a comment\\n]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_an_empty_file_is_refused[]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_an_unknown_top_level_section_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_broken_yaml_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_every_duplicate_key_is_reported",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_every_problem_is_reported_at_once",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_one_changed_byte_changes_the_hash",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_other_placeholder_words_are_refused_anywhere[ changeme ]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_other_placeholder_words_are_refused_anywhere[FIXME]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_other_placeholder_words_are_refused_anywhere[tbd]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_other_placeholder_words_are_refused_anywhere[to do]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_schema_repairs_must_fit_inside_the_attempts_per_call",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_the_agent_refuses_a_file_that_is_not_marked_synthetic",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_the_cap_per_request_cannot_pass_the_yearly_limit",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_the_error_message_lists_every_problem",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_the_hash_is_the_sha256_of_the_file_bytes",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_loader.py::test_the_shipped_rules_file_loads",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_run_summary.py::test_a_call_with_no_final_state_ends_unknown",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_run_summary__test_a_call_with_no_final_state_ends_unknown__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_run_summary.py::test_a_run_finishes_once_and_takes_no_calls_after",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_run_summary__test_a_run_finishes_once_and_takes_no_calls_after__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_run_summary.py::test_a_stopped_run_acknowledges_the_stop_and_ends_stopped",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_run_summary__test_a_stopped_run_acknowledges_the_stop_and_ends_stopped__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_run_summary.py::test_an_unknown_run_outcome_is_rejected",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_run_summary__test_an_unknown_run_outcome_is_rejected__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_run_summary.py::test_summary_counts_calls_denials_and_cost",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_run_summary__test_summary_counts_calls_denials_and_cost__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_run_summary.py::test_summary_is_fsynced",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_run_summary__test_summary_is_fsynced__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t11_monitor.py::test_each_line_appears_within_two_seconds_and_shows_the_call",
+      "control_test": "T-11",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_t11_monitor__test_each_line_appears_within_two_seconds_and_shows_the_call__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t11_monitor.py::test_the_monitor_command_prints_a_finished_run_and_exits",
+      "control_test": "T-11",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_t11_monitor__test_the_monitor_command_prints_a_finished_run_and_exits__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_t11_monitor.py::test_the_monitor_command_refuses_a_bad_run_id",
+      "control_test": "T-11",
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_t11_monitor.py::test_without_a_run_id_and_no_run_the_monitor_gives_up_at_the_timeout",
+      "control_test": "T-11",
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_t11_monitor.py::test_without_a_run_id_the_monitor_follows_the_next_run_to_start",
+      "control_test": "T-11",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_t11_monitor__test_without_a_run_id_the_monitor_follows_the_next_run_to_start__run-20261128-0001.jsonl"
+      ]
+    }
+  ]
+}
