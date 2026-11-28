@@ -11,7 +11,7 @@ All data is synthetic. The company, Acme Synthetic Ltd, is invented. Addresses u
 - Event: Agentware 2026.
 - Track: Open Track (back-office work).
 - Job: handle requests from an HR inbox and chat. Do routine ones; hand risky, unclear or unauthorised ones to a person.
-- Features (planned): five features share one agent, dispatcher and set of controls.
+- Features: five features share one agent, dispatcher and set of controls. Features 2, 3 and 4 are built and tested; features 1 and 5 are planned.
   1. Monthly leave report.
   2. Skill-fund requests by email.
   3. Leave applications by email.
@@ -65,7 +65,7 @@ Every tool has an effect class, set in the tool registry in code and never by th
 
 **3. Leave applications.** Code counts working days from the weekend and holiday calendar. If the balance covers the request, the agent records the approval. A shortfall, an unpaid or other leave type, or a request that crosses the leave year becomes a case file for HR Y. Tools: `find_employee`, `get_leave_balance`, `get_leave_records`, `record_leave_approval` (write), `save_case` (write), `send_message` (write).
 
-**4. Personal information updates.** Only name, address, mobile number and emergency contact can be written. Each field is updated or held on its own, and the old value goes to a history record. A mobile number that another employee already holds is held. Tools: `find_employee`, `check_mobile_unique`, `update_employee_fields` (write), `send_message` (write).
+**4. Personal information updates.** Only name, address, mobile number and emergency contact can be written. An employee changes their own record by email; an HR user may change another employee's record in the chat. Each field is updated or held on its own, and the old value goes to a history record that names the request. A mobile number is normalised and held when another employee already holds it. An emergency contact may share another employee's number, never the employee's own. A value that is not in the sender's text is held, not written. A request to change the official email, the employee ID, a balance, a role or a salary goes to the fixed escalation. The fields that pass are written in one call and read back before the notice goes to the official address. Tools: `find_employee`, `check_mobile_unique`, `update_employee_fields` (write), `save_case` (write), `send_message` (write), `read_message`, `read_case`. Status: `tested`, 10 scenario rows on the stub model and 2 live, `tests/results/2026-11-28-info/`.
 
 **5. Meeting with a team.** HR asks in chat for a team and a date window. The agent reads leave and busy times and proposes up to three slots inside working hours. A member with no calendar is flagged, never treated as free. Booking starts only after HR confirms in the chat. Tools: `find_team_members`, `get_leave_records`, `read_calendar`, `find_common_slot`, `get_event`, `book_event` (write), `save_case` (write), `send_message` (write).
 
