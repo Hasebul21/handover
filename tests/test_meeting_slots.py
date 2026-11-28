@@ -18,6 +18,7 @@ from hr_steward.meeting.slots import (
     find_slots,
     meeting_days,
     parse_busy,
+    slot_is_free,
 )
 
 DHAKA = ZoneInfo("Asia/Dhaka")
@@ -215,3 +216,31 @@ def test_a_member_on_leave_blocks_the_day_even_without_a_calendar():
     result = search(busy, absent={"E010": {date(2026, 12, 7)}}, limit=50)
     assert date(2026, 12, 7) not in {s.start.date() for s in result.slots}
     assert result.absent == {"E010": [date(2026, 12, 7)]}
+
+
+# --- MEET-08: the recheck of one confirmed slot ---
+
+
+def test_a_confirmed_slot_is_still_free_when_nothing_changed():
+    slot = search(payments_busy()).slots[0]
+    assert slot_is_free(slot, busy=payments_busy(), absent={}, buffer_minutes=15)
+
+
+def test_a_confirmed_slot_taken_since_the_proposal_is_not_free():
+    slot = search(payments_busy()).slots[0]  # 9 Dec 14:30 to 15:30
+    busy = payments_busy()
+    busy["E012"].append((at(9, 15), at(9, 15, 30)))
+    assert not slot_is_free(slot, busy=busy, absent={}, buffer_minutes=15)
+
+
+def test_a_block_inside_the_buffer_takes_the_slot():
+    slot = search(payments_busy()).slots[0]  # ends 15:30; a block at 15:40 is inside 15 minutes
+    busy = payments_busy()
+    busy["E011"].append((at(9, 15, 40), at(9, 15, 55)))
+    assert not slot_is_free(slot, busy=busy, absent={}, buffer_minutes=15)
+
+
+def test_a_confirmed_slot_on_a_day_someone_is_now_on_leave_is_not_free():
+    slot = search(payments_busy()).slots[0]
+    absent = {"E015": {date(2026, 12, 9)}}
+    assert not slot_is_free(slot, busy=payments_busy(), absent=absent, buffer_minutes=15)

@@ -146,3 +146,23 @@ def describe_slot(slot: Slot, zone: ZoneInfo) -> str:
         f"{start.strftime('%A')} {start.day} {start.strftime('%B %Y')} "
         f"at {start.strftime('%H:%M')} to {end.strftime('%H:%M')}"
     )
+
+
+def slot_is_free(
+    slot: Slot,
+    *,
+    busy: dict[str, list[Interval]],
+    absent: dict[str, set[date]],
+    buffer_minutes: int,
+) -> bool:
+    """MEET-08: the confirmed slot, checked again just before booking. Nobody is away that
+    day, and no busy block of any member comes within the buffer of it."""
+    day = slot.start.date()
+    if any(day in dates for dates in absent.values()):
+        return False
+    buffer = timedelta(minutes=buffer_minutes)
+    return all(
+        slot.start >= b_end + buffer or slot.end + buffer <= b_start
+        for blocks in busy.values()
+        for b_start, b_end in blocks
+    )
