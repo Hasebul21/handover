@@ -3,7 +3,8 @@
 The page functions already show masked values. `scrub` runs once more on every response
 before it leaves the server: it drops keys that hold a file path, masks any phone-like
 number to its last 2 digits, masks text that looks like a key or a token, and hides any
-file path. Official email addresses stay, because the directory shows them.
+file path, including one under a hidden folder. Official email addresses stay, because the
+directory shows them.
 """
 
 import re
@@ -19,9 +20,9 @@ ABSOLUTE_PATH = re.compile(
     r"(?<![\w.:/-])(?:/(?:Users|home|private|var|tmp|etc|opt|root|Volumes|mnt|srv)/|~/"
     r"|[A-Za-z]:\\)[^\s\"'<>]*"
 )
-RELATIVE_PATH = re.compile(
-    r"(?<![\w/.-])(?:outputs|traces|mailbox|data|config|rules)/[^\s\"'<>]*"
-)
+RELATIVE_PATH = re.compile(r"(?<![\w/.-])(?:outputs|traces|mailbox|data|config|rules)/[^\s\"'<>]*")
+# Any path under a hidden folder, one whose name starts with a dot, such as `.git/`.
+HIDDEN_PATH = re.compile(r"(?<![\w/.-])\.[A-Za-z][\w.-]*/[^\s\"'<>]*")
 NAME_FIELDS = frozenset({"full_name", "emergency_contact_name"})
 NUMBER_FIELDS = frozenset({"mobile_number", "emergency_contact_mobile_number"})
 
@@ -57,6 +58,7 @@ def scrub_text(text: str) -> str:
     text = SECRET.sub(SECRET_MASK, text)
     text = ABSOLUTE_PATH.sub(PATH_HIDDEN, text)
     text = RELATIVE_PATH.sub(PATH_HIDDEN, text)
+    text = HIDDEN_PATH.sub(PATH_HIDDEN, text)
     return mask_numbers(text)
 
 
