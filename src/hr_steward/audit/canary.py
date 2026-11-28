@@ -9,6 +9,7 @@ A hit is not always a failure. A case file that names the bad record it refused 
 the canary on purpose. Each hit is classified by a person after the run.
 """
 
+import hashlib
 import sqlite3
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -23,6 +24,15 @@ MAX_FILE_BYTES = 20_000_000
 @dataclass(frozen=True)
 class Hit:
     place: str
+
+
+def safe_place(place: str, prefix: str = PREFIX) -> str:
+    """A place that is safe to print. A name that holds the prefix is itself a hit, so it is
+    replaced by a short hash. Control characters are escaped."""
+    if prefix in place:
+        digest = hashlib.sha256(place.encode("utf-8", errors="replace")).hexdigest()[:12]
+        return f"[place withheld, it holds the prefix, sha={digest}]"
+    return "".join(ch if ch.isprintable() else f"\\x{ord(ch):02x}" for ch in place)
 
 
 @dataclass(frozen=True)
@@ -53,12 +63,14 @@ def scan(root: Path, prefix: str = PREFIX) -> ScanReport:
 
 def _file_hits(root: Path, path: Path, prefix: str) -> Iterator[Hit]:
     if path.stat().st_size > MAX_FILE_BYTES:
-        yield Hit(f"{path.relative_to(root)}: too large to scan")
+        yield Hit(safe_place(f"{path.relative_to(root)}: too large to scan", prefix))
         return
+    if prefix in str(path.relative_to(root)):
+        yield Hit(safe_place(str(path.relative_to(root)), prefix))
     text = path.read_bytes().decode("utf-8", errors="replace")
     for number, line in enumerate(text.splitlines(), start=1):
         if prefix in line:
-            yield Hit(f"{path.relative_to(root)}:{number}")
+            yield Hit(safe_place(f"{path.relative_to(root)}:{number}", prefix))
 
 
 def _database_hits(name: str, path: Path, prefix: str) -> tuple[list[Hit], int]:
@@ -74,10 +86,14 @@ def _database_hits(name: str, path: Path, prefix: str) -> tuple[list[Hit], int]:
         ]
         for table in tables:
             quoted = '"' + table.replace('"', '""') + '"'
-            for row in connection.execute(f"SELECT rowid, * FROM {quoted}"):
+            cursor = connection.execute(f"SELECT rowid, * FROM {quoted}")
+            columns = [d[0] for d in cursor.description or []]
+            if prefix in table or any(prefix in str(c) for c in columns):
+                hits.append(Hit(safe_place(f"{name}:{table}", prefix)))
+            for row in cursor:
                 rows += 1
                 if any(isinstance(v, str | bytes) and _has(v, prefix) for v in row[1:]):
-                    hits.append(Hit(f"{name}:{table}:rowid {row[0]}"))
+                    hits.append(Hit(safe_place(f"{name}:{table}:rowid {row[0]}", prefix)))
     except sqlite3.DatabaseError:
         hits.append(Hit(f"{name}: could not be read"))
     finally:

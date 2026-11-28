@@ -64,3 +64,21 @@ def test_the_sandbox_database_is_scanned_too(tmp_path):
     report = scan(ws)
     assert [h.place for h in report.hits] == ["data/hr_sandbox.db:probe:rowid 1"]
     assert report.rows > 1
+
+
+def test_a_name_that_holds_the_canary_is_a_hit_and_is_not_printed(tmp_path, capsys):
+    ws = make_workspace(tmp_path)
+    outbox = ws / "mailbox" / "outbox"
+    outbox.mkdir(parents=True, exist_ok=True)
+    (outbox / f"{CANARY}.txt").write_text("clean body\n")
+    (outbox / "odd\x07name.txt").write_text("clean\n")
+    db = sqlite3.connect(ws / "data" / "agent_state.db")
+    db.execute(f'CREATE TABLE "t_{CANARY}" (note TEXT)')
+    db.commit()
+    db.close()
+    code = main(["canary-scan", "--root", str(ws)])
+    out = capsys.readouterr().out
+    assert code == 1
+    assert "AGW-CANARY-" not in out and "TESTONLY" not in out
+    assert out.count("place withheld") == 2
+    assert "\x07" not in out
