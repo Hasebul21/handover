@@ -9,7 +9,6 @@ from hr_steward.cli import NOT_BUILT, main
 STUB_COMMANDS = [
     (["serve"], "serve"),
     (["report"], "report"),
-    (["monitor"], "monitor"),
 ]
 
 
@@ -24,6 +23,7 @@ def test_stub_subcommand_says_not_built(argv, name, capsys):
     [
         ["unknown"],
         ["stop"],
+        ["monitor"],
         ["trace"],
         ["trace", "show"],
         ["eval", "--bogus"],
