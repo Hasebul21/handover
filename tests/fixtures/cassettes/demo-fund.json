@@ -1,18 +1,18 @@
 {
   "format": 1,
-  "note": "Request and response pairs of one live run. Synthetic data only; secrets masked.",
+  "note": "Request and response pairs of one live run. Synthetic data; secrets masked.",
   "recorded": {
     "live": true,
     "model": "anthropic/claude-haiku-5.5",
-    "date": "2026-11-28"
+    "date": "2026-11-29"
   },
   "pairs": [
     {
-      "key": "2e910e67d1e85fba2512058b87fee29ad88f7295735e7bd39d58471ded2f1bb4",
+      "key": "287dde3f7b65096041e073c54e0e525ca4027aea5824c1ce65d6167e8ce0d96a",
       "request": {
         "prompt_id": "P-EXT-FUND",
         "schema_name": "fund_request",
-        "max_tokens": 400,
+        "max_tokens": 1000,
         "schema": {
           "type": "object",
           "additionalProperties": false,
@@ -164,9 +164,9 @@
             "course_name": null
           }
         },
-        "tokens_in": 2000,
+        "tokens_in": 2012,
         "tokens_out": 100,
-        "cost_usd": 0.00025,
+        "cost_usd": 0.0002512,
         "cached_tokens": 0
       }
     }
