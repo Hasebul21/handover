@@ -14,7 +14,8 @@ from typing import Any
 from hr_steward.runtime.hooks import BEFORE_TOOL, SKIP, CallContext, Hook
 from hr_steward.runtime.redact import redact
 
-BALANCE_TOOLS = frozenset({"append_fund_ledger", "record_leave_approval"})
+# Writes that change one employee's record: each may name only the bound employee.
+BALANCE_TOOLS = frozenset({"append_fund_ledger", "record_leave_approval", "update_employee_fields"})
 SCOPED_TOOLS = frozenset({"send_message", "save_case", "read_case"})
 
 
@@ -79,7 +80,7 @@ class RequestScope:
         if bound is None:
             return "the request has no verified employee"
         if ctx.args.get("employee_id") != bound:
-            return "the write names an employee other than the verified sender"
+            return "the write names an employee other than the one bound to the request"
         return None
 
     def _bound_recipient(self, ctx: CallContext) -> str | Any:

@@ -36,7 +36,7 @@ from hr_steward.runtime.untrusted import Untrusted, mark_untrusted
 
 UPDATE_TOOL = "update_employee_fields"
 SEND_TOOL = "send_message"
-UPDATE_ARGS = frozenset({"employee_id", "message_id", "fields"})
+UPDATE_ARGS = frozenset({"employee_id", "message_id", "request_id", "fields"})
 MAX_TAGS_PER_RESULT = 10  # a hostile source cannot flood the trace with tags
 # Only `{` followed by a quote or `}` can start a JSON object. Other braces cost nothing.
 OBJECT_START = re.compile(r'\{\s*["}]')

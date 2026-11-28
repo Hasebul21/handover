@@ -224,6 +224,19 @@ def test_writable_fields_pass(runtime):
     assert {"DANGER-04", "INFO-01"} <= set(allowed["rule_ids"])
 
 
+def test_a_write_that_names_its_message_and_request_passes(runtime):
+    args = {
+        "employee_id": "E013",
+        "message_id": "msg-1301",
+        "request_id": "req-20261201-0001",
+        "fields": {"address": "Address 013, Sample Road, Exampleville"},
+    }
+
+    result, recs, tool = attempt(runtime, "update_employee_fields", args, **ROUTE)
+
+    assert_allowed(result, recs, tool)
+
+
 @pytest.mark.parametrize(
     ("tool_name", "key"),
     [

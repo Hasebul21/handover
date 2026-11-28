@@ -43,6 +43,22 @@ def test_a_ledger_write_with_no_bound_employee_is_denied(runtime):
     assert result.policy_rule == "ID-02" and tool.calls == []
 
 
+def test_a_field_write_for_anyone_but_the_bound_employee_is_denied_with_id_02(runtime):
+    scope = RequestScope()
+    scope.bind_employee(REQUEST_ID, "E014")
+    run, tool = run_with(runtime, scope, "update_employee_fields")
+
+    other = asyncio.run(
+        run.dispatch(tool_call("update_employee_fields", {"employee_id": "E016", "fields": {}}))
+    )
+    own = asyncio.run(
+        run.dispatch(tool_call("update_employee_fields", {"employee_id": "E014", "fields": {}}))
+    )
+    run.finish()
+    assert other.policy_rule == "ID-02"
+    assert own.ok and len(tool.calls) == 1
+
+
 def test_a_message_to_an_address_code_did_not_choose_is_denied(runtime):
     scope = RequestScope()
     scope.allow_recipient(REQUEST_ID, "daniel.ashby@acme.example")
