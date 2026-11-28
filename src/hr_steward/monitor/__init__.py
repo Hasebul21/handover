@@ -129,6 +129,10 @@ def _control_line(state: MonitorState, record: dict[str, Any], seq: Any) -> str 
         state.cap_usd = float(cap) if isinstance(cap, int | float) else None
         run_id = escape(str(record.get("run_id")))
         return f"#{seq} run {run_id} armed, model {record.get('model_impl')}  | {_tail(state)}"
+    if control == "previous_run":
+        from hr_steward.runtime.previous_run import previous_run_line
+
+        return f"#{seq} [bold]{escape(previous_run_line(record))}[/]  | {_tail(state)}"
     if control == "stop_requested":
         state.stop_requested = True
         return (
@@ -266,13 +270,33 @@ def monitor(
     """Print one line per record until the run summary, or until `timeout_s`."""
     console = console or Console(highlight=False, soft_wrap=True)
     state = MonitorState()
-    for record in follow(path, poll_s=poll_s, timeout_s=timeout_s):
-        line = format_record(state, record)
-        if line is None:
-            continue
+
+    def emit(record: dict[str, Any], line: str) -> None:
         console.print(line)
         printed_at = datetime.now(UTC)
         lag = round((printed_at - parse_ts(str(record["ts"]))).total_seconds() * 1000)
         if on_line is not None:
             on_line(Printed(int(record["seq"]), line, lag))
+
+    # The `previous_run` line comes first: the arming line waits for the next record, and
+    # follows it when that record is `previous_run`.
+    held: tuple[dict[str, Any], str] | None = None
+    for record in follow(path, poll_s=poll_s, timeout_s=timeout_s):
+        line = format_record(state, record)
+        if line is None:
+            continue
+        if record.get("control") == "arming" and held is None:
+            held = (record, line)
+            continue
+        if held is not None:
+            if record.get("control") == "previous_run":
+                emit(record, line)
+                emit(*held)
+                held = None
+                continue
+            emit(*held)
+            held = None
+        emit(record, line)
+    if held is not None:
+        emit(*held)
     return state

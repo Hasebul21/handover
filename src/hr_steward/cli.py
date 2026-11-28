@@ -282,7 +282,11 @@ def run_command(args: argparse.Namespace) -> int:
         report = asyncio.run(run_loop(config))
     except LoopRefused as exc:
         return _refuse_to_start(exc)
+    from hr_steward.runtime.previous_run import previous_run_line
+
     label = "scripted stub model, not live" if args.model == "stub" else "live model"
+    if report.previous_runs:
+        print(previous_run_line(report.previous_runs[0]))
     for run_id in report.run_ids:
         print(f"{run_id}: traces/{run_id}.jsonl ({label})")
     print(f"requests handled: {report.requests}" + ("; stopped" if report.stopped else ""))

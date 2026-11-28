@@ -12,6 +12,14 @@ from hr_steward.runtime.lifecycle import FINAL_STATES
 from hr_steward.runtime.rule_hits import count_rule_hits, top_rules
 
 RUN_OUTCOMES = ("completed", "escalated", "stopped", "failed")
+PREVIOUS_RUN_FIELDS = (
+    "previous_run_id",
+    "previous_outcome",
+    "recovered_unknown_calls",
+    "unknown_calls",
+    "emails_unprocessed",
+    "open_claims",
+)
 FINAL = {s.value for s in FINAL_STATES}
 
 
@@ -57,6 +65,7 @@ def summarize(
         begun = parse_ts(records[0]["ts"]) if records else ended_at
 
     hits = count_rule_hits(records)
+    previous = next((r for r in controls if r["control"] == "previous_run"), None)
     summary: dict[str, Any] = {
         "outcome": outcome,
         "cause": cause,
@@ -92,5 +101,8 @@ def summarize(
         "breaker_opened": any(r["control"] == "circuit_breaker" for r in controls),
         "rules_hash": arming.get("rules_hash") if arming else None,
         "recovered": recovered,
+        "previous_run": (
+            {k: previous.get(k) for k in PREVIOUS_RUN_FIELDS} if previous is not None else None
+        ),
     }
     return summary

@@ -32,6 +32,7 @@ from hr_steward.policy.startup import Startup, load_startup
 from hr_steward.router.router import RouteDecision
 from hr_steward.runtime.hooks import HookSet
 from hr_steward.runtime.model import ModelClient
+from hr_steward.runtime.previous_run import previous_run_fields
 from hr_steward.runtime.redact import mask_inline
 from hr_steward.runtime.run import Run, Runtime
 from hr_steward.runtime.runlock import RunLock
@@ -90,6 +91,7 @@ class LoopReport:
     run_ids: list[str] = field(default_factory=list)
     requests: int = 0
     stopped: bool = False
+    previous_runs: list[dict[str, Any]] = field(default_factory=list)
 
 
 def check_startup(cfg: LoopConfig) -> Startup:
@@ -183,6 +185,8 @@ async def run_loop(cfg: LoopConfig, *, stop: asyncio.Event | None = None) -> Loo
             if items or cfg.once:
                 run_id, count = await worker.run_batch(items, stop)
                 report.run_ids.append(run_id)
+                if worker.previous is not None:
+                    report.previous_runs.append(worker.previous)
                 report.requests += count
             if cfg.once or stop.is_set():
                 break
@@ -215,6 +219,7 @@ class _Worker:
         self.cases = CaseStore(cfg.path("outputs/cases"))
         self.outbox = Outbox.from_rules(self.rules, cfg.root)
         self.runtime = Runtime(cfg.path("traces"))
+        self.previous: dict[str, Any] | None = None
 
     def scan(self) -> list[InboxItem | ChatItem]:
         mail: list[InboxItem | ChatItem] = list(self.inbox.scan())
@@ -259,6 +264,11 @@ class _Worker:
         run.dispatcher.add_observer(StatusEvents(self.state).observe)
         self.current["run"] = run
         traces = self.cfg.path("traces")
+        # What the run before this one left behind, as the first record after arming.
+        waiting = sum(1 for item in items if isinstance(item, InboxItem))
+        self.previous = run.dispatcher.record_control(
+            "previous_run", **previous_run_fields(traces, run.run_id, self.state, waiting)
+        )
         # The feature and tool switches already set, then a watcher for later flips.
         switches = read_switches(traces)
         run.dispatcher.load_switches(switches.paused_features, switches.tools_off)
