@@ -161,6 +161,22 @@ def mask_inline(text: str) -> str:
     return NUMBER_RUN.sub(_mask_number, text)
 
 
+COMPACT_STAMP = re.compile(r"\d{8}")  # the date part of a stamp such as 20261201T040500Z
+
+
+def mask_numbers(text: str) -> str:
+    """Only the phone-like spans of `text`, each kept to its last 2 digits. Emails stay, and
+    so does the date of a compact stamp such as 20261201T040500Z in a file name."""
+
+    def mask(match: re.Match[str]) -> str:
+        after = match.string[match.end() : match.end() + 5]
+        if COMPACT_STAMP.fullmatch(match.group(0)) and re.fullmatch(r"T\d{4}", after):
+            return match.group(0)
+        return _mask_number(match)
+
+    return NUMBER_RUN.sub(mask, text)
+
+
 def _mask_number(match: re.Match[str]) -> str:
     run = match.group(0)
     core = run.rstrip(NUMBER_SEPARATORS)
