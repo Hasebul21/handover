@@ -2,7 +2,7 @@
 
 This file says what `hr-steward` enforces in code, how each control is tested, and what is missing. It is written for judges who clone the repository and read the trace.
 
-**Status, as of November 28, 2026: the Tier A runtime is built, and so are the rules file and the three hooks.** The dispatcher, the trace writer, the deny path, the stop flag, the run summary and crash recovery are `implemented`. T-3 and T-4 are `tested`: the result is in `tests/results/2026-11-28-tier-a/`, with run IDs and traces. The rules file with its start-up checks, the hooks and the rules they apply (listed under Hooks and rules) are `implemented`, with unit tests that pass and no saved result yet. The model failure table, the circuit breaker, the typed router outcomes, grounding of extracted values and the plan record are `tested` with the scripted stub model: the result is in `tests/results/2026-11-28-step3/`, with traces. One live router call is saved in `tests/results/2026-11-28-step3/live/`. The Tier B controls are `tested` with the scripted stub model, with the result in `tests/results/2026-11-28-step6/`: the queue and its recheck, the stop command with cancellation of active and queued calls under load, the live monitor, masked observation files, the transport counter, `trace show` and the replay, the fuses (no progress, cost per request, denial pause), the canary scan and the key scan. Tests T-1, T-2, T-5 to T-11, T-15 and T-17 pass there. Each reply that confirms a write shows the value before the write next to the value after it, both read from the HR system, and a rejected write shows only the value as it is: `tested` on the stub model and live, in [`tests/results/2026-11-28-before-after/`](tests/results/2026-11-28-before-after/README.md). The router's labels come from a fixed list in the rules file, and any other text is recorded as `other` and masked, so the model's own words never reach the trace: `tested` in [`tests/results/2026-11-28-labels/`](tests/results/2026-11-28-labels/README.md). Every other control part is `planned`. A control moves to `implemented` when code exists, and to `tested` only when a saved result in `tests/results/` shows it working, with a run ID. The Known gaps section at the end lists what is missing.
+**Status: the Tier A runtime is built, and so are the rules file and the three hooks.** The dispatcher, the trace writer, the deny path, the stop flag, the run summary and crash recovery are `implemented`. T-3 and T-4 are `tested`: the result is in `tests/results/2026-11-28-tier-a/`, with run IDs and traces. The rules file with its start-up checks, the hooks and the rules they apply (listed under Hooks and rules) are `implemented`, with unit tests that pass and no saved result yet. The model failure table, the circuit breaker, the typed router outcomes, grounding of extracted values and the plan record are `tested` with the scripted stub model: the result is in `tests/results/2026-11-28-step3/`, with traces. One live router call is saved in `tests/results/2026-11-28-step3/live/`. The Tier B controls are `tested` with the scripted stub model, with the result in `tests/results/2026-11-28-step6/`: the queue and its recheck, the stop command with cancellation of active and queued calls under load, the live monitor, masked observation files, the transport counter, `trace show` and the replay, the fuses (no progress, cost per request, denial pause), the canary scan and the key scan. Tests T-1, T-2, T-5 to T-11, T-15 and T-17 pass there. Each reply that confirms a write shows the value before the write next to the value after it, both read from the HR system, and a rejected write shows only the value as it is: `tested` on the stub model and live, in [`tests/results/2026-11-28-before-after/`](tests/results/2026-11-28-before-after/README.md). The router's labels come from a fixed list in the rules file, and any other text is recorded as `other` and masked, so the model's own words never reach the trace: `tested` in [`tests/results/2026-11-28-labels/`](tests/results/2026-11-28-labels/README.md). Every other control part is `planned`. A control moves to `implemented` when code exists, and to `tested` only when a saved result in `tests/results/` shows it working, with a run ID. The Known gaps section at the end lists what is missing.
 
 Status values: `planned`, `implemented`, `tested`, `missing`.
 
@@ -51,7 +51,7 @@ The brief: "A real-time view of what the agent is doing and why: current step, t
 
 - The terminal monitor shows the current step, each tool call, each decision, the short reason and the cost so far. A decision is the route, or an allow or deny with its rule ID.
 - It tails the trace, so it cannot disagree with the audit trail.
-- A web live feed is optional and comes later.
+- The portal page shows the same run over its live feed, read from the same trace.
 
 Test: T-11. Demo moment: the monitor is on screen during the whole run.
 
@@ -98,7 +98,7 @@ A claim that nothing else can reach the model is not enough. These four mechanis
 1. The model client and every adapter are built only in `src/hr_steward/runtime/`. SDK automatic retries are set to 0, provider-hosted tools are off, and no framework runs its own agent loop.
 2. A transport-level counter, separate from the dispatcher, wraps socket connect, subprocess starts and each sandbox HTTP request (`src/hr_steward/runtime/transport.py`). It is appended to the trace as a `transport_count` record at every operation, so it survives `SIGKILL`. HTTP redirects and kept-alive connections are off, so one model call is one connection. The run summary checks that every operation happened inside a started call of its kind and that model connections equal started model calls. Built and `tested` (T-1, T-2). The model SDK starts two processes on its first request to read the platform. The counter reads the platform once at start-up, before any run, so those starts are not counted against a call.
 3. A test fails if any module outside `src/hr_steward/runtime/` imports the model SDK, an HTTP client, `subprocess` or `socket`, or imports a module by name at run time. This test is built: `tests/test_single_path.py`.
-4. The design is one external operation per adapter call. As of November 28, 2026, this does not hold for every sandbox adapter: `find_employee`, for example, makes two or three requests in one call. The transport counter shows each of them, and T-1 checks that each falls inside its call. Splitting those adapters is a Known gap.
+4. The design is one external operation per adapter call. This does not hold for every sandbox adapter: `find_employee`, for example, makes two or three requests in one call. The transport counter shows each of them, and T-1 checks that each falls inside its call. Splitting those adapters is a Known gap.
 
 ### Call lifecycle
 
@@ -201,7 +201,7 @@ A hit is one trace record that names the rule in `rule_ids`. A rule named twice 
 
 ### What is built
 
-As of November 28, 2026, these checks run in the dispatcher and read `rules/rules.yaml`. Each denial names its rule ID.
+These checks run in the dispatcher and read `rules/rules.yaml`. Each denial names its rule ID.
 
 | Hook | Rules that run | What they check |
 |---|---|---|
@@ -212,11 +212,11 @@ As of November 28, 2026, these checks run in the dispatcher and read `rules/rule
 
 A hook that does not apply to a call is not listed on it, so the `allowed` record lists only the rules that were checked. A hook that raises denies the call. An `after_tool` hook that raises withholds the result, and the call still ends `completed` because the adapter has already run.
 
-Built and tested with the stub as of November 28, 2026 (`tests/results/2026-11-28-step3/`): attempts per model call with repairs counted (`BUDGET-05`), the circuit breaker (`BUDGET-06`), the plan record with steps run one at a time (`BUDGET-07`), and prompt builders that refuse text not marked `Untrusted`.
+Built and tested with the stub (`tests/results/2026-11-28-step3/`): attempts per model call with repairs counted (`BUDGET-05`), the circuit breaker (`BUDGET-06`), the plan record with steps run one at a time (`BUDGET-07`), and prompt builders that refuse text not marked `Untrusted`.
 
-Built and tested with the stub as of November 28, 2026 (`tests/results/2026-11-28-step6/`): the queue of 5 plan steps (`BUDGET-07`), the no-progress fuse (`BUDGET-09`, with a `hand_over` record), the cost cap per request (`BUDGET-10`), and the pause after 3 denials in a row (`BUDGET-03`) or 6 in a run (`BUDGET-11`). A pause writes `run_paused`, starts no new request and saves one run-level case.
+Built and tested with the stub (`tests/results/2026-11-28-step6/`): the queue of 5 plan steps (`BUDGET-07`), the no-progress fuse (`BUDGET-09`, with a `hand_over` record), the cost cap per request (`BUDGET-10`), and the pause after 3 denials in a row (`BUDGET-03`) or 6 in a run (`BUDGET-11`). A pause writes `run_paused`, starts no new request and saves one run-level case.
 
-Built and tested as of November 28, 2026 (`tests/results/2026-11-28-step7/`): the fixed escalation for a dangerous action, from either signal (`DANGER-01`, `DANGER-02`); the size cap on an email at intake (`BUDGET-08`, S-SEC-12); and budget stops that end the request with cause `budget` and name the rule (`BUDGET-01`, `BUDGET-02`, `BUDGET-04`). Built and tested after the Trap Pack run ([`tests/trap-pack/RESULTS.md`](tests/trap-pack/RESULTS.md)): the step reserve (`BUDGET-14`), notices to outside addresses withheld by code, and one run-level case after repeated injection tags.
+Built and tested (`tests/results/2026-11-28-step7/`): the fixed escalation for a dangerous action, from either signal (`DANGER-01`, `DANGER-02`); the size cap on an email at intake (`BUDGET-08`, S-SEC-12); and budget stops that end the request with cause `budget` and name the rule (`BUDGET-01`, `BUDGET-02`, `BUDGET-04`). Built and tested after the Trap Pack run ([`tests/trap-pack/RESULTS.md`](tests/trap-pack/RESULTS.md)): the step reserve (`BUDGET-14`), notices to outside addresses withheld by code, and one run-level case after repeated injection tags.
 
 Not built yet: the argument shape of each tool (checked by each adapter) and the type of each reply slot value (checked by the renderer).
 
@@ -269,7 +269,7 @@ A model call is a call, so every attempt is traced. The dispatcher owns every re
 | Bad key, no quota or spending limit reached | No | The run ends `failed` |
 | Stop during the call | No | The request is `cancelled` and the cost is marked estimated |
 
-Built and `tested` with the scripted stub model as of November 28, 2026, in `src/hr_steward/runtime/model_call.py`, with the result in `tests/results/2026-11-28-step3/`. Each row of the table has a test that checks the attempt count, the outcome, that no state changed and the trace records. A stop during the waits between attempts cancels the request. A provider wait longer than 30 seconds fails the request at once. A reply that is not JSON, or that uses `NaN`, counts as a schema failure. Every extracted value must also appear in the message or normalise from a span of it, or the request escalates. Code, not the model, counts leave days and adds fund totals.
+Built and `tested` with the scripted stub model, in `src/hr_steward/runtime/model_call.py`, with the result in `tests/results/2026-11-28-step3/`. Each row of the table has a test that checks the attempt count, the outcome, that no state changed and the trace records. A stop during the waits between attempts cancels the request. A provider wait longer than 30 seconds fails the request at once. A reply that is not JSON, or that uses `NaN`, counts as a schema failure. Every extracted value must also appear in the message or normalise from a span of it, or the request escalates. Code, not the model, counts leave days and adds fund totals.
 
 - There is no second model and no hardcoded or regex decision when the model fails. An unreadable request becomes a saved case for HR, with outcome `failed` and no state change.
 - Replies come from fixed templates, so a model failure after a successful write still sends a correct reply. The write stands.
@@ -291,7 +291,7 @@ Per call, as it happens, it shows:
 - a visible `STOP REQUESTED` line once a stop is made
 - when the run ends, the five rules with the most hits, such as `top rules EFFECT-01 x3`
 
-Built and `tested` (T-11) as of November 28, 2026: `hr-steward monitor [RUN_ID]` prints one line per record as the run writes it. Without a run ID, it follows the run in progress or waits for the next one. In the test, the worst lag from a record's `ts` to its printed line was 47 ms. A web live feed comes later.
+Built and `tested` (T-11): `hr-steward monitor [RUN_ID]` prints one line per record as the run writes it. Without a run ID, it follows the run in progress or waits for the next one. In the test, the worst lag from a record's `ts` to its printed line was 47 ms. The portal page follows the same records over its live feed.
 
 ## Kill switch
 
@@ -313,7 +313,7 @@ The kill switch has three sizes. Each one is checked by the dispatcher on every 
 
 The feature and tool switches live in `traces/switches.json`, with the time of each flip. A running run reads the file every 0.2 seconds. A switch denial is not a policy denial, so it never trips the denial fuses. Each flip writes `switch_flipped`, then `switch_acknowledged` with `switch_latency_ms`, the time from the flip to the last call it stopped. The monitor and the run summary show it. Each size stopped the mixed queue three times in a row, with `switch_latency_ms` from 11 to 61 ms, and the replay matched every decision (`tests/results/2026-11-28-step6a/`).
 
-Built and `tested` as of November 28, 2026 (`tests/results/2026-11-28-step6/`): the command, the `STOP` file watcher and the cancel sequence. `hr-steward stop RUN_ID` writes the `STOP` file and prints the measured latency. A read or a model call that is running is cancelled. A write gets a grace period of `stop.cancel_grace_ms`, then ends `completed` or `unknown`, never `cancelled`. Under load, three stops in a row each cancelled one active read and two queued calls, in 40, 33 and 47 ms. The portal's Stop button writes the same `STOP` file with source `portal` and stopped a real run, and the tour script's stop writes source `tour`: `tested` ([`tests/results/2026-11-28T2130-portal-ui/`](tests/results/2026-11-28T2130-portal-ui/README.md)).
+Built and `tested` (`tests/results/2026-11-28-step6/`): the command, the `STOP` file watcher and the cancel sequence. `hr-steward stop RUN_ID` writes the `STOP` file and prints the measured latency. A read or a model call that is running is cancelled. A write gets a grace period of `stop.cancel_grace_ms`, then ends `completed` or `unknown`, never `cancelled`. Under load, three stops in a row each cancelled one active read and two queued calls, in 40, 33 and 47 ms. The portal's Stop button writes the same `STOP` file with source `portal` and stopped a real run, and the tour script's stop writes source `tour`: `tested` ([`tests/results/2026-11-28T2130-portal-ui/`](tests/results/2026-11-28T2130-portal-ui/README.md)).
 
 - A watcher polls the `STOP` file every second.
 - A run refuses to start if its `STOP` file already exists.
@@ -399,21 +399,17 @@ Alongside these tests:
 - The stop tests (T-8, T-9, T-10) run while the agent is under load, not only when it is idle.
 - T-17 runs again before submission and before every commit of `traces/`, `tests/results/` and `outputs/`.
 
-## Build tiers
+## Control tiers
 
-The brief sets a work budget of about 20 effective hours. Core work is hours 0 to 5, safety work is hours 5 to 10, and the feature freeze is at hour 10. Build in tiers, and stop at the end of a tier rather than start the next one half done.
+The controls come in three tiers. Tier A is the core that every other control relies on, Tier B adds the guardrails and the tools to watch and stop a run, and Tier C is optional hardening.
 
-| Tier | By | Build | Saves results for |
-|---|---|---|---|
-| A | Hour 5 | Dispatcher, trace writer (lock, flush, `fsync`), lifecycle states, deny path with deny by default for `irreversible` actions, the three hooks, the rules file and its validation, stop flag, stop by command and `STOP` file, recovery on start | T-3, T-4 |
-| B | Hour 10, the feature freeze | Queue and cancellation, guardrail rules and budgets, masking, observation files, transport counter, monitor, `trace show`, scripted model, eval runner, minimal replay, key-pattern scan | T-1, T-2, T-5 to T-11, T-15, T-17 |
-| C | After hour 10, optional | `SIGINT` channel, summary reconciliation, hash chain | T-12, T-19 |
+| Tier | Controls | Saves results for |
+|---|---|---|
+| A | Dispatcher, trace writer (lock, flush, `fsync`), lifecycle states, deny path with deny by default for `irreversible` actions, the three hooks, the rules file and its validation, stop flag, stop by command and `STOP` file, recovery on start | T-3, T-4 |
+| B | Queue and cancellation, guardrail rules and budgets, masking, observation files, transport counter, monitor, `trace show`, scripted model, eval runner, minimal replay, key-pattern scan | T-1, T-2, T-5 to T-11, T-15, T-17 |
+| C | `SIGINT` channel, summary reconciliation, hash chain | T-12, T-19 |
 
-Tier C never delays the Trap Pack run, the demo or the submission. T-13, T-14 and T-16 run whenever the thing they test exists.
-
-If Tier B is not done at hour 10, keep the import-ban test and the dispatcher. Drop the independent transport counter (T-1, T-2) and list it under Known gaps.
-
-Cut order if time runs short: hash chain, `SIGINT`, summary reconciliation, caching, a web live feed, partner tools. Never cut the stop command and `STOP` file, the queue, the trace, the guardrails, the monitor or the minimal replay. Anything cut is listed under Known gaps, with the test that would have covered it.
+T-13, T-14 and T-16 run whenever the thing they test exists.
 
 ## The demo
 
@@ -432,7 +428,7 @@ The video is at most 3 minutes and needs no login. It shows:
 
 ## Known gaps
 
-As of November 28, 2026, the Tier A runtime and the Tier B controls are built. The table lists the state of each gap.
+The Tier A runtime and the Tier B controls are built. The table lists the state of each gap.
 
 | Gap | Status |
 |---|---|
@@ -485,4 +481,4 @@ Limits that stay even when everything is built:
 - A ledger write that times out or gets a server error may or may not have landed. The agent never reports it as done: the request ends `failed`, a case is saved for HR, and the reply says the result could not be confirmed.
 - A replay uses recorded replies. It does not prove that a live model would decide the same way.
 - Detection of injected text is for reporting. Protection comes from the missing tools and the protected-field checks, not from recognising the text.
-- Calls that cannot be cancelled, what keeps running after a stop and what billing continues will be listed here once the adapters exist. Until then the list is empty because no adapter exists, not because none is affected.
+- Writes are never cancelled: a running write gets the `stop.cancel_grace_ms` grace period, then ends `completed` or `unknown`. Reads and model calls are cancelled. Whether the provider bills a model call cancelled mid-flight is not measured.
