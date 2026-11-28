@@ -15,6 +15,7 @@ round. A last run with no fault and no switch handles every message exactly once
 """
 
 import json
+
 import pytest
 import yaml
 from test_stop_under_load import mixed_queue, read_active_with_queue, set_fault, trace_of, wait_for
