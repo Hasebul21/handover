@@ -2,8 +2,8 @@
 automatic report, the two-turn meeting with one booking, a guardrail that denies a call, a
 Requests page that is open while a request goes from In progress to Approved, and a stop
 that always has a queued call to cancel. Each runs through the real agent on the scripted
-model. The new scenes live in the `submission-plus` set: the `submission` set keeps the 19
-scenes its own tests pin."""
+model. The new scenes live in the `submission-plus` set. The `submission` set is the final
+17-scene demo, pinned in `test_tour.py`."""
 
 import json
 import re
@@ -241,11 +241,9 @@ def test_the_stop_waits_for_a_queued_call_so_the_panel_shows_queued_cancelled(tm
 # --- the extended submission set ---------------------------------------------------------
 
 
-def test_the_plus_set_keeps_every_submission_scene_in_order_and_adds_the_new_ones():
-    base = [s["scene_id"] for s in load_set(REPO, "submission")["scenes"]]
+def test_the_plus_set_has_the_new_scenes_and_the_submission_set_has_the_same_controls():
     plus = load_set(REPO, "submission-plus")["scenes"]
     ids = [s["scene_id"] for s in plus]
-    assert [i for i in ids if i in base] == base
     new = {"B0", "M1", "M2", "DEN", "AUTO"}
     assert new <= set(ids)
     kinds = {s["scene_id"]: s["kind"] for s in plus}
@@ -254,6 +252,15 @@ def test_the_plus_set_keeps_every_submission_scene_in_order_and_adds_the_new_one
     assert kinds["M2"] == "confirm"
     # E, the stop, comes after the live scenes and the date move after it, in one loop.
     assert ids.index("E") < ids.index("AUTO") < ids.index("F1")
+    # The final set shows the same five controls: the Requests page, the date move, the
+    # two-turn meeting, the denied call and the stop. Its date move comes before the stop.
+    final = {s["scene_id"]: s for s in load_set(REPO, "submission")["scenes"]}
+    assert final["B1"]["page"] == "requests" and final["B1"]["kind"] == "unattended"
+    assert (final["C5"]["kind"], final["C6"]["kind"]) == ("live", "confirm")
+    assert final["C5"]["scenario_id"] == final["C6"]["scenario_id"] == "S-MEET-10"
+    assert final["C7"]["kind"] == "advance_date" and final["D2"]["kind"] == "harness"
+    order = list(final)
+    assert order.index("C7") < order.index("E") < order.index("F1")
 
 
 def test_every_focus_a_scene_names_is_an_element_the_page_draws():
