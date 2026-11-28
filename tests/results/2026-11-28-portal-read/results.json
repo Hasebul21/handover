@@ -1,0 +1,441 @@
+{
+  "finished_at": "2026-11-28T14:23:42Z",
+  "python": "3.12.13",
+  "system": "Darwin",
+  "model": "scripted stub model, not live decisions",
+  "counts": {
+    "passed": 60
+  },
+  "tests": [
+    {
+      "test": "tests/test_cli.py::test_bad_arguments_are_rejected[argv0]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_cli.py::test_bad_arguments_are_rejected[argv1]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_cli.py::test_bad_arguments_are_rejected[argv2]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_cli.py::test_bad_arguments_are_rejected[argv3]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_cli.py::test_bad_arguments_are_rejected[argv4]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_cli.py::test_bad_arguments_are_rejected[argv5]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_cli.py::test_bad_arguments_are_rejected[argv6]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_cli.py::test_module_entry_point_runs",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_cli.py::test_no_arguments_prints_help",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_cli.py::test_version_flag",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_api.py::test_a_portal_route_refuses_every_other_method",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_api.py::test_an_employee_cannot_read_another_employees_data",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_api.py::test_every_portal_route_is_get_only",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_api.py::test_hr_sees_everyone",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_api.py::test_no_response_carries_an_unmasked_mobile_a_key_or_a_path",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001",
+        "run-20261128-0002"
+      ],
+      "traces": [
+        "traces/test_portal_api__test_no_response_carries_an_unmasked_mobile_a_key_or_a_path__run-20261128-0001.jsonl",
+        "traces/test_portal_api__test_no_response_carries_an_unmasked_mobile_a_key_or_a_path__run-20261128-0002.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_portal_api.py::test_serve_refuses_an_unknown_act_as",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_api.py::test_serve_starts_the_portal_on_loopback",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_api.py::test_the_caller_never_comes_from_the_browser",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_api.py::test_the_only_write_routes_are_chat_confirm_stop_reset_and_demo_try",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_api.py::test_try_it_accepts_only_ids_in_the_scenario_set",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_api.py::test_try_it_covers_one_happy_and_one_unhappy_scenario_per_page",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_api.py::test_try_it_writes_a_chat_message_into_the_chat_folder",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_api.py::test_try_it_writes_the_prepared_message_as_its_sender",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_events.py::test_a_status_change_by_run_appears_within_two_seconds",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_portal_events__test_a_status_change_by_run_appears_within_two_seconds__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_portal_events.py::test_the_poll_waits_for_a_change_and_returns_at_once_when_there_is_one",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_pages.py::test_a_profile_is_for_the_employee_or_hr",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_pages.py::test_an_employee_sees_only_their_own_leave",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_pages.py::test_an_employee_sees_only_their_own_requests",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_pages.py::test_attendance_for_everyone_is_hr_only",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_pages.py::test_attendance_per_employee_and_month",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_pages.py::test_case_cards_with_owner_and_status",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_pages.py::test_chat_page_shows_the_session_and_its_reply",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_pages.py::test_dashboard_counts_by_status",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_pages.py::test_events_since_an_event_number",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_pages.py::test_fund_balances_and_every_ledger_entry_for_hr",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_pages.py::test_hr_pages_refuse_an_employee",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_pages.py::test_leave_balances_and_records_per_employee",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_pages.py::test_meeting_flags_for_a_departed_member_and_no_calendar",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_pages.py::test_member_directory_masks_the_mobile_number",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_pages.py::test_remote_work_days",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_pages.py::test_reports_list_is_empty_before_a_report",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_pages.py::test_requests_filter_by_employee_type_and_status",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_pages.py::test_safety_page_shows_switches_and_runs",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_pages.py::test_the_viewer_comes_from_the_rules_hr_list",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_pages.py::test_the_week_calendar_shows_booked_meetings",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_seed_check.py::test_one_request_has_its_status_timeline_and_its_trace_link",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_seed_check.py::test_requests_carry_the_route_chip_and_the_confidence",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_seed_check.py::test_s_fund_01_shows_approved_with_the_ledger_entry_and_the_new_balance",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_seed_check.py::test_s_fund_03_shows_rejected_with_its_rule",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_seed_check.py::test_s_info_03_shows_the_change_history_with_the_held_badge",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_seed_check.py::test_s_leave_01_shows_the_calendar_with_the_counted_days",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_seed_check.py::test_s_leave_02_shows_in_discussion_with_the_case_and_its_options",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_seed_check.py::test_s_meet_01_shows_the_proposal_with_its_slots",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_seed_check.py::test_s_meet_02_shows_the_no_slot_case",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_seed_check.py::test_s_report_01_shows_the_opened_report",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_work_mode.py::test_every_attendance_row_has_a_work_mode",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_work_mode.py::test_every_present_platform_friday_is_remote",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_work_mode.py::test_platform_members_are_remote_on_fridays_only",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_work_mode.py::test_row_counts_do_not_change",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_work_mode.py::test_the_agent_attendance_read_does_not_return_the_column",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    }
+  ]
+}

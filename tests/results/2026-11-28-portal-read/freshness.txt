@@ -1,0 +1,9 @@
+freshness: in_progress seen 0.007 s after it was written
+freshness: approved seen 0.184 s after it was written
+1 passed, 1 deselected in 1.42s
+freshness: in_progress seen 0.022 s after it was written
+freshness: approved seen 0.194 s after it was written
+1 passed, 1 deselected in 1.42s
+freshness: in_progress seen 0.079 s after it was written
+freshness: approved seen 0.048 s after it was written
+1 passed, 1 deselected in 1.35s
