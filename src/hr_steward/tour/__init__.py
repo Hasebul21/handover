@@ -32,10 +32,6 @@ narration clip. `--dry-run` runs nothing and holds nothing: it writes and prints
 """
 
 import json
-import os
-import signal
-import subprocess
-import sys
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -44,6 +40,7 @@ from typing import Any
 
 import yaml
 
+from hr_steward.runtime import launch
 from hr_steward.runtime.control_trace import ControlTrace
 from hr_steward.runtime.stopfile import write_stop_request
 from hr_steward.runtime.trace import format_ts, utc_now
@@ -174,7 +171,7 @@ class Tour:
     out: Callable[[str], None] = print
     sleep: Callable[[float], None] = time.sleep
     clock: Callable[[], float] = time.monotonic
-    loop: subprocess.Popen | None = None
+    loop: Any = None
     ran: dict[str, dict[str, Any]] = field(default_factory=dict)
     dropped: set[str] = field(default_factory=set)
 
@@ -275,15 +272,9 @@ class Tour:
     def run_once(self, scenario: str, model: str) -> dict[str, Any]:
         before = self.requests()
         self.drop(scenario)
-        done = subprocess.run(
-            [sys.executable, "-m", "hr_steward", "run", "--once", "--model", model],
-            cwd=self.root,
-            capture_output=True,
-            text=True,
-            timeout=600,
-        )
-        if done.returncode != 0:
-            raise TourError(f"{scenario}: `hr-steward run --once` failed:\n{done.stderr[-800:]}")
+        code, error = launch.run_once(self.root, model)
+        if code != 0:
+            raise TourError(f"{scenario}: `hr-steward run --once` failed:\n{error[-800:]}")
         return self.new_requests(before)
 
     def run_isolated(self, scenario: str) -> dict[str, Any]:
@@ -441,17 +432,9 @@ class Tour:
         """Switch the portal's Act as through its write route, as the picker does."""
         if not self.portal:
             return
-        import httpx
-
-        try:
-            httpx.post(
-                f"{self.portal.rstrip('/')}/api/act-as",
-                json={"employee_id": employee_id},
-                headers={"X-Portal-Request": "1"},
-                timeout=5,
-            ).raise_for_status()
-        except httpx.HTTPError as exc:
-            self.out(f"act as {employee_id}: the portal did not answer ({type(exc).__name__})")
+        error = launch.portal_act_as(self.portal, employee_id)
+        if error:
+            self.out(f"act as {employee_id}: the portal did not answer ({error})")
 
     def start_loop(self) -> None:
         from hr_steward.portal.live import loop_active
@@ -459,18 +442,8 @@ class Tour:
 
         if self.loop is not None and self.loop.poll() is None:
             return
-        command = [sys.executable, "-m", "hr_steward", "run", "--model", self.model]
-        command += ["--poll-interval", "0.5"]
-        if (self.root / SETTINGS).is_file():
-            command += ["--settings", str(SETTINGS)]
-        self.loop = subprocess.Popen(
-            command,
-            cwd=self.root,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.PIPE,
-            text=True,
-            env={**os.environ, "PYTHONUNBUFFERED": "1"},
-        )
+        settings = SETTINGS if (self.root / SETTINGS).is_file() else None
+        self.loop = launch.start_loop(self.root, self.model, settings)
         ws = Workspace.at(self.root)
         limit = self.clock() + 60
         while not loop_active(ws):
@@ -482,16 +455,6 @@ class Tour:
             self.sleep(POLL_S)
 
     def end_loop(self) -> None:
-        """Let the loop end: after a stop it exits by itself; otherwise SIGINT, the same as
-        Ctrl-C, which lets the current request finish."""
-        if self.loop is None:
-            return
-        try:
-            self.loop.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            self.loop.send_signal(signal.SIGINT)
-            try:
-                self.loop.wait(timeout=60)
-            except subprocess.TimeoutExpired:
-                self.loop.kill()
-        self.loop = None
+        if self.loop is not None:
+            launch.end_loop(self.loop)
+            self.loop = None
