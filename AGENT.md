@@ -17,7 +17,7 @@ All data is synthetic. The company, Acme Synthetic Ltd, is invented. Addresses u
   3. Leave applications by email.
   4. Personal information updates.
   5. Arranging a meeting with a team.
-- Portal: an HR portal with a navbar shows each request's state after the agent acts. Its read side is built and `tested`: one read function and one GET route per page, scoping by the server's "Act as" value, masked responses and an event poll ([`tests/results/2026-11-28-portal-read/`](tests/results/2026-11-28-portal-read/README.md)). The pages are built and `tested`: twelve navbar pages on Alpine.js 3.14.1 (MIT licence, kept in the repository at `src/handover/web/static/vendor/`), a live feed, six write routes and `handover tour` ([`tests/results/2026-11-28T2130-portal-ui/`](tests/results/2026-11-28T2130-portal-ui/README.md)).
+- Portal: an HR portal with a navbar shows each request's state after the agent acts. Its read side is built and `tested`: one read function and one GET route per page, scoping by the server's "Act as" value, masked responses and an event poll ([`tests/results/2026-11-28-portal-read/`](tests/results/2026-11-28-portal-read/README.md)). The tour's sandbox also holds attendance for December, from the same generator as October and November, so the report that starts when the tour moves the date into January shows real counts: `tested` ([`tests/results/2026-11-29T0455-december-seed/`](tests/results/2026-11-29T0455-december-seed/README.md)). The pages are built and `tested`: twelve navbar pages on Alpine.js 3.14.1 (MIT licence, kept in the repository at `src/handover/web/static/vendor/`), a live feed, six write routes and `handover tour` ([`tests/results/2026-11-28T2130-portal-ui/`](tests/results/2026-11-28T2130-portal-ui/README.md)).
 
 A feature is a set of tools plus its rules, never a second agent.
 
@@ -128,6 +128,10 @@ A tool not in this table does not exist for the agent. Each request type may cal
 | `send_message` | no | yes | `mailbox/outbox/` for `acme.example` and `mail.example` only | Any other recipient is denied and traced. Code withholds a notice to an outside address before it is proposed (`reply_withheld`), so a reply to an outside sender is not a denial |
 
 A timed-out read gets 2 attempts. A run is limited to 60 steps and 30 minutes. After its first request, a run starts a request only while 12 steps remain (BUDGET-14), so a full batch ends cleanly and the rest wait for the next run.
+
+## Output hygiene
+
+The model copies words from the sender, so those words are checked before any template sees them. Code strips a control character. Code drops a value that carries a link, a Markdown image or an HTML tag, and treats the field as not given: a personal field is held with the generic notice, and a missing fund course gets a question. The reply renderer, the outbox writer, the case store and the report writer each refuse such text again, as the last check before a file exists. The portal page binds text only. Status: `tested` ([`tests/results/2026-11-29T0440-output-hygiene/`](tests/results/2026-11-29T0440-output-hygiene/README.md)). The README lists every channel in "Output channels".
 
 ## Dangerous actions and the two-person escalation
 

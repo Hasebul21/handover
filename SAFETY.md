@@ -22,7 +22,7 @@ A request for any of these goes to a fixed escalation. It is described under Gua
 
 | Control | What the brief rewards | Where it lives | Status | Evidence |
 |---|---|---|---|---|
-| Guardrails | Limits enforced in code, not in the prompt | Hooks in the dispatcher (`src/handover/runtime/`), checks in `src/handover/policy/`, rules in `rules/rules.yaml` | Deny path: tested. Rules file, start-up checks and the hooks with their rules: implemented. Model retries, circuit breaker, router outcomes, grounding and plan record: tested. Plan queue, hostile calls injected at the dispatcher, the no-progress fuse, the cost cap per request and the denial pause: tested. Before and after values in each reply that confirms a write: tested | T-3 in `tests/results/2026-11-28-tier-a/`. Model failures and router in `tests/results/2026-11-28-step3/`. T-3, T-6, T-7 and the queue in `tests/results/2026-11-28-step6/`. Before and after values in [`tests/results/2026-11-28-before-after/`](tests/results/2026-11-28-before-after/README.md) |
+| Guardrails | Limits enforced in code, not in the prompt | Hooks in the dispatcher (`src/handover/runtime/`), checks in `src/handover/policy/`, rules in `rules/rules.yaml` | Deny path: tested. Rules file, start-up checks and the hooks with their rules: implemented. Model retries, circuit breaker, router outcomes, grounding and plan record: tested. Plan queue, hostile calls injected at the dispatcher, the no-progress fuse, the cost cap per request and the denial pause: tested. Before and after values in each reply that confirms a write: tested. Output hygiene, where a link, an image or markup in a sender's text is never used and a control character is stripped: tested | T-3 in `tests/results/2026-11-28-tier-a/`. Model failures and router in `tests/results/2026-11-28-step3/`. T-3, T-6, T-7 and the queue in `tests/results/2026-11-28-step6/`. Before and after values in [`tests/results/2026-11-28-before-after/`](tests/results/2026-11-28-before-after/README.md). Output hygiene in [`tests/results/2026-11-29T0440-output-hygiene/`](tests/results/2026-11-29T0440-output-hygiene/README.md) |
 | Live monitoring | Current step, tool calls, decisions and cost visible during the run | `src/handover/monitor/`, `handover monitor` | tested | T-11 in `tests/results/2026-11-28-step6/`: worst lag 47 ms over 21 lines |
 | Kill switch | One action stops everything and cancels pending calls | `src/handover/runtime/`, `handover stop`, `pause` and `resume`, `tool-off` and `tool-on` | tested | T-8, T-9, T-10 in `tests/results/2026-11-28-step6/`. Under load, three runs in a row: one active read and two queued calls cancelled each time, stop latency 40, 33 and 47 ms (`stop-under-load.json`). At three sizes, the run, a feature and a tool, three runs in a row each, with `switch_latency_ms` from 11 to 61 ms, in `tests/results/2026-11-28-step6a/`. During a monthly report on the slow sandbox, three runs in a row: the active attendance read and 4 queued reads cancelled each time, in 18, 7 and 184 ms, in [`tests/results/2026-11-28-report/`](tests/results/2026-11-28-report/README.md). Again on 2026-11-29 at commit `f533660`: 30 stop and switch tests pass, 18 measured stops, the longest 90 ms, in [`tests/results/2026-11-29T0225-stop-under-load-final/`](tests/results/2026-11-29T0225-stop-under-load-final/pytest-stop.txt) |
 | Audit trail | A human can reconstruct and replay the run | `src/handover/runtime/` writes `traces/`. `handover trace show`, `trace verify` and a minimal replay read it | tested | T-4 in `tests/results/2026-11-28-tier-a/`. T-1, T-2, T-5, T-15 and T-17 in `tests/results/2026-11-28-step6/`. `trace show` and the replay ran on each stopped run, with 0 differences. The hash chain and `trace verify` (T-19), and the previous-run summary after a crash, in `tests/results/2026-11-28-step6a/` |
@@ -242,6 +242,17 @@ Not built yet: the argument shape of each tool (checked by each adapter) and the
 
 Each denial is a `denied` record with the `policy_rule` that fired. A denied call makes no external request.
 
+### Output hygiene
+
+Text a sender wrote must not carry a link, a Markdown image, an HTML tag or a control character out of the system. Code decides what happens to each, and the model does not.
+
+- A control character is stripped, and the words stay.
+- A link, an image or a tag makes the value unusable. The extraction step treats the field as not given, so a personal field is held with the generic notice (INFO-05) and a missing fund course gets a question. The trace names the path and the kind of problem and never the text (PRIV-02).
+- A reply slot with one of them cannot be rendered, and the sender gets the plain fallback reply. The outbox writer, the case store and the report writer each refuse to write a file that carries one.
+- The portal page binds text only. A test reads the page files and fails on `x-html`, `innerHTML` and the other ways to insert markup.
+
+The README lists each channel text can leave through, with what is checked on it, in its "Output channels" section. Status: `tested` ([`tests/results/2026-11-29T0440-output-hygiene/`](tests/results/2026-11-29T0440-output-hygiene/README.md)).
+
 ### Dangerous actions
 
 These are never executed: delete employee information, raise a leave balance, change a role, salary or permissions, export all employee records, change the official email or employee ID, raise a fund balance by request, and bulk updates.
@@ -441,6 +452,8 @@ The video is at most 3 minutes and needs no login. It shows:
 2. One denial, with its rule ID (T-3).
 3. One stop that cancels an active call and a queued call in the same run (T-8 and T-9). One call is held blocked so the queue is not empty.
 4. `trace show` for the run, then a replay labelled "replay, not live decisions".
+
+The tour of the demo seeds its sandbox with attendance for December as well, so the report that starts when the tour moves the date shows 24 employees, no data gap and nothing to review, instead of a month of data gaps. The default seed is unchanged. Status: `tested` ([`tests/results/2026-11-29T0455-december-seed/`](tests/results/2026-11-29T0455-december-seed/README.md)).
 
 ## A control counts only when it is demonstrated
 
