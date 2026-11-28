@@ -33,6 +33,8 @@ RETRY_BACKOFF_MS = 200
 # Called after each completed step with its number and result. A returned reason code ends
 # the plan by rule: the later steps never run, and `plan_end` names the reason.
 StepCheck = Callable[[int, "CallResult"], "str | None | Awaitable[str | None]"]
+# Called after each step finishes, completed or not, with its number and final result.
+Progress = Callable[[int, "CallResult"], None]
 Sleep = Callable[[float], Awaitable[None]]
 
 
@@ -43,6 +45,9 @@ class PlanStep:
     reason: str
     verifies: int | None = None  # the step number of the write this step reads back
     attempts: int = 1  # how often a read may be tried (budgets.tool_read_attempts)
+    # A read that still fails after its attempts is skipped and the plan goes on. A write
+    # is never skipped, whatever this says. The monthly report marks its attendance reads.
+    optional: bool = False
 
 
 @dataclass(frozen=True)
@@ -70,6 +75,7 @@ class PlanResult:
     ended_after: int | None = None  # the step after which a check ended the plan
     end_reason: str | None = None
     last: dict[int, CallResult] = field(default_factory=dict)  # final attempt of each step
+    skipped: tuple[int, ...] = ()  # optional reads that failed and were skipped
 
     @property
     def completed(self) -> bool:
@@ -83,6 +89,7 @@ async def run_plan(
     queue_limit: int,
     check: StepCheck | None = None,
     sleep: Sleep = asyncio.sleep,
+    progress: Progress | None = None,
 ) -> PlanResult:
     if queue_limit < 1:
         raise ValueError("the queue limit must be at least 1")
@@ -115,6 +122,7 @@ async def run_plan(
     stopped_at: int | None = None
     ended_after: int | None = None
     end_reason: str | None = None
+    skipped: list[int] = []
     gates: dict[int, asyncio.Event] = {}
     tickets: dict[int, Ticket] = {}
     tasks: dict[int, asyncio.Task[CallResult]] = {}
@@ -178,7 +186,17 @@ async def run_plan(
                 results.append(result)
             last[number] = result
             call_ids[number] = result.call_id
+            if progress is not None:
+                progress(number, result)
             if not result.ok:
+                read = dispatcher.effect_of(step.tool) is Effect.READ
+                if step.optional and read and not result.stop and result.error_class:
+                    # A read that failed for good: skipped, and the plan goes on.
+                    skipped.append(number)
+                    opened = number + 1
+                    if opened in gates:
+                        gates[opened].set()
+                    continue
                 stopped_at = number
                 break
             data[number] = result.value
@@ -200,7 +218,7 @@ async def run_plan(
         pending = [task for task in tasks.values() if not task.done()]
         if pending:
             await asyncio.gather(*pending, return_exceptions=True)
-    done = len(last) - (1 if stopped_at is not None else 0)
+    done = len(last) - (1 if stopped_at is not None else 0) - len(skipped)
     dispatcher.record_control(
         "plan_end",
         request_id=plan.request_id,
@@ -211,6 +229,7 @@ async def run_plan(
         ended_by="rule" if ended_after is not None else None,
         end_reason=end_reason,
         withdrawn=withdrawn or None,
+        skipped=skipped or None,
     )
     return PlanResult(
         results=tuple(results),
@@ -219,4 +238,5 @@ async def run_plan(
         ended_after=ended_after,
         end_reason=end_reason,
         last=last,
+        skipped=tuple(skipped),
     )
