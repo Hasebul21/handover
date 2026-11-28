@@ -220,9 +220,9 @@ def _fill(conn: sqlite3.Connection, policy: SeedPolicy) -> None:
     conn.executemany("INSERT INTO company_holidays VALUES (?, ?)", list(policy.holidays))
     conn.executemany(
         "INSERT INTO attendance "
-        "(employee_id, work_date, status, check_in, check_out, source, note) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?)",
-        _attendance_rows({d for d, _ in policy.holidays}),
+        "(employee_id, work_date, status, check_in, check_out, source, note, work_mode) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        [(*row, _work_mode(row)) for row in _attendance_rows({d for d, _ in policy.holidays})],
     )
     conn.executemany(
         "INSERT INTO calendar_busy (employee_id, start_at, end_at, source) "
@@ -317,6 +317,18 @@ def _attendance_rows(holidays: set[str]) -> list[tuple[Any, ...]]:
     rows.append(_normal_row("E099", date(2026, 11, 17)))  # an orphan: no such employee
     rows.sort(key=lambda r: (r[0], r[1], r[5], r[2]))
     return rows
+
+
+REMOTE_TEAM_IDS = frozenset(f"E{n:03d}" for n in range(6, 11))  # T2 Platform
+
+
+def _work_mode(row: tuple[Any, ...]) -> str:
+    """Decision 30: Platform team members work remotely on Fridays. Only a present day has a
+    place of work, so an absent row stays `office`, the column default."""
+    employee_id, work_date, status = row[0], row[1], row[2]
+    friday = date.fromisoformat(work_date).weekday() == 4
+    remote = status == "present" and friday and employee_id in REMOTE_TEAM_IDS
+    return "remote" if remote else "office"
 
 
 def _rows_for_day(employee_id: str, day: date) -> list[tuple[Any, ...]]:

@@ -121,7 +121,9 @@ CREATE TABLE attendance (
     check_in TEXT,
     check_out TEXT,
     source TEXT NOT NULL CHECK (source IN ('badge', 'manual')),
-    note TEXT
+    note TEXT,
+    -- Decision 30: where the employee worked. A remote day is a present day.
+    work_mode TEXT NOT NULL DEFAULT 'office' CHECK (work_mode IN ('office', 'remote'))
 );
 CREATE INDEX attendance_employee_date ON attendance (employee_id, work_date);
 
