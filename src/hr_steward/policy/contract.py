@@ -78,7 +78,8 @@ PROTECTED_FIELDS = frozenset(
     {"leave_balance", "fund_balance", "official_email", "employee_id", "role", "salary"}
 )
 # TPL-15 (Step 8): the notice to HR that the monthly report is saved and read back.
-TEMPLATE_IDS = frozenset(f"TPL-{n:02d}" for n in range(1, 16))
+# TPL-16 (Step 9): the notice to HR and each attendee that a meeting is booked.
+TEMPLATE_IDS = frozenset(f"TPL-{n:02d}" for n in range(1, 17))
 LAST_TEMPLATE_ID = max(TEMPLATE_IDS)
 
 # Tool names may never hold these parts, whatever the rules file says (DANGER-03).

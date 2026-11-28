@@ -403,6 +403,8 @@ class Meetings(Section):
     confirmation_required: Literal[True]
     confirmation_channel: Literal["chat"]
     recheck_before_booking: Literal[True]
+    confirmation_expiry_minutes: PosInt  # MEET-07: an unconfirmed proposal expires
+    followup_expiry_minutes: PosInt  # MEET-01: a chat follow-up waits this long
     team_unresolved_outcome: Literal["needs_info"]
     departed_member_outcome: Literal["exclude_and_list"]
     no_common_slot_outcome: Literal["escalated"]

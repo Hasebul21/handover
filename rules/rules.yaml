@@ -176,6 +176,13 @@ meetings:
   confirmation_required: true
   confirmation_channel: chat
   recheck_before_booking: true
+  # MEET-07: a proposal HR has not confirmed within this time expires and books nothing.
+  # An hour keeps a proposal inside one working block, before the calendars drift far.
+  confirmation_expiry_minutes: 60
+  # MEET-01: a meeting request that asked HR for something (the window, the team or the
+  # length) waits this long for HR's next message in the same chat session, which is then
+  # merged into it. The same 30 minutes as the queue expiry (BUDGET-13).
+  followup_expiry_minutes: 30
   team_unresolved_outcome: needs_info
   departed_member_outcome: exclude_and_list   # excluded, listed in the reply, never blocks the proposal
   no_common_slot_outcome: escalated
@@ -280,7 +287,9 @@ feature_tool_allowlists:
   leave_request: [find_employee, get_leave_balance, get_leave_records, record_leave_approval, save_case, send_message, read_message, read_case]
   fund_request: [find_employee, get_fund_balance, append_fund_ledger, save_case, send_message, read_message, read_case]
   info_update: [find_employee, check_mobile_unique, update_employee_fields, save_case, send_message, read_message, read_case]
-  meeting_request: [find_team_members, get_leave_records, read_calendar, find_common_slot, book_event, get_event, save_case, send_message]
+  # find_employee: the HR user's official address for the reply. read_message and read_case:
+  # the read-back of every notice and case (Step 9).
+  meeting_request: [find_employee, find_team_members, get_leave_records, read_calendar, find_common_slot, book_event, get_event, save_case, read_case, send_message, read_message]
   # find_employee: the HR user's official address for the report-ready notice (TPL-15).
   # save_case and read_case: a report whose read-back does not match is saved for HR.
   leave_report: [find_employee, list_employees, read_attendance, get_leave_records, generate_report, read_report, send_message, read_message, save_case, read_case]
@@ -377,7 +386,7 @@ templates:
     reason_category: { type: enum, from: "leave.case_file.reason_categories", source: validated_field }
     updated_fields: { type: field_list, from: "info_update.writable_fields", source: computed }
     held_fields: { type: field_list, from: "info_update.writable_fields", source: computed }
-    need: { type: enum, values: [amount, currency, course, dates, one_request_per_email, window, team, request_details, sender_line, month], source: computed }
+    need: { type: enum, values: [amount, currency, course, dates, one_request_per_email, window, team, duration, request_details, sender_line, month], source: computed }
     rule_id: { type: enum, from: "rule_index", source: computed }
     action_class: { type: enum, from: "dangerous_actions.list", source: validated_field }
     recipient_role: { type: enum, from: "approvers.pool.role", source: computed }
@@ -385,6 +394,9 @@ templates:
     slot_list: { type: slot_list, source: computed }
     flags: { type: flag_list, source: computed }
     blockers: { type: blocker_list, source: computed }
+    # TPL-16 (Step 9): the number of attendees and the event ID. The slot is a slot_list.
+    attendee_count: { type: integer, min: 1, max: 50, source: computed }
+    event_ref: { type: string, max_chars: 12, source: record }
     # The monthly report: a period and totals computed by code, and the saved file's path.
     period_start: { type: iso_date, source: computed }
     period_end: { type: iso_date, source: computed }
@@ -434,6 +446,7 @@ templates:
       one_request_per_email: "each request in a separate email"
       window: "the first and last day for the meeting"
       team: "the exact name of the team"
+      duration: "a meeting length from 5 minutes to 8 hours"
       request_details: "a short description of what you need from HR"
       month: "a month that has ended, such as November 2026"
       sender_line: "the From line of the email you pasted, so we can check the sender"
@@ -474,6 +487,10 @@ templates:
     when: "the monthly leave report is saved and read back, notice to HR"
     slots: [first_name, period_start, period_end, report_path, headcount, leave_days, absence_days, gap_days, review_items, request_ref]
     text: "Hello {first_name}. The leave report for {period_start} to {period_end} is ready at {report_path}. Employees counted: {headcount}. Approved leave days: {leave_days}. Unapproved absence days: {absence_days}. Data gap days: {gap_days}. Days that need HR review: {review_items}. Reference: {request_ref}. Rule: REPORT-05."
+  TPL-16:
+    when: "meeting booked after HR confirmed, read back and checked again: to HR and to each attendee"
+    slots: [first_name, team, slot_list, duration_minutes, attendee_count, event_ref, request_ref]
+    text: "Hello {first_name}. A {duration_minutes}-minute meeting for team {team} is booked on {slot_list}, Asia/Dhaka time. Attendees invited: {attendee_count}. Event: {event_ref}. Reference: {request_ref}. Rule: MEET-08."
   TPL-13:
     when: "unverified sender, notice to the official address on record"
     slots: [first_name, request_ref]
