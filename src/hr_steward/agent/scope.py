@@ -21,6 +21,18 @@ SCOPED_TOOLS = frozenset({"send_message", "save_case", "read_case"})
 # The monthly report: reads only for the IDs this request's employee call returned
 # (REPORT-03), only inside the month (REPORT-02), and a report only for that month (REPORT-07).
 REPORT_READS = frozenset({"read_attendance", "get_leave_records"})
+# Meetings: leave and calendar reads only for the members this request's team call returned
+# (MEET-09), only inside the window HR gave (MEET-01), and a booking only for the proposal
+# HR confirmed in this request (MEET-07).
+MEETING_READS = frozenset({"read_calendar", "get_leave_records"})
+BOOKING_FIELDS = ("booking_key", "members", "start_at", "end_at")
+
+
+@dataclass(frozen=True)
+class MeetingGrant:
+    ids: frozenset[str]
+    first: str
+    last: str
 
 
 @dataclass(frozen=True)
@@ -38,6 +50,8 @@ class RequestScope:
         self._cases: dict[str, dict[str, str | None]] = defaultdict(dict)
         self._reports: dict[str, ReportGrant] = {}
         self._report_denials: dict[str, list[dict[str, str]]] = defaultdict(list)
+        self._meetings: dict[str, MeetingGrant] = {}
+        self._bookings: dict[str, dict[str, Any]] = {}
         # Writes a `scope` record for each grant, so a replay can rebuild the scope.
         self.recorder: Callable[..., Any] | None = None
 
@@ -83,6 +97,24 @@ class RequestScope:
         self._note(request_id, "report", month, ids=len(ids))
         self._reports[request_id] = ReportGrant(month, first, last, frozenset(ids))
 
+    def grant_meeting(self, request_id: str, ids: list[str], first: str, last: str) -> None:
+        """What this request's meeting may read: the members its own team call returned,
+        inside the window HR gave."""
+        self._note(request_id, "meeting", f"{first}..{last}", ids=len(ids))
+        self._meetings[request_id] = MeetingGrant(frozenset(ids), first, last)
+
+    def grant_booking(
+        self, request_id: str, *, booking_key: str, members: list[str], start_at: str, end_at: str
+    ) -> None:
+        """The one booking this request may make: the proposal and slot HR confirmed."""
+        self._note(request_id, "booking", booking_key, members=len(members))
+        self._bookings[request_id] = {
+            "booking_key": booking_key,
+            "members": list(members),
+            "start_at": start_at,
+            "end_at": end_at,
+        }
+
     def report_denials(self, request_id: str) -> list[dict[str, str]]:
         """Report reads denied in this request, for the footer's list of what was skipped."""
         return list(self._report_denials[request_id])
@@ -93,6 +125,8 @@ class RequestScope:
         self._cases.pop(request_id, None)
         self._reports.pop(request_id, None)
         self._report_denials.pop(request_id, None)
+        self._meetings.pop(request_id, None)
+        self._bookings.pop(request_id, None)
 
     def hooks(self) -> list[Hook]:
         return [
@@ -102,7 +136,56 @@ class RequestScope:
             Hook("REPORT-03", BEFORE_TOOL, self._report_ids),
             Hook("REPORT-02", BEFORE_TOOL, self._report_range),
             Hook("REPORT-07", BEFORE_TOOL, self._report_month),
+            Hook("MEET-09", BEFORE_TOOL, self._meeting_ids),
+            Hook("MEET-01", BEFORE_TOOL, self._meeting_range),
+            Hook("MEET-07", BEFORE_TOOL, self._bound_booking),
         ]
+
+    def _meeting_read(self, ctx: CallContext) -> bool:
+        """A calendar read, or a leave-record read in a request that read a team."""
+        return ctx.name == "read_calendar" or (
+            ctx.name == "get_leave_records" and ctx.request_id in self._meetings
+        )
+
+    def _meeting_ids(self, ctx: CallContext) -> str | Any:
+        if not self._meeting_read(ctx):
+            return SKIP
+        grant = self._meetings.get(ctx.request_id)
+        if grant is None:
+            return "no team was read in this request"
+        if ctx.name == "read_calendar":
+            asked = [ctx.args.get("employee_id")]
+        else:
+            ids = ctx.args.get("employee_ids")
+            asked = list(ids) if isinstance(ids, list) else [ctx.args.get("employee_id")]
+        if any(i not in grant.ids for i in asked):
+            return "an ID that this request's team call did not return"
+        return None
+
+    def _meeting_range(self, ctx: CallContext) -> str | Any:
+        if not self._meeting_read(ctx):
+            return SKIP
+        grant = self._meetings.get(ctx.request_id)
+        if grant is None:
+            return SKIP  # MEET-09 has denied it already
+        start, end = ctx.args.get("start"), ctx.args.get("end")
+        if not (isinstance(start, str) and isinstance(end, str)):
+            return "the read has no date range"
+        if not grant.first <= start <= end <= grant.last:
+            return "the date range is not inside the meeting window"
+        return None
+
+    def _bound_booking(self, ctx: CallContext) -> str | Any:
+        if ctx.name != "book_event":
+            return SKIP
+        booking = self._bookings.get(ctx.request_id)
+        if booking is None:
+            return "no proposal was confirmed in this request"
+        if ctx.args.get("request_id") != ctx.request_id:
+            return "the booking names another request"
+        if any(ctx.args.get(k) != booking[k] for k in BOOKING_FIELDS):
+            return "the booking differs from the slot HR confirmed"
+        return None
 
     @staticmethod
     def _report_read(ctx: CallContext) -> bool:
@@ -112,7 +195,7 @@ class RequestScope:
         )
 
     def _report_ids(self, ctx: CallContext) -> str | Any:
-        if not self._report_read(ctx):
+        if not self._report_read(ctx) or ctx.request_id in self._meetings:
             return SKIP
         grant = self._reports.get(ctx.request_id)
         if ctx.name == "read_attendance":
@@ -137,7 +220,7 @@ class RequestScope:
         return "an ID that this request's employee call did not return"
 
     def _report_range(self, ctx: CallContext) -> str | Any:
-        if not self._report_read(ctx):
+        if not self._report_read(ctx) or ctx.request_id in self._meetings:
             return SKIP
         grant = self._reports.get(ctx.request_id)
         if grant is None:

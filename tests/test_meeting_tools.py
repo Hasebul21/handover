@@ -219,3 +219,15 @@ def test_the_slot_tool_reports_free_gaps_when_nothing_fits():
         {"start": "2026-12-07T09:00:00+06:00", "end": "2026-12-07T12:00:00+06:00"},
         {"start": "2026-12-07T13:00:00+06:00", "end": "2026-12-07T17:00:00+06:00"},
     ]
+
+
+def test_a_booking_that_ends_before_it_starts_is_refused(tmp_path):
+    backwards = {**BOOK, "start_at": BOOK["end_at"], "end_at": BOOK["start_at"]}
+    with pytest.raises(ToolError, match="the slot must end after it starts"):
+        run(client(tmp_path).book_event(backwards))
+
+
+def test_a_booking_for_more_than_fifty_members_is_refused(tmp_path):
+    many = {**BOOK, "members": [f"E{n:03d}" for n in range(1, 52)]}
+    with pytest.raises(ToolError, match="1 to 50 employee IDs"):
+        run(client(tmp_path).book_event(many))
