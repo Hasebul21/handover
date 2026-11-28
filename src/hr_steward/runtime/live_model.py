@@ -17,6 +17,7 @@ import math
 from pathlib import Path
 from typing import Any
 
+import httpx2
 import openai
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -117,6 +118,14 @@ class LiveModel:
     def __init__(self, settings: ModelSettings, *, http_client: Any = None) -> None:
         self.name = settings.model
         self._settings = settings
+        if http_client is None:
+            # No kept-alive connection and no redirects: one model call is one connection,
+            # so the transport counter can match connections to calls (T-2).
+            http_client = httpx2.AsyncClient(
+                limits=httpx2.Limits(max_keepalive_connections=0),
+                follow_redirects=False,
+                timeout=settings.timeout_s,
+            )
         self._client = openai.AsyncOpenAI(
             api_key=settings.api_key.get_secret_value(),
             base_url=settings.base_url,
@@ -127,6 +136,11 @@ class LiveModel:
 
     def __repr__(self) -> str:
         return f"LiveModel(model={self.name!r})"
+
+    @property
+    def base_url(self) -> str:
+        """The provider endpoint, so the transport counter can tell model connections."""
+        return str(self._settings.base_url)
 
     @property
     def sdk_max_retries(self) -> int:

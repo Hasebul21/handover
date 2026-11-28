@@ -178,6 +178,8 @@ class Run:
         self._open_requests: dict[str, float] = {}
         self._touchpoints: dict[str, int] = {}
         self._model_unusable: str | None = None
+        # Set by the run loop: compares started calls with the transport counter.
+        self.transport_check: Callable[[list[dict[str, Any]]], dict[str, Any]] | None = None
 
     @property
     def accepting_requests(self) -> bool:
@@ -316,14 +318,19 @@ class Run:
                 acknowledged = self.dispatcher.acknowledge_stop()
                 assert acknowledged is not None
                 latency_ms = acknowledged["latency_ms"]
+            records = read_trace(self.trace_path).records
             summary = summarize(
-                read_trace(self.trace_path).records,
+                records,
                 outcome=outcome,
                 cause=cause,
                 rule_ids=rule_ids,
                 ended_at=utc_now(),
                 stop_latency_ms=latency_ms,
             )
+            if self.transport_check is not None:
+                check = self.transport_check(records)
+                summary["transport"] = check
+                summary["reconciled"] = check["reconciled"]
             written = self.writer.append(
                 {"type": "control", "control": "run_summary", **summary}, fsync=True
             )

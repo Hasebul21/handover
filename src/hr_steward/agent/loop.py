@@ -35,9 +35,10 @@ from hr_steward.runtime.model import ModelClient
 from hr_steward.runtime.redact import mask_inline
 from hr_steward.runtime.run import Run, Runtime
 from hr_steward.runtime.runlock import RunLock
-from hr_steward.runtime.sandbox_client import SandboxClient
+from hr_steward.runtime.sandbox_client import SANDBOX_TOOLS, SandboxClient
 from hr_steward.runtime.stopfile import WATCH_INTERVAL_S, read_stop_request
 from hr_steward.runtime.tools import ToolRegistry
+from hr_steward.runtime.transport import COUNTER, install, reconcile
 from hr_steward.sandbox.seed import SeedPolicy
 from hr_steward.sandbox.settings import SandboxSettings
 from hr_steward.state import AgentState
@@ -130,6 +131,10 @@ def build_model(cfg: LoopConfig) -> ModelClient:
 async def run_loop(cfg: LoopConfig, *, stop: asyncio.Event | None = None) -> LoopReport:
     startup = check_startup(cfg)
     model = build_model(cfg)
+    # The transport counter counts every connection and process start in this process,
+    # apart from the dispatcher (T-1, T-2). Connections to the model host count as `model`.
+    install()
+    COUNTER.set_model_endpoint(getattr(model, "base_url", None))
     rules = startup.rules
     stop = stop or asyncio.Event()
     traces = cfg.path("traces")
@@ -240,6 +245,11 @@ class _Worker:
             cost_cap_usd=self.startup.cost_cap_usd,
         )
         holder["run_id"] = run.run_id
+        COUNTER.attach(lambda op: run.dispatcher.record_control("transport_count", **op))
+        remote_model = getattr(self.model, "impl", "") == "live"
+        run.transport_check = lambda records: reconcile(
+            records, frozenset(SANDBOX_TOOLS), remote_model=remote_model
+        )
         scope.recorder = lambda **fields: run.dispatcher.record_control("scope", **fields)
         # Decision 30: the status timeline of every request, from the run's own records.
         run.dispatcher.add_observer(StatusEvents(self.state).observe)
@@ -258,6 +268,7 @@ class _Worker:
         finally:
             watcher.cancel()
             self.current.pop("run", None)
+            COUNTER.detach()
             run.finish()
         return run.run_id, count
 

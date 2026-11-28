@@ -19,6 +19,7 @@ from typing import Any
 import httpx
 
 from hr_steward.runtime.tools import ToolError, ToolRegistry, ToolResult
+from hr_steward.runtime.transport import COUNTER, counted_sandbox_client
 from hr_steward.sandbox.seed import SeedPolicy
 from hr_steward.sandbox.service import create_app
 from hr_steward.sandbox.settings import SandboxSettings
@@ -64,12 +65,13 @@ class SandboxClient:
     ) -> "SandboxClient":
         app = create_app(db_path, settings, policy=policy, clock=clock)
         transport = httpx.ASGITransport(app=app)
-        client = httpx.AsyncClient(transport=transport, base_url="http://sandbox.invalid")
+        client = counted_sandbox_client(transport, "http://sandbox.invalid")
         return cls(client, **timeouts)
 
     @classmethod
     def remote(cls, base_url: str, **timeouts: float) -> "SandboxClient":
-        return cls(httpx.AsyncClient(base_url=base_url), **timeouts)
+        COUNTER.set_sandbox_endpoint(base_url)
+        return cls(counted_sandbox_client(None, base_url), **timeouts)
 
     async def aclose(self) -> None:
         await self._client.aclose()
