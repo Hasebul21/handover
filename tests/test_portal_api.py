@@ -13,7 +13,13 @@ from hr_steward import cli
 from hr_steward.portal.workspace import Workspace
 from hr_steward.web.app import ALLOWED_WRITES, TRY_IT, create_app
 
-from support.portal import demo_workspace, run_all, scenario, scenario_workspace
+from support.portal import (
+    demo_workspace,
+    portal_client,
+    run_all,
+    scenario,
+    scenario_workspace,
+)
 
 SCENARIOS = ("S-FUND-01", "S-LEAVE-02", "S-REPORT-01", "S-MEET-02")
 READ_METHODS = {"GET", "HEAD"}
@@ -38,7 +44,7 @@ def run_both(root):
 
 
 def client(root, act_as="E021"):
-    return TestClient(create_app(Workspace.at(root), act_as=act_as))
+    return portal_client(create_app(Workspace.at(root), act_as=act_as))
 
 
 def portal_routes(app):
@@ -268,6 +274,39 @@ def test_try_it_covers_one_happy_and_one_unhappy_scenario_per_page():
     }
 
 
+# --- a hostile web page in the same browser ---
+
+
+def test_a_host_other_than_loopback_is_refused(tmp_path):
+    """DNS rebinding: a page on another name that resolves to 127.0.0.1 sends its own Host."""
+    root = demo_workspace(tmp_path)
+    app = create_app(Workspace.at(root), act_as="E021")
+    with TestClient(app, base_url="http://attacker.example:8730") as box:
+        assert box.get("/api/portal/me").status_code == 400
+        assert box.post("/api/demo/try/S-FUND-01").status_code == 400
+    for host in ("127.0.0.1", "localhost"):
+        with TestClient(app, base_url=f"http://{host}:8730") as box:
+            assert box.get("/api/portal/me").status_code == 200, host
+    assert not list((root / "mailbox" / "inbox").glob("*.json"))
+
+
+def test_a_write_without_the_portal_header_is_refused(tmp_path):
+    """A cross-site form can POST but cannot add a custom header without a CORS preflight,
+    and the app allows no CORS, so a write must carry X-Portal-Request."""
+    root = demo_workspace(tmp_path)
+    app = create_app(Workspace.at(root), act_as="E021")
+    with TestClient(app, base_url="http://127.0.0.1:8730") as box:
+        refused = box.post("/api/demo/try/S-FUND-01")
+        assert refused.status_code == 403
+        assert box.get("/api/portal/me").status_code == 200, "reads need no header"
+        preflight = box.options(
+            "/api/demo/try/S-FUND-01",
+            headers={"Origin": "http://attacker.example", "Access-Control-Request-Method": "POST"},
+        )
+        assert "access-control-allow-origin" not in preflight.headers
+    assert not list((root / "mailbox" / "inbox").glob("*.json"))
+
+
 # --- hr-steward serve ---
 
 
@@ -279,7 +318,7 @@ def test_serve_starts_the_portal_on_loopback(monkeypatch, tmp_path, capsys):
     assert cli.main(["serve", "--port", "8799", "--act-as", "E022"]) == 0
     assert started["host"] == "127.0.0.1" and started["port"] == 8799
     assert cli.NOT_BUILT not in capsys.readouterr().out
-    with TestClient(started["app"]) as box:
+    with portal_client(started["app"]) as box:
         assert box.get("/api/portal/me").json()["label"] == "HR Y"
 
 

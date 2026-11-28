@@ -9,6 +9,11 @@ as an employee emailing, and writes nothing else.
 The caller is the employee the server's "Act as" value names, set when the server starts.
 No header, cookie or query field from the browser can change it. Every response is masked
 once more on its way out: no file path, no unmasked mobile number and no key.
+
+A hostile web page in the same browser is kept out twice. A request whose Host is not the
+loopback address is refused, so a name rebound to 127.0.0.1 gets nothing (DNS rebinding).
+A write must carry the `X-Portal-Request` header, which a page on another origin cannot add
+without a CORS preflight, and the app allows no CORS.
 """
 
 import asyncio
@@ -19,6 +24,7 @@ from typing import Annotated, Any
 
 import yaml
 from fastapi import FastAPI, Query, Request
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse
 
 from hr_steward.portal import (
@@ -65,6 +71,8 @@ TRY_IT = frozenset(
         "S-ROUTE-02",
     }
 )
+LOOPBACK_HOSTS = ("127.0.0.1", "localhost")
+WRITE_HEADER = "X-Portal-Request"
 MAX_WAIT_S = 25.0
 POLL_S = 0.2
 DROP_FOLDERS = {"inbox": "inbox", "chat": "chat"}
@@ -78,6 +86,16 @@ def create_app(ws: Workspace, *, act_as: str) -> FastAPI:
     viewer_for(ws, act_as)  # refuse to start for an employee who is not on record
     app = FastAPI(title="hr-steward portal", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.act_as = act_as
+
+    @app.middleware("http")
+    async def writes_carry_the_portal_header(request: Request, call_next: Any) -> Any:
+        if request.method not in ("GET", "HEAD") and request.headers.get(WRITE_HEADER) != "1":
+            return JSONResponse({"detail": f"a write needs the {WRITE_HEADER} header"}, 403)
+        return await call_next(request)
+
+    # Added last, so it runs first: a foreign Host is refused before anything else.
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(LOOPBACK_HOSTS))
+
     hide = tuple(dict.fromkeys((str(ws.root.resolve()), str(ws.root.absolute()))))
 
     def viewer() -> Viewer:

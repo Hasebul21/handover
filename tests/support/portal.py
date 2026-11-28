@@ -46,6 +46,16 @@ def demo_workspace(root: Path) -> Path:
     return root
 
 
+def portal_client(app, **headers: str):
+    """A test client that calls the portal as the browser page does: on the loopback host,
+    with the header every portal write must carry."""
+    from fastapi.testclient import TestClient
+
+    return TestClient(
+        app, base_url="http://127.0.0.1:8730", headers={"X-Portal-Request": "1", **headers}
+    )
+
+
 def run_all(roots: list[Path], timeout: float = 120) -> None:
     """`hr-steward run --once --model stub` in each workspace, all at the same time."""
     procs = [start_cli(root, "run", "--once", "--model", "stub") for root in roots]
