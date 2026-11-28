@@ -52,7 +52,7 @@ from hr_steward.runtime.trace import TraceWriter, format_ts, utc_now
 
 READABLE_FIELDS = ("reason", "result_summary")
 STOP_RULE = "STOP-01"
-STOP_SOURCES = ("command", "stop_file", "sigint")
+STOP_SOURCES = ("command", "portal", "tour", "stop_file", "sigint")
 INJECTION_CONTROL = "injection_suspected"
 WITHHELD_SUMMARY = "result withheld: an after_tool check failed"
 NO_PROGRESS_RULE = "BUDGET-09"
