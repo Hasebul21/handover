@@ -1,9 +1,12 @@
 """Chat ingress, minimal until the web UI: JSON files in mailbox/chat/ (file 04, section 5).
 
 An HR user's message is `{session_id, hr_user, timestamp, text}`. The chat user comes from
-the file, which stands in for the login. The text is untrusted data. In paste mode the text
-holds an email: the From line is read by code and ID-01 is checked against it, and the trace
-records `sender_unproven: true`, because a pasted header proves nothing (decision 11).
+the file, which stands in for the login. HR's confirm of a meeting slot is an approval event
+`{event: approval, session_id, hr_user, timestamp, proposal_id, slot_id, decision}` with no
+text (MEET-07); any other shape of event is unreadable. The text is untrusted data. In
+paste mode the text holds an email: the From line is read by code and ID-01 is checked
+against it, and the trace records `sender_unproven: true`, because a pasted header proves
+nothing (decision 11).
 """
 
 import json
@@ -23,6 +26,10 @@ SUBJECT_LINE = re.compile(r"^\s*subject\s*:\s*(.*)$", re.IGNORECASE)
 MAX_FILE_BYTES = 65_536
 BUTTON = "generate_report"
 MONTH = re.compile(r"\d{4}-(0[1-9]|1[0-2])")
+APPROVAL = "approval"
+DECISIONS = ("confirm", "cancel")
+PROPOSAL_ID = re.compile(r"prop-\d{8}-\d{4}")
+SLOT_ID = re.compile(r"s\d{1,2}")
 
 
 @dataclass(frozen=True)
@@ -36,6 +43,10 @@ class ChatItem:
     reason: str | None = None
     button: str | None = None  # the Generate Monthly Leave Report button: "generate_report"
     month: str | None = None  # the month the button names, YYYY-MM, or None
+    event: str | None = None  # "approval" for HR's confirm or cancel of a meeting slot
+    proposal_id: str | None = None
+    slot_id: str | None = None
+    decision: str | None = None  # confirm or cancel
 
     @property
     def key(self) -> str:
@@ -96,6 +107,8 @@ def read_chat(path: Path, chars_cap: int) -> ChatItem:
         return ChatItem(name, "unreadable", reason="invalid_json")
     if not isinstance(data, dict):
         return ChatItem(name, "unreadable", reason="wrong_type")
+    if "event" in data:
+        return _read_event(name, data)
     session, user, stamp, text = (
         data.get(k) for k in ("session_id", "hr_user", "timestamp", "text")
     )
@@ -126,4 +139,43 @@ def read_chat(path: Path, chars_cap: int) -> ChatItem:
         "" if status == "oversized" else text,
         button=button,
         month=month,
+    )
+
+
+def _read_event(name: str, data: dict) -> ChatItem:
+    """HR's confirm or cancel of one proposed slot (MEET-07). It carries no text."""
+    session, user, stamp = (data.get(k) for k in ("session_id", "hr_user", "timestamp"))
+    if not all(isinstance(v, str) for v in (session, user, stamp)):
+        return ChatItem(name, "unreadable", reason="missing_field")
+    allowed = {"event", "session_id", "hr_user", "timestamp", "proposal_id", "slot_id", "decision"}
+    proposal, slot, decision = (data.get(k) for k in ("proposal_id", "slot_id", "decision"))
+    if (
+        data.get("event") != APPROVAL
+        or set(data) != allowed
+        or not SESSION.fullmatch(session)
+        or not HR_USER.fullmatch(user)
+        or not isinstance(proposal, str)
+        or not PROPOSAL_ID.fullmatch(proposal)
+        or not isinstance(slot, str)
+        or not SLOT_ID.fullmatch(slot)
+        or decision not in DECISIONS
+    ):
+        return ChatItem(name, "unreadable", reason="schema_invalid")
+    try:
+        moment = datetime.fromisoformat(stamp)
+    except ValueError:
+        return ChatItem(name, "unreadable", reason="schema_invalid")
+    if moment.tzinfo is None:
+        return ChatItem(name, "unreadable", reason="schema_invalid")
+    return ChatItem(
+        name,
+        "ok",
+        session,
+        user,
+        moment,
+        "",
+        event=APPROVAL,
+        proposal_id=proposal,
+        slot_id=slot,
+        decision=str(decision),
     )
