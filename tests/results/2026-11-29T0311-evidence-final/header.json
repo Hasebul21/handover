@@ -1,0 +1,10 @@
+{
+  "run_id": "2026-11-29T0311-evidence-final",
+  "what": "uv run pytest and uv run ruff check .",
+  "commit": "372978153f890e2c9e4d96e59e1f1003d9dfaf22",
+  "tracked_files_changed": 0,
+  "rules_hash": "2209dd310ea58674cdbd9df2a9c907b952b20697b6d51341c5e3bb8acb0820be",
+  "model_id": "anthropic/claude-haiku-5.5",
+  "date": "2026-11-29T03:11:55+0600",
+  "timezone": "Asia/Dhaka"
+}

@@ -1,0 +1,14 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.13, pytest-9.2.0, pluggy-1.7.0 -- <home>/hr-steward/.venv/bin/python
+rootdir: <home>/hr-steward
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 19 items / 14 deselected / 5 selected
+
+tests/test_evidence.py::test_t18_passes_on_the_s_fund_01_trace_of_each_final_live_repeat[live-r1] PASSED [ 20%]
+tests/test_evidence.py::test_t18_passes_on_the_s_fund_01_trace_of_each_final_live_repeat[live-r2] PASSED [ 40%]
+tests/test_evidence.py::test_t18_passes_on_the_s_fund_01_trace_of_each_final_live_repeat[live-r3] PASSED [ 60%]
+tests/test_evidence.py::test_t18_fails_when_a_person_was_needed PASSED   [ 80%]
+tests/test_evidence.py::test_t18_fails_when_a_write_has_no_read_back PASSED [100%]
+
+======================= 5 passed, 14 deselected in 0.06s =======================

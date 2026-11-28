@@ -1,0 +1,31 @@
+........................................................................ [  3%]
+..............F
+=================================== FAILURES ===================================
+_ test_the_record_notice_lists_old_and_new_values_and_held_fields_keep_their_value _
+
+    def test_the_record_notice_lists_old_and_new_values_and_held_fields_keep_their_value():
+        out = render(
+            "TPL-06",
+            {
+                "first_name": "Ingrid",
+                "updated_fields": ["address"],
+                "changes": [
+                    {"field": "address", "before": "Address 014, Sample Road", "after": "Flat 3B"}
+                ],
+                "held_fields": ["mobile_number"],
+                "kept": [{"field": "mobile_number", "value": "+880 1000 000 014"}],
+                "request_ref": REF,
+            },
+            RULES,
+        )
+        assert 'Old and new values: address from "Address 014, Sample Road" to "Flat 3B".' in out.body
+>       assert 'These values did not change: mobile_number stays "+880 1000 000 014".' in out.body
+E       assert 'These values did not change: mobile_number stays "+880 1000 000 014".' in 'Hello Ingrid. We updated these fields: address. Old and new values: address from "Address 014, Sample Road" to "Flat ...ays "+880 1000 000 014". If you did not ask for this change, tell HR now. Reference: req-20261201-0001. Rule: INFO-06.'
+E        +  where 'Hello Ingrid. We updated these fields: address. Old and new values: address from "Address 014, Sample Road" to "Flat ...ays "+880 1000 000 014". If you did not ask for this change, tell HR now. Reference: req-20261201-0001. Rule: INFO-06.' = Rendered(template_id='TPL-06', subject='Your record (req-20261201-0001)', body='Hello Ingrid. We updated these fields:...': [{'field': 'mobile_number', 'value': '+880 1000 000 014'}], 'request_ref': 'req-20261201-0001'}, fallback_from=None).body
+
+tests/test_before_after.py:119: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_before_after.py::test_the_record_notice_lists_old_and_new_values_and_held_fields_keep_their_value
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed, 86 passed in 28.63s
+exit 1

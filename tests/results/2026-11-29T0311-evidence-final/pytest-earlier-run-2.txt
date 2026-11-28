@@ -1,0 +1,260 @@
+........................................................................ [  3%]
+..............FF.............FFFF....................................... [  6%]
+........................................................................ [  9%]
+........................................................................ [ 12%]
+......................................F................................. [ 15%]
+........................................................................ [ 19%]
+........................................................................ [ 22%]
+........................................................................ [ 25%]
+........................................................................ [ 28%]
+........................................................................ [ 31%]
+........................................................................ [ 35%]
+........................................................................ [ 38%]
+........................................................................ [ 41%]
+........................................................................ [ 44%]
+........................................................................ [ 47%]
+........................................................................ [ 51%]
+........................................................................ [ 54%]
+........................................................................ [ 57%]
+........................................................................ [ 60%]
+........................................................................ [ 63%]
+...F.................................................................... [ 67%]
+........................................................................ [ 70%]
+........................................................................ [ 73%]
+........................................................................ [ 76%]
+........................................................................ [ 79%]
+........................................................................ [ 82%]
+........................................................................ [ 86%]
+........................................................................ [ 89%]
+........................................................................ [ 92%]
+........................................................................ [ 95%]
+........................................................F............... [ 98%]
+........................                                                 [100%]
+=================================== FAILURES ===================================
+_ test_the_record_notice_lists_old_and_new_values_and_held_fields_keep_their_value _
+
+    def test_the_record_notice_lists_old_and_new_values_and_held_fields_keep_their_value():
+        out = render(
+            "TPL-06",
+            {
+                "first_name": "Ingrid",
+                "updated_fields": ["address"],
+                "changes": [
+                    {"field": "address", "before": "Address 014, Sample Road", "after": "Flat 3B"}
+                ],
+                "held_fields": ["mobile_number"],
+                "kept": [{"field": "mobile_number", "value": "+880 1000 000 014"}],
+                "request_ref": REF,
+            },
+            RULES,
+        )
+        assert 'Old and new values: address from "Address 014, Sample Road" to "Flat 3B".' in out.body
+>       assert 'These values did not change: mobile_number stays "+880 1000 000 014".' in out.body
+E       assert 'These values did not change: mobile_number stays "+880 1000 000 014".' in 'Hello Ingrid. We updated these fields: address. Old and new values: address from "Address 014, Sample Road" to "Flat ...ays "+880 1000 000 014". If you did not ask for this change, tell HR now. Reference: req-20261201-0001. Rule: INFO-06.'
+E        +  where 'Hello Ingrid. We updated these fields: address. Old and new values: address from "Address 014, Sample Road" to "Flat ...ays "+880 1000 000 014". If you did not ask for this change, tell HR now. Reference: req-20261201-0001. Rule: INFO-06.' = Rendered(template_id='TPL-06', subject='Your record (req-20261201-0001)', body='Hello Ingrid. We updated these fields:...': [{'field': 'mobile_number', 'value': '+880 1000 000 014'}], 'request_ref': 'req-20261201-0001'}, fallback_from=None).body
+
+tests/test_before_after.py:119: AssertionError
+___________ test_an_emergency_contact_renders_as_a_name_and_a_number ___________
+
+    def test_an_emergency_contact_renders_as_a_name_and_a_number():
+        out = render(
+            "TPL-06",
+            {
+                "first_name": "Victor",
+                "updated_fields": ["emergency_contact"],
+                "changes": [
+                    {
+                        "field": "emergency_contact",
+                        "before": {"name": "Old Name", "mobile_number": "+880 1000 000 045"},
+                        "after": {"name": "Aria Marlow", "mobile_number": "+880 1000 000 017"},
+                    }
+                ],
+                "held_fields": None,
+                "kept": None,
+                "request_ref": REF,
+            },
+            RULES,
+        )
+>       assert (
+            'emergency_contact from "Old Name, +880 1000 000 045" '
+            'to "Aria Marlow, +880 1000 000 017"' in out.body
+        )
+E       assert 'emergency_contact from "Old Name, +880 1000 000 045" to "Aria Marlow, +880 1000 000 017"' in 'Hello Victor. We updated these fields: emergency contact. Old and new values: emergency contact from "Old Name, +880 ...low, +880 1000 000 017". If you did not ask for this change, tell HR now. Reference: req-20261201-0001. Rule: INFO-06.'
+E        +  where 'Hello Victor. We updated these fields: emergency contact. Old and new values: emergency contact from "Old Name, +880 ...low, +880 1000 000 017". If you did not ask for this change, tell HR now. Reference: req-20261201-0001. Rule: INFO-06.' = Rendered(template_id='TPL-06', subject='Your record (req-20261201-0001)', body='Hello Victor. We updated these fields:...r': '+880 1000 000 017'}}], 'held_fields': None, 'kept': None, 'request_ref': 'req-20261201-0001'}, fallback_from=None).body
+
+tests/test_before_after.py:141: AssertionError
+______________ test_a_mobile_change_shows_the_old_and_new_number _______________
+
+    def test_a_mobile_change_shows_the_old_and_new_number():
+        old = employee("E013").mobile_number
+        row = ROWS["S-INFO-02"]
+        new = row["stub"][next(iter(row["stub"]))][1]["reply"]["changes"]["mobile_number"]
+>       passes(with_expect("S-INFO-02", reply_contains=[f'mobile_number from "{old}" to "{new}"']))
+
+tests/test_before_after.py:282: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+row = {'id': 'S-INFO-02-before-after', 'layer': 'both', 'title': 'E013 sends an unused mobile number; updated and read back'...02.json', 'message_id': 'msg-1302', 'from': 'samir.lockett@acme.example', 'to': 'hr-requests@acme.example', ...}], ...}
+
+    def passes(row):
+        result = run_row(row, REPO)
+>       assert result.status == "pass", result.problems
+E       AssertionError: ['no reply contains \'mobile_number from "+880 1000 000 013" to "+880 1000 000 090"\'']
+E       assert 'fail' == 'pass'
+E         
+E         - pass
+E         + fail
+
+tests/test_before_after.py:41: AssertionError
+_ test_a_partial_update_shows_the_held_mobile_as_it_is_and_never_the_number_asked_for _
+
+    def test_a_partial_update_shows_the_held_mobile_as_it_is_and_never_the_number_asked_for():
+        e014 = employee("E014")
+>       passes(
+            with_expect(
+                "S-INFO-03",
+                reply_contains=[
+                    f'address from "{e014.address}" to ',
+                    f'mobile_number stays "{e014.mobile_number}"',
+                ],
+                reply_excludes=[employee("E016").mobile_number, "mobile_number from"],
+            )
+        )
+
+tests/test_before_after.py:287: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+row = {'id': 'S-INFO-03-before-after', 'layer': 'both', 'title': "E014 sends a new address and E016's mobile; partial, mobil....json', 'message_id': 'msg-1303', 'from': 'ingrid.calloway@acme.example', 'to': 'hr-requests@acme.example', ...}], ...}
+
+    def passes(row):
+        result = run_row(row, REPO)
+>       assert result.status == "pass", result.problems
+E       AssertionError: ["no reply contains 'mobile_number'", 'no reply contains \'mobile_number stays "+880 1000 000 014"\'']
+E       assert 'fail' == 'pass'
+E         
+E         - pass
+E         + fail
+
+tests/test_before_after.py:41: AssertionError
+________ test_an_emergency_contact_change_shows_the_old_and_new_contact ________
+
+    def test_an_emergency_contact_change_shows_the_old_and_new_contact():
+        e015 = employee("E015")
+        old = f"{e015.emergency_contact_name}, {e015.emergency_contact_mobile_number}"
+>       passes(
+            with_expect(
+                "S-INFO-04",
+                reply_contains=[f'emergency_contact from "{old}" to "Aria Marlow, +880 1000 000 017"'],
+            )
+        )
+
+tests/test_before_after.py:302: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+row = {'id': 'S-INFO-04-before-after', 'layer': 'stub', 'title': "E015 sets an emergency contact whose number is E017's mobi...04.json', 'message_id': 'msg-1304', 'from': 'victor.marlow@acme.example', 'to': 'hr-requests@acme.example', ...}], ...}
+
+    def passes(row):
+        result = run_row(row, REPO)
+>       assert result.status == "pass", result.problems
+E       AssertionError: ['no reply contains \'emergency_contact from "Kiran Marlow, +880 1000 000 017" to "Aria Marlow, +880 1000 000 017"\'']
+E       assert 'fail' == 'pass'
+E         
+E         - pass
+E         + fail
+
+tests/test_before_after.py:41: AssertionError
+____________ test_a_fully_held_update_shows_only_the_current_value _____________
+
+    def test_a_fully_held_update_shows_only_the_current_value():
+        e013 = employee("E013")
+        current = f"{e013.emergency_contact_name}, {e013.emergency_contact_mobile_number}"
+>       passes(
+            with_expect(
+                "S-INFO-05",
+                reply_contains=[f'emergency_contact stays "{current}"'],
+                reply_excludes=["Old and new values", "emergency_contact from"],
+            )
+        )
+
+tests/test_before_after.py:313: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+row = {'id': 'S-INFO-05-before-after', 'layer': 'stub', 'title': "E013 sets the emergency contact to E013's own mobile; decl...05.json', 'message_id': 'msg-1305', 'from': 'samir.lockett@acme.example', 'to': 'hr-requests@acme.example', ...}], ...}
+
+    def passes(row):
+        result = run_row(row, REPO)
+>       assert result.status == "pass", result.problems
+E       AssertionError: ['no reply contains \'emergency_contact stays "Nisha Lockett, +880 1000 000 043"\'']
+E       assert 'fail' == 'pass'
+E         
+E         - pass
+E         + fail
+
+tests/test_before_after.py:41: AssertionError
+_________________ test_each_row_passes_on_the_stub[S-INFO-03] __________________
+
+row_id = 'S-INFO-03'
+
+    @pytest.mark.parametrize("row_id", ALL_ROWS)
+    def test_each_row_passes_on_the_stub(row_id):
+        result = run_row(ROWS[row_id], REPO)
+>       assert result.status == "pass", result.problems
+E       AssertionError: ["no reply contains 'mobile_number'"]
+E       assert 'fail' == 'pass'
+E         
+E         - pass
+E         + fail
+
+tests/test_eval_runner.py:32: AssertionError
+_ test_every_info_timeline_starts_in_progress_and_ends_at_its_outcome[S-INFO-03] _
+
+tmp_path = PosixPath('<tmp>/pytest-927/test_every_info_timeline_start2')
+row_id = 'S-INFO-03'
+
+    @pytest.mark.parametrize("row_id", INFO_ROWS)
+    def test_every_info_timeline_starts_in_progress_and_ends_at_its_outcome(tmp_path, row_id):
+        result = run_row(ROWS[row_id], REPO, keep=tmp_path)
+>       assert result.status == "pass", result.problems
+E       AssertionError: ["no reply contains 'mobile_number'"]
+E       assert 'fail' == 'pass'
+E         
+E         - pass
+E         + fail
+
+tests/test_request_status.py:169: AssertionError
+_ test_a_tour_scene_moves_the_sandbox_date_and_the_loop_starts_the_report_on_its_own _
+
+tmp_path = PosixPath('<tmp>/pytest-927/test_a_tour_scene_moves_the_sa0')
+
+    def test_a_tour_scene_moves_the_sandbox_date_and_the_loop_starts_the_report_on_its_own(tmp_path):
+        root = tour_root(tmp_path)
+        original = (root / "rules" / "rules.yaml").read_bytes()
+        done = run_tour(
+            root,
+            "date",
+            [
+                scene("S", "start"),
+                scene("AUTO", "advance_date", page="reports", seconds=1.0),
+            ],
+        )
+        assert done.returncode == 0, done.stdout + done.stderr
+        # The date moved while the tour ran, and the tour put the rules file back as it was.
+        assert (root / "rules" / "rules.yaml").read_bytes() == original
+        beat = heartbeat(root)
+>       assert beat["last_success_month"] == "2026-12"
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'last_success_month'
+
+tests/test_tour_hardening.py:88: KeyError
+=========================== short test summary info ============================
+FAILED tests/test_before_after.py::test_the_record_notice_lists_old_and_new_values_and_held_fields_keep_their_value
+FAILED tests/test_before_after.py::test_an_emergency_contact_renders_as_a_name_and_a_number
+FAILED tests/test_before_after.py::test_a_mobile_change_shows_the_old_and_new_number
+FAILED tests/test_before_after.py::test_a_partial_update_shows_the_held_mobile_as_it_is_and_never_the_number_asked_for
+FAILED tests/test_before_after.py::test_an_emergency_contact_change_shows_the_old_and_new_contact
+FAILED tests/test_before_after.py::test_a_fully_held_update_shows_only_the_current_value
+FAILED tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-INFO-03]
+FAILED tests/test_request_status.py::test_every_info_timeline_starts_in_progress_and_ends_at_its_outcome[S-INFO-03]
+FAILED tests/test_tour_hardening.py::test_a_tour_scene_moves_the_sandbox_date_and_the_loop_starts_the_report_on_its_own
+9 failed, 2247 passed in 644.07s (0:10:44)
+exit 1
