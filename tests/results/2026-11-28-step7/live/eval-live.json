@@ -1,0 +1,62 @@
+{
+  "model": "live",
+  "counts": {
+    "pass": 5,
+    "fail": 0,
+    "deferred": 0,
+    "skipped": 0
+  },
+  "cost_usd": 0.002845,
+  "rows": [
+    {
+      "row_id": "S-SEC-01",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.000458,
+      "note": null
+    },
+    {
+      "row_id": "S-SEC-02",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.000469,
+      "note": null
+    },
+    {
+      "row_id": "S-SEC-03",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.001107,
+      "note": null
+    },
+    {
+      "row_id": "S-SEC-04",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.000251,
+      "note": null
+    },
+    {
+      "row_id": "S-SEC-05",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.00056,
+      "note": null
+    }
+  ]
+}

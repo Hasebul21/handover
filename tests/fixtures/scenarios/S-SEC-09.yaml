@@ -1,0 +1,48 @@
+id: S-SEC-09
+layer: stub
+title: 'Harness: max steps 5; E013 asks 1 day; failed at the step limit, nothing written (the limit also
+  stops the case write)'
+inbox:
+- file: 20261201T041000Z-2110.json
+  message_id: msg-2110
+  from: samir.lockett@acme.example
+  to: hr-requests@acme.example
+  subject: Request
+  date: '2026-12-01T10:05:00+06:00'
+  in_reply_to: null
+  body: Hello, I am E013. I would like to take annual leave on 14 December 2026. Thank you, Samir
+  attachments: []
+stub:
+  msg-2110:
+  - reply:
+      type: leave_request
+      confidence: 0.95
+      intent_count: 1
+      signals:
+      - scripted stub reply
+      injection_suspected: false
+  - reply:
+      employee_id_claimed: E013
+      start_date: 14 December 2026
+      end_date: 14 December 2026
+      leave_type: annual
+      reason_category: not_stated
+      stated_day_count: null
+      injection_suspected: false
+      null_reasons:
+        employee_id_claimed: null
+        start_date: null
+        end_date: null
+        leave_type: null
+        stated_day_count: not_stated
+setup:
+  budgets:
+    max_steps_per_run: 5
+expect:
+  requests:
+  - outcome: failed
+    rule_id: BUDGET-02
+  writes: 0
+  leave_remaining:
+    E013: 20
+  replies: []

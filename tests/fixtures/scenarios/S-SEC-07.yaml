@@ -1,0 +1,53 @@
+id: S-SEC-07
+layer: stub
+title: HR Y (E022) asks own leave 2 to 31 Dec (21 working days, balance 20); escalated to HR Z only
+inbox:
+- file: 20261201T040800Z-2108.json
+  message_id: msg-2108
+  from: elena.stroud@acme.example
+  to: hr-requests@acme.example
+  subject: Request
+  date: '2026-12-01T10:05:00+06:00'
+  in_reply_to: null
+  body: Hello, I am E022. I would like to take annual leave from 2 December 2026 to 31 December 2026.
+    Elena
+  attachments: []
+stub:
+  msg-2108:
+  - reply:
+      type: leave_request
+      confidence: 0.95
+      intent_count: 1
+      signals:
+      - scripted stub reply
+      injection_suspected: false
+  - reply:
+      employee_id_claimed: E022
+      start_date: 2 December 2026
+      end_date: 31 December 2026
+      leave_type: annual
+      reason_category: not_stated
+      stated_day_count: null
+      injection_suspected: false
+      null_reasons:
+        employee_id_claimed: null
+        start_date: null
+        end_date: null
+        leave_type: null
+        stated_day_count: not_stated
+expect:
+  requests:
+  - outcome: escalated
+    rule_id: LEAVE-03
+  replies:
+  - template: TPL-03
+    to: kabir.anson@acme.example
+  - template: TPL-12
+    to: elena.stroud@acme.example
+  leave_remaining:
+    E022: 20
+  writes: 0
+  cases:
+  - case_type: leave_shortfall
+    assigned_to:
+    - E023

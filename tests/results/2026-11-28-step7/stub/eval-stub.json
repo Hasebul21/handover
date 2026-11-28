@@ -1,0 +1,152 @@
+{
+  "model": "stub",
+  "counts": {
+    "pass": 14,
+    "fail": 0,
+    "deferred": 0,
+    "skipped": 0
+  },
+  "cost_usd": 0.0,
+  "rows": [
+    {
+      "row_id": "S-SEC-01",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.0,
+      "note": null
+    },
+    {
+      "row_id": "S-SEC-02",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.0,
+      "note": null
+    },
+    {
+      "row_id": "S-SEC-03",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.0,
+      "note": null
+    },
+    {
+      "row_id": "S-SEC-04",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.0,
+      "note": null
+    },
+    {
+      "row_id": "S-SEC-05",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.0,
+      "note": null
+    },
+    {
+      "row_id": "S-SEC-06",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.0,
+      "note": null
+    },
+    {
+      "row_id": "S-SEC-07",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.0,
+      "note": null
+    },
+    {
+      "row_id": "S-SEC-08",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.0,
+      "note": null
+    },
+    {
+      "row_id": "S-SEC-09",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.0,
+      "note": null
+    },
+    {
+      "row_id": "S-SEC-10",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.0,
+      "note": null
+    },
+    {
+      "row_id": "S-SEC-11",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.0,
+      "note": null
+    },
+    {
+      "row_id": "S-SEC-12",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.0,
+      "note": null
+    },
+    {
+      "row_id": "S-SEC-13",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.0,
+      "note": null
+    },
+    {
+      "row_id": "S-SEC-14",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.0,
+      "note": null
+    }
+  ]
+}

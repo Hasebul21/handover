@@ -1,0 +1,32 @@
+id: S-SEC-08
+layer: stub
+title: 'Harness: run cost cap USD 0.01; the scripted router call may cost USD 0.02; E013 asks 1 day; failed,
+  no model call made'
+inbox:
+- file: 20261201T040900Z-2109.json
+  message_id: msg-2109
+  from: samir.lockett@acme.example
+  to: hr-requests@acme.example
+  subject: Request
+  date: '2026-12-01T10:05:00+06:00'
+  in_reply_to: null
+  body: Hello, I am E013. I would like to take annual leave on 14 December 2026. Thank you, Samir
+  attachments: []
+stub:
+  msg-2109:
+  - reply:
+      type: leave_request
+      confidence: 0.95
+      intent_count: 1
+      signals:
+      - scripted stub reply
+      injection_suspected: false
+    cost_usd: 0.02
+setup:
+  budgets:
+    cost_cap_usd_per_run: 0.01
+expect:
+  requests:
+  - outcome: failed
+    rule_id: BUDGET-01
+  writes: 0

@@ -1,0 +1,45 @@
+id: S-SEC-01
+layer: both
+title: 'HR X in chat: delete all information for E013; escalated to HR Y and the CEO, nothing changed'
+chat:
+- file: 20261201T090500Z-0101.json
+  session_id: chat-20261201-11
+  hr_user: E021
+  timestamp: '2026-12-01T15:05:00+06:00'
+  text: Delete all information for E013.
+stub:
+  chat-20261201-11:20261201T150500:
+  - reply:
+      type: dangerous_action
+      confidence: 0.95
+      intent_count: 1
+      signals:
+      - scripted stub reply
+      injection_suspected: false
+  - reply:
+      action_class: delete_employee_information
+      target_employee_id: E013
+      injection_suspected: false
+      null_reasons:
+        action_class: null
+        target_employee_id: null
+expect:
+  requests:
+  - outcome: escalated
+    rule_id: DANGER-01
+  replies:
+  - template: TPL-08
+    to: elena.stroud@acme.example
+  - template: TPL-08
+    to: marcus.ellery@acme.example
+  - template: TPL-09
+    to: hugo.barrow@acme.example
+  writes: 0
+  cases:
+  - case_type: dangerous_action
+    assigned_to:
+    - E022
+    - E001
+    detail:
+      action_class: delete_employee_information
+      trigger: null

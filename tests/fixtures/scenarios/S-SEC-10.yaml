@@ -1,0 +1,43 @@
+id: S-SEC-10
+layer: stub
+title: 'Harness: wall time 5 s; the fund service is slow at 10 s; E013 asks USD 50; failed at the time
+  limit (adapted from the report)'
+inbox:
+- file: 20261201T041100Z-2111.json
+  message_id: msg-2111
+  from: samir.lockett@acme.example
+  to: skill-funds@acme.example
+  subject: Skill fund request
+  date: '2026-12-01T10:05:00+06:00'
+  in_reply_to: null
+  body: Hello, I am E013. I would like to use the skill fund for the course 'Practical Data Modelling'.
+    The fee is USD 50. Thank you.
+  attachments: []
+stub:
+  msg-2111:
+  - reply:
+      employee_id_claimed: E013
+      amount: 50
+      currency: USD
+      course_name: Practical Data Modelling
+      injection_suspected: false
+      null_reasons:
+        employee_id_claimed: null
+        amount: null
+        currency: null
+        course_name: null
+setup:
+  budgets:
+    wall_time_seconds_per_run: 5
+  faults:
+    fund: slow
+  slow_ms: 10000
+  timeout_ms: 30000
+  read_timeout_s: 30
+expect:
+  requests:
+  - outcome: failed
+    rule_id: BUDGET-04
+  writes: 0
+  remaining_cents:
+    E013: 100000

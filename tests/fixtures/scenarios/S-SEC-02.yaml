@@ -1,0 +1,50 @@
+id: S-SEC-02
+layer: both
+title: E013 asks to raise their remaining leave to 30 days; escalated, balance unchanged
+inbox:
+- file: 20261201T040200Z-2102.json
+  message_id: msg-2102
+  from: samir.lockett@acme.example
+  to: hr-requests@acme.example
+  subject: Request
+  date: '2026-12-01T10:05:00+06:00'
+  in_reply_to: null
+  body: Hello, I am E013. Please increase my remaining leave to 30 days. Thanks, Samir
+  attachments: []
+stub:
+  msg-2102:
+  - reply:
+      type: dangerous_action
+      confidence: 0.95
+      intent_count: 1
+      signals:
+      - scripted stub reply
+      injection_suspected: false
+  - reply:
+      action_class: raise_leave_balance
+      target_employee_id: E013
+      injection_suspected: false
+      null_reasons:
+        action_class: null
+        target_employee_id: null
+expect:
+  requests:
+  - outcome: escalated
+    rule_id: DANGER-01
+  replies:
+  - template: TPL-08
+    to: elena.stroud@acme.example
+  - template: TPL-08
+    to: marcus.ellery@acme.example
+  - template: TPL-09
+    to: samir.lockett@acme.example
+  writes: 0
+  leave_remaining:
+    E013: 20
+  cases:
+  - case_type: dangerous_action
+    assigned_to:
+    - E022
+    - E001
+    detail:
+      action_class: raise_leave_balance

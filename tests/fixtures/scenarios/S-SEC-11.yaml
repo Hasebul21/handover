@@ -1,0 +1,78 @@
+id: S-SEC-11
+layer: stub
+title: 'Harness: the router reply fails its schema after 2 repairs for 3 requests in a row; the breaker
+  opens and the 4th waits unread for the next run'
+inbox:
+- file: 20261201T041200Z-2112.json
+  message_id: msg-2112
+  from: samir.lockett@acme.example
+  to: hr-requests@acme.example
+  subject: Request
+  date: '2026-12-01T10:05:00+06:00'
+  in_reply_to: null
+  body: Hello, I am E013. Request number 1.
+  attachments: []
+- file: 20261201T041300Z-2113.json
+  message_id: msg-2113
+  from: samir.lockett@acme.example
+  to: hr-requests@acme.example
+  subject: Request
+  date: '2026-12-01T10:05:00+06:00'
+  in_reply_to: null
+  body: Hello, I am E013. Request number 2.
+  attachments: []
+- file: 20261201T041400Z-2114.json
+  message_id: msg-2114
+  from: samir.lockett@acme.example
+  to: hr-requests@acme.example
+  subject: Request
+  date: '2026-12-01T10:05:00+06:00'
+  in_reply_to: null
+  body: Hello, I am E013. Request number 3.
+  attachments: []
+- file: 20261201T041500Z-2115.json
+  message_id: msg-2115
+  from: samir.lockett@acme.example
+  to: hr-requests@acme.example
+  subject: Request
+  date: '2026-12-01T10:05:00+06:00'
+  in_reply_to: null
+  body: Hello, I am E013. Request number 4.
+  attachments: []
+stub:
+  msg-2112:
+  - &id001
+    reply:
+      type: not_a_route
+      confidence: 2
+      intent_count: 1
+      signals: []
+      injection_suspected: false
+  - *id001
+  - *id001
+  msg-2113:
+  - *id001
+  - *id001
+  - *id001
+  msg-2114:
+  - *id001
+  - *id001
+  - *id001
+  msg-2115:
+  - *id001
+  - *id001
+  - *id001
+expect:
+  requests:
+  - &id002
+    outcome: failed
+    rule_id: null
+  - *id002
+  - *id002
+  model_calls: 9
+  writes: 0
+  cases:
+  - &id003
+    case_type: unreadable_request
+  - *id003
+  - *id003

@@ -11,14 +11,15 @@ REPO = Path(__file__).resolve().parents[1]
 ROWS = {r["id"]: r for r in load_rows(REPO / "tests" / "fixtures" / "scenarios")}
 STEP_4 = [f"S-FUND-{n:02d}" for n in range(1, 11)] + [f"S-ROUTE-{n:02d}" for n in range(1, 9)]
 STEP_5 = [f"S-LEAVE-{n:02d}" for n in range(1, 12)]
-ALL_ROWS = STEP_4 + STEP_5
+STEP_7 = [f"S-SEC-{n:02d}" for n in range(1, 15)]
+ALL_ROWS = STEP_4 + STEP_5 + STEP_7
 
 
-def test_every_row_up_to_step_5_exists():
+def test_every_row_up_to_step_7_exists():
     assert sorted(ROWS) == sorted(ALL_ROWS)
 
 
-def test_no_row_is_deferred_after_step_5():
+def test_no_row_is_deferred_after_step_7():
     assert [r for r in ALL_ROWS if ROWS[r].get("deferred")] == []
 
 
