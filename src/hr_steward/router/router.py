@@ -1,7 +1,7 @@
 """The router: channel first (ROUTE-01), then the P-ROUTE model call, then a typed outcome.
 
-The model gives a label, a confidence, an intent count and short signals. Code turns that
-into one of these outcomes, in this order:
+The model gives a label, a confidence, an intent count and up to four signal labels. Code turns
+that into one of these outcomes, in this order:
 
 1. `needs_input`: two or more intents (ROUTE-03), checked before the confidence.
 2. `unclear`: no intent, or a confidence under `routes.confidence_threshold` (ROUTE-02).
@@ -12,6 +12,10 @@ into one of these outcomes, in this order:
 The request outcome, template, phrase and rule ID of each typed outcome come from
 `routes.router_outcomes` in the rules file. A failed model call ends as `failed` or
 `cancelled`, with the cause from the retry policy.
+
+The signal labels only report. Each must be on `routes.signal_labels` (ROUTE-06). Any other
+text is recorded as `routes.signal_label_fallback`, with the original masked like any free
+text, so model text never reaches the trace unmasked.
 """
 
 import asyncio
@@ -24,7 +28,7 @@ from hr_steward.policy.rules import Rules
 from hr_steward.router.prompts import Message, build_repair_request, build_route_request
 from hr_steward.runtime.dispatcher import Dispatcher
 from hr_steward.runtime.model_call import RetryPolicy, Sleep, call_model
-from hr_steward.runtime.redact import readable
+from hr_steward.runtime.redact import redact
 
 ROUTE_FEATURES = {
     "fund_request": "fund",
@@ -36,6 +40,7 @@ ROUTE_FEATURES = {
     "other": "route",
 }
 INJECTION_RULE = "DANGER-05"
+LABEL_RULE = "ROUTE-06"
 
 Kind = Literal["routed", "unclear", "needs_input", "unsupported", "failed", "cancelled"]
 
@@ -84,7 +89,7 @@ async def route_message(
         decision = RouteDecision(
             kind="routed", route=channel.route, decided_by="channel", rule_ids=("ROUTE-01",)
         )
-        _record(dispatcher, request_id, message.channel, decision, signals=None)
+        _record(dispatcher, request_id, message.channel, decision)
         return decision
 
     request = build_route_request(message, exclude=exclude)
@@ -124,8 +129,24 @@ async def route_message(
             call_id=outcome.call_ids[-1],
             rule_ids=[INJECTION_RULE],
         )
-    _record(dispatcher, request_id, message.channel, decision, signals=reply["signals"])
+    labels, masked = check_labels(reply["signals"], routes)
+    _record(dispatcher, request_id, message.channel, decision, labels=labels, masked=masked)
     return decision
+
+
+def check_labels(signals: list[str], routes: Any) -> tuple[list[str], list[str]]:
+    """ROUTE-06. A label on the list stays as it is. Any other text becomes the fallback
+    label, and the original is masked like any other free text. Order is kept."""
+    listed = set(routes.signal_labels)
+    labels: list[str] = []
+    masked: list[str] = []
+    for signal in signals or []:
+        if isinstance(signal, str) and signal in listed:
+            labels.append(signal)
+        else:
+            labels.append(routes.signal_label_fallback)
+            masked.append(redact(signal))
+    return labels, masked
 
 
 def decide_route(
@@ -180,8 +201,13 @@ def _record(
     request_id: str,
     channel: str,
     decision: RouteDecision,
-    signals: list[str] | None,
+    labels: list[str] | None = None,
+    masked: list[str] | None = None,
 ) -> None:
+    extra: dict[str, Any] = {}
+    if masked:
+        # Text that is not a listed label: only its masked form is kept (ROUTE-06).
+        extra["signals_masked"] = masked
     dispatcher.record_control(
         "route",
         request_id=request_id,
@@ -192,8 +218,16 @@ def _record(
         intent_count=decision.intent_count,
         decided_by=decision.decided_by,
         channel=channel,
-        # Signals are model text about the message, so they are masked like any free text.
-        signals=[readable(s, 60) for s in signals] if signals else None,
+        # Labels from routes.signal_labels only (ROUTE-06). Never the model's own words.
+        signals=labels or None,
         call_id=decision.call_ids[-1] if decision.call_ids else None,
         rule_ids=list(decision.rule_ids),
+        **extra,
     )
+    if masked:
+        dispatcher.record_control(
+            "signal_label_replaced",
+            request_id=request_id,
+            count=len(masked),
+            rule_ids=[LABEL_RULE],
+        )
