@@ -21,6 +21,7 @@ from typing import Any
 from hr_steward.report.classify import DAY_CODES, TOTAL_KEYS
 
 FORMULA_STARTS = ("=", "+", "-", "@")
+CONTROL_STARTS = ("\t", "\r")
 CODE_CLASSES = {code: cls for cls, code in DAY_CODES.items()}
 CSV_COLUMNS = ("record", "employee_id", "team", "day", "class", "why", "leave_type", "count")
 DAY_CLASSES = ("present", "approved_leave", "unapproved_absence", "data_gap", "weekend_or_holiday")
@@ -53,12 +54,20 @@ SKIPPED_WORDS = {
 
 
 def csv_escape(cell: str) -> str:
-    """REPORT-08: a cell that a spreadsheet would run as a formula gets an apostrophe."""
-    return "'" + cell if cell.startswith(FORMULA_STARTS) else cell
+    """REPORT-08: a cell that a spreadsheet would run as a formula gets an apostrophe.
+
+    That is a cell starting with `=`, `+`, `-` or `@`, and also one starting with a tab or a
+    carriage return, or with spaces before one of those characters, because some
+    spreadsheets skip them before they look for a formula."""
+    return "'" + cell if _formula_like(cell) else cell
+
+
+def _formula_like(cell: str) -> bool:
+    return cell.startswith(CONTROL_STARTS) or cell.lstrip(" ").startswith(FORMULA_STARTS)
 
 
 def _unescape(cell: str) -> str:
-    return cell[1:] if cell.startswith("'") and cell[1:2] in FORMULA_STARTS else cell
+    return cell[1:] if cell.startswith("'") and _formula_like(cell[1:]) else cell
 
 
 def _cell(value: Any) -> str:

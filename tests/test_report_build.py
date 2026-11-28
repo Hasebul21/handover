@@ -309,7 +309,9 @@ def test_the_report_states_facts_and_gives_no_reasons_or_advice():
 # --- REPORT-08: CSV escaping ---
 
 
-@pytest.mark.parametrize("cell", ["=SUM(A1:A9)", "+1", "-2", "@cmd"])
+@pytest.mark.parametrize(
+    "cell", ["=SUM(A1:A9)", "+1", "-2", "@cmd", "\t=1+1", "\r=1", "  =HYPERLINK(1)", " @x"]
+)
 def test_a_cell_that_starts_with_a_formula_character_is_escaped(cell):
     assert csv_escape(cell) == "'" + cell
 
