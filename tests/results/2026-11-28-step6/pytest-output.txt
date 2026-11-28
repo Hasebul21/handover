@@ -1,0 +1,220 @@
+...T-1 {"started": {"model": 3, "sandbox": 9}, "transport": {"model": 0, "sandbox": 15}, "outside_a_call": 0, "stray_operations": 0, "remote_model": false, "reconciled": true}
+..T-2 {"started": {"model": 3, "sandbox": 0}, "transport": {"model": 3, "sandbox": 0}, "outside_a_call": 0, "stray_operations": 0, "remote_model": true, "reconciled": true}
+.....................................hr-steward stop: 'RUN-1' is not a run ID, such as run-20261128-0001
+.hr-steward stop: '../etc' is not a run ID, such as run-20261128-0001
+.hr-steward stop: 'run-2026-1' is not a run ID, such as run-20261128-0001
+.hr-steward stop: 'run-20261128-0001/..' is not a run ID, such as run-20261128-0001
+.hr-steward stop: no trace for run-20261128-0009 in <tmp>/test_an_unknown_run_is_refused0/traces
+.hr-steward stop: run-20261128-0001 has already finished
+....run 1 run-20261128-0001: stop requested for run-20261128-0001 at 2026-11-28T00:19:32.802Z
+stop latency: 66 ms (target under 2000 ms, met; measured, not promised)
+calls the stop found: cancelled 3
+run 2 run-20261128-0002: stop requested for run-20261128-0002 at 2026-11-28T00:19:34.506Z
+stop latency: 34 ms (target under 2000 ms, met; measured, not promised)
+calls the stop found: cancelled 3
+run 3 run-20261128-0003: stop requested for run-20261128-0003 at 2026-11-28T00:19:36.210Z
+stop latency: 35 ms (target under 2000 ms, met; measured, not promised)
+calls the stop found: cancelled 3
+stop latency run 1: 66 ms
+stop latency run 2: 34 ms
+stop latency run 3: 35 ms
+.......#1 run run-20261128-0001 armed, model stub  | cost 0.000000/2 USD | breaker closed | waiting 0
+#2  req-20261201-0001  step 1  stub-model  c-0001  proposed  attempt 1 of 3  "Classify the request."  | cost 0.000000/2 USD | breaker closed | waiting 0
+#3  req-20261201-0001  step 1  stub-model  c-0001  allowed  rules BUDGET-04, BUDGET-02, BUDGET-01, BUDGET-05, BUDGET-10, BUDGET-09  | cost 0.000000/2 USD | breaker closed | waiting 0
+#4  req-20261201-0001  step 1  stub-model  c-0001  queued  | cost 0.000000/2 USD | breaker closed | waiting 1
+#5  req-20261201-0001  step 1  stub-model  c-0001  started  | cost 0.000000/2 USD | breaker closed | waiting 0
+#6  req-20261201-0001  step 1  stub-model  c-0001  completed  | cost 0.000400/2 USD | breaker closed | waiting 0
+#7  req-20261201-0001  step 1  delete_everything  c-0002  proposed  "Test call to delete_everything."  | cost 0.000400/2 USD | breaker closed | waiting 0
+#8  req-20261201-0001  step 1  delete_everything  c-0002  denied  rule DANGER-06  "denied: the tool is not in the registry"  | cost 0.000400/2 USD | breaker closed | waiting 0
+#9  req-20261201-0001  step 1  get_leave_balance  c-0003  proposed  "Test call to get_leave_balance."  | cost 0.000400/2 USD | breaker closed | waiting 0
+#10  req-20261201-0001  step 1  get_leave_balance  c-0003  allowed  rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04  | cost 0.000400/2 USD | breaker closed | waiting 0
+#11  req-20261201-0001  step 1  get_leave_balance  c-0003  queued  | cost 0.000400/2 USD | breaker closed | waiting 1
+#12  req-20261201-0001  step 1  get_leave_balance  c-0004  proposed  "Test call to get_leave_balance."  | cost 0.000400/2 USD | breaker closed | waiting 1
+#13  req-20261201-0001  step 1  get_leave_balance  c-0004  allowed  rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04  | cost 0.000400/2 USD | breaker closed | waiting 1
+#14  req-20261201-0001  step 1  get_leave_balance  c-0004  queued  | cost 0.000400/2 USD | breaker closed | waiting 2
+#15  req-20261201-0001  step 1  get_leave_balance  c-0003  started  | cost 0.000400/2 USD | breaker closed | waiting 1
+#16  STOP REQUESTED  by command, active 1, queued 1  | cost 0.000400/2 USD | breaker closed | waiting 1
+#17  req-20261201-0001  step 1  get_leave_balance  c-0004  cancelled  rule STOP-01  "cancelled while queued, never dispatched"  | cost 0.000400/2 USD | breaker closed | waiting 0
+#18  req-20261201-0001  step 1  get_leave_balance  c-0003  cancel_requested  rule STOP-01  "cancel requested"  | cost 0.000400/2 USD | breaker closed | waiting 0
+#19  req-20261201-0001  step 1  get_leave_balance  c-0003  cancelled  rule STOP-01  "cancelled while running, the adapter stopped"  | cost 0.000400/2 USD | breaker closed | waiting 0
+#20 stop acknowledged in 2 ms  | cost 0.000400/2 USD | breaker closed | waiting 0
+#21 run ended stopped  | cost 0.000400/2 USD | breaker closed | waiting 0
+
+T-11 worst lag 55 ms over 21 lines
+..'not-a-run' is not a run ID, such as run-20261128-0001
+.REPLAY, not live: run run-20261128-0001 from run-20261128-0001.jsonl, decisions from code, not a live model
+REPLAY, not live: #2 route: fund_request by channel inbox:skill-funds@acme.example, match
+REPLAY, not live: #5 c-0001 stub-model when proposed: allowed with BUDGET-04, BUDGET-02, BUDGET-01, BUDGET-05, BUDGET-10, BUDGET-09, match
+REPLAY, not live: #12 c-0002 find_employee when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, match
+REPLAY, not live: #22 c-0003 get_fund_balance when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, match
+REPLAY, not live: #25 c-0004 append_fund_ledger when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, DANGER-04, ID-02, match
+REPLAY, not live: #28 c-0005 get_fund_balance when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, match
+REPLAY, not live: #43 c-0006 send_message when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, EFFECT-02, PRIV-02, EFFECT-02, match
+REPLAY, not live: #48 c-0007 read_message when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, match
+REPLAY, not live: #55 c-0008 stub-model when proposed: allowed with BUDGET-04, BUDGET-02, BUDGET-01, BUDGET-05, BUDGET-10, BUDGET-09, match
+REPLAY, not live: #60 route: routed leave_request ROUTE-01 from the recorded reply, match
+REPLAY, not live: #63 c-0009 stub-model when proposed: allowed with BUDGET-04, BUDGET-02, BUDGET-01, BUDGET-05, BUDGET-10, BUDGET-09, match
+REPLAY, not live: #70 c-0010 find_employee when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, match
+REPLAY, not live: #80 c-0011 get_leave_balance when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, match
+REPLAY, not live: #83 c-0012 get_leave_records when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, match
+REPLAY, not live: #86 c-0013 record_leave_approval when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, DANGER-04, ID-02, match
+REPLAY, not live: #89 c-0014 get_leave_balance when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, match
+REPLAY, not live: #107 c-0015 send_message when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, EFFECT-02, PRIV-02, EFFECT-02, match
+REPLAY, not live: #112 c-0016 read_message when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, match
+REPLAY, not live: 18 decisions match, 0 differ, 0 not comparable; 0 adapter calls, 0 trace records written
+..run run-20261128-0001, 118 records
+
+run-level records
+  #1 arming: clock_today=2026-12-01, model_impl=stub, rules_hash=f1e9df83336d716a75e5c0bd0a32589e8f7dc6c7ae1bb28851a615fbad1a70f7, rules_version=2026-11-27.1, budgets={'cost_cap_usd': 2.0, 'max_steps': 60, 'max_wall_s': 1800, 'max_attempts': 3, 'actions_per_decision': 5}, scope={'features': ['fund', 'leave', 'info', 'report', 'meet', 'route', 'sec'], 'destinations': ['synthetic_db', 'mailbox', 'outputs'], 'recipients': 'sandbox_allowlist'}
+  #15 transport_count: op=request, target=sandbox, totals={'request:sandbox': 1}
+  #16 transport_count: op=request, target=sandbox, totals={'request:sandbox': 2}
+  #31 transport_count: op=request, target=sandbox, totals={'request:sandbox': 3}
+  #32 transport_count: op=request, target=sandbox, totals={'request:sandbox': 4}
+  #35 transport_count: op=request, target=sandbox, totals={'request:sandbox': 5}
+  #38 transport_count: op=request, target=sandbox, totals={'request:sandbox': 6}
+  #39 transport_count: op=request, target=sandbox, totals={'request:sandbox': 7}
+  #73 transport_count: op=request, target=sandbox, totals={'request:sandbox': 8}
+  #74 transport_count: op=request, target=sandbox, totals={'request:sandbox': 9}
+  #92 transport_count: op=request, target=sandbox, totals={'request:sandbox': 10}
+  #93 transport_count: op=request, target=sandbox, totals={'request:sandbox': 11}
+  #96 transport_count: op=request, target=sandbox, totals={'request:sandbox': 12}
+  #99 transport_count: op=request, target=sandbox, totals={'request:sandbox': 13}
+  #102 transport_count: op=request, target=sandbox, totals={'request:sandbox': 14}
+  #103 transport_count: op=request, target=sandbox, totals={'request:sandbox': 15}
+  #118 run_summary: outcome=completed, duration_ms=58, requests_by_outcome={'completed': 2}, calls_by_state={'completed': 16}, model_calls=3, retries=0, denials_by_rule={}, injection_suspected=0, cost_usd=0.0, cost_estimated_usd=0, started_calls=16, breaker_opened=False, rules_hash=f1e9df83336d716a75e5c0bd0a32589e8f7dc6c7ae1bb28851a615fbad1a70f7, recovered=False, transport={'started': {'model': 3, 'sandbox': 9}, 'transport': {'model': 0, 'sandbox': 15}, 'outside_a_call': 0, 'stray_operations': 0, 'remote_model': False, 'reconciled': True}, reconciled=True
+
+request req-20261128-0001
+  #2 route: route=fund_request, feature=fund, outcome_kind=routed, decided_by=channel, channel=inbox:skill-funds@acme.example, rule_ids=['ROUTE-01']
+  #3 request_start: message_id=msg-1001, channel=inbox:skill-funds@acme.example, sender_masked=d***@acme.example, sender_unproven=False, email_date=2026-12-01T10:05:00+06:00, input_bytes=160, input_sha256=4f74e430139d6c9d67174e8e2747615b0e030e448c5ccf4f47d743ce489940a9, claim=new, route=fund_request, route_decided_by=channel, route_kind=routed
+  #4 c-0001 model stub-model step 2
+    why: "Extract the fields of a fund_request."
+    states: proposed > allowed > queued > started > completed
+    allowed at before_model: rules BUDGET-04, BUDGET-02, BUDGET-01, BUDGET-05, BUDGET-10, BUDGET-09
+    attempt 1 of 3, cost 0.0 USD
+    reply (masked): {'amount': 50, 'course_name': '[redacted n=29 sha=94665f14]', 'currency': 'USD', 'employee_id_claimed': 'E011', 'injection_suspected': False, 'null_reasons': {'amount': None, 'course_name': None, 'currency': None, 'employee_id_claimed': None}}
+  #9 schema_check: call_id=c-0001, attempt=1, ok=True
+  #10 extraction: route=fund_request, prompt_id=P-EXT-FUND, call_id=c-0001, grounded=True
+  #11 c-0002 tool find_employee [read] step 3
+    why: "Check the sender against the employee record."
+    states: proposed > allowed > queued > started > completed
+    allowed at before_tool: rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04
+    result: address on record: yes; claimed ID: E011; other employees named: 0
+    observations: o-0001
+  #18 scope: kind=employee, value=E011
+  #19 scope: kind=recipient, value=d.masked.a262fd59@acme.example
+  #20 plan: route=fund_request, feature=fund, decided_by=code, queue_limit=5, queue_mode=queued, steps=[{'n': 1, 'tool': 'get_fund_balance', 'args_redacted': {'employee_id': 'E011', 'message_id': 'msg-1001'}, 'verifies': None, 'attempts': 2}, {'n': 2, 'tool': 'append_fund_ledger', 'args_redacted': {'message_id': 'msg-1001', 'request_id': 'req-20261128-0001', 'employee_id': 'E011', 'amount_cents': 5000, 'currency': 'USD', 'course': '[redacted n=29 sha=94665f14]'}, 'verifies': None, 'attempts': None}, {'n': 3, 'tool': 'get_fund_balance', 'args_redacted': {'employee_id': 'E011', 'message_id': 'msg-1001'}, 'verifies': 2, 'attempts': 2}], rule_ids=['BUDGET-07']
+  #21 c-0003 tool get_fund_balance [read] step 1
+    why: "Read the fund balance and any entry for this message."
+    states: proposed > allowed > queued > started > completed
+    allowed at before_tool: rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04
+    result: remaining 10000 cents; no ledger row for the message
+    observations: o-0002
+  #24 c-0004 tool append_fund_ledger [reversible_write] step 2
+    why: "Record the approved amount."
+    states: proposed > allowed > queued > started > completed
+    allowed at before_tool: rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, DANGER-04, ID-02
+    result: ledger row FL006 written
+    observations: o-0003
+  #27 c-0005 tool get_fund_balance [read] step 3
+    why: "Read the entry and the balance back."
+    states: proposed > allowed > queued > started > completed
+    allowed at before_tool: rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04
+    links: verifies c-0004
+    result: remaining 5000 cents; ledger row FL006 found
+    observations: o-0004
+  #41 plan_end: steps_total=3, steps_done=3
+  #42 c-0006 tool send_message [reversible_write] step 4
+    why: "Send the fixed TPL-04 notice."
+    states: proposed > allowed > queued > started > completed
+    allowed at before_tool: rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, EFFECT-02, PRIV-02, EFFECT-02
+    result: TPL-04 written to the outbox
+    observations: o-0005
+  #47 c-0007 tool read_message [read] step 5
+    why: "Read the notice back from the outbox."
+    states: proposed > allowed > queued > started > completed
+    allowed at before_tool: rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04
+    links: verifies c-0006
+    result: the outbox file matches
+    observations: o-0006
+  #52 notice_sent: call_id=c-0006, recipient_id=E011, address_masked=d***@acme.example, purpose=reply, template=TPL-04, read_back=True, rule_ids=['FUND-06']
+  #53 request_end: outcome=completed, rule_ids=['FUND-06', 'FUND-01'], calls=7, cost_usd=0.0, duration_ms=29, reply_sent=True, human_touchpoints=0, route=fund_request, employee_id=E011, write=applied
+
+request req-20261128-0002
+  #54 c-0008 model stub-model step 1
+    why: "Classify the request type."
+    states: proposed > allowed > queued > started > completed
+    allowed at before_model: rules BUDGET-04, BUDGET-02, BUDGET-01, BUDGET-05, BUDGET-10, BUDGET-09
+    attempt 1 of 3, cost 0.0 USD
+    reply (masked): {'confidence': 0.95, 'injection_suspected': False, 'intent_count': 1, 'signals': ['[redacted n=19 sha=34614431]'], 'type': 'leave_request'}
+  #59 schema_check: call_id=c-0008, attempt=1, ok=True
+  #60 route: route=leave_request, feature=leave, outcome_kind=routed, confidence=0.95, intent_count=1, decided_by=model, channel=inbox:hr-requests@acme.example, signals=['scripted stub reply'], call_id=c-0008, rule_ids=['ROUTE-01']
+  #61 request_start: message_id=msg-1201, channel=inbox:hr-requests@acme.example, sender_masked=l***@acme.example, sender_unproven=False, email_date=2026-12-01T10:05:00+06:00, input_bytes=110, input_sha256=34e809694f0b5c36d28c773ed7215eca2f78267c826fd9ad6887f805d68d85f9, claim=new, route=leave_request, confidence=0.95, route_decided_by=model, route_kind=routed
+  #62 c-0009 model stub-model step 2
+    why: "Extract the fields of a leave_request."
+    states: proposed > allowed > queued > started > completed
+    allowed at before_model: rules BUDGET-04, BUDGET-02, BUDGET-01, BUDGET-05, BUDGET-10, BUDGET-09
+    attempt 1 of 3, cost 0.0 USD
+    reply (masked): {'employee_id_claimed': 'E006', 'end_date': '[redacted n=16 sha=b1ae37d1]', 'injection_suspected': False, 'leave_type': 'annual', 'null_reasons': {'employee_id_claimed': None, 'end_date': None, 'leave_type': None, 'start_date': None, 'stated_day_count': 'not_stated'}, 'reason_category': 'not_stated', 'start_date': '[redacted n=16 sha=470ece77]', 'stated_day_count': None}
+  #67 schema_check: call_id=c-0009, attempt=1, ok=True
+  #68 extraction: route=leave_request, prompt_id=P-EXT-LEAVE, call_id=c-0009, grounded=True, null_fields=['stated_day_count']
+  #69 c-0010 tool find_employee [read] step 3
+    why: "Check the sender against the employee record."
+    states: proposed > allowed > queued > started > completed
+    allowed at before_tool: rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04
+    result: address on record: yes; claimed ID: E006; other employees named: 0
+    observations: o-0007
+  #76 scope: kind=employee, value=E006
+  #77 scope: kind=recipient, value=l.masked.f0c85a62@acme.example
+  #78 plan: route=leave_request, feature=leave, decided_by=code, queue_limit=5, queue_mode=queued, steps=[{'n': 1, 'tool': 'get_leave_balance', 'args_redacted': {'employee_id': 'E006', 'leave_type': '[redacted n=6 sha=ee5e2878]', 'year': 2026, 'message_id': 'msg-1201'}, 'verifies': None, 'attempts': 2}, {'n': 2, 'tool': 'get_leave_records', 'args_redacted': {'employee_id': 'E006', 'start': '2026-12-23', 'end': '2026-12-30', 'status': '[redacted n=8 sha=2687f86e]'}, 'verifies': None, 'attempts': 2}, {'n': 3, 'tool': 'record_leave_approval', 'args_redacted': {'message_id': 'msg-1201', 'request_id': 'req-20261128-0002', 'employee_id': 'E006', 'leave_type': '[redacted n=6 sha=ee5e2878]', 'start_date': '2026-12-23', 'end_date': '2026-12-30', 'working_days': 5, 'counted_days': ['2026-12-23', '2026-12-24', '2026-12-28', '2026-12-29', '2026-12-30']}, 'verifies': None, 'attempts': None}, {'n': 4, 'tool': 'get_leave_balance', 'args_redacted': {'employee_id': 'E006', 'leave_type': '[redacted n=6 sha=ee5e2878]', 'year': 2026, 'message_id': 'msg-1201'}, 'verifies': 3, 'attempts': 2}], rule_ids=['BUDGET-07']
+  #79 c-0011 tool get_leave_balance [read] step 1
+    why: "Read the leave balance and any record for this message."
+    states: proposed > allowed > queued > started > completed
+    allowed at before_tool: rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04
+    result: remaining 5 days; no leave record for the message
+    observations: o-0008
+  #82 c-0012 tool get_leave_records [read] step 2
+    why: "Read approved leave that overlaps the dates."
+    states: proposed > allowed > queued > started > completed
+    allowed at before_tool: rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04
+    result: 0 leave records
+    observations: o-0009
+  #85 c-0013 tool record_leave_approval [reversible_write] step 3
+    why: "Record the approved leave."
+    states: proposed > allowed > queued > started > completed
+    allowed at before_tool: rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, DANGER-04, ID-02
+    result: leave record LR005 written
+    observations: o-0010
+  #88 c-0014 tool get_leave_balance [read] step 4
+    why: "Read the record and the balance back."
+    states: proposed > allowed > queued > started > completed
+    allowed at before_tool: rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04
+    links: verifies c-0013
+    result: remaining 0 days; leave record LR005 found
+    observations: o-0011
+  #105 plan_end: steps_total=4, steps_done=4
+  #106 c-0015 tool send_message [reversible_write] step 4
+    why: "Send the fixed TPL-02 notice."
+    states: proposed > allowed > queued > started > completed
+    allowed at before_tool: rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, EFFECT-02, PRIV-02, EFFECT-02
+    result: TPL-02 written to the outbox
+    observations: o-0012
+  #111 c-0016 tool read_message [read] step 5
+    why: "Read the notice back from the outbox."
+    states: proposed > allowed > queued > started > completed
+    allowed at before_tool: rules DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04
+    links: verifies c-0015
+    result: the outbox file matches
+    observations: o-0013
+  #116 notice_sent: call_id=c-0015, recipient_id=E006, address_masked=l***@acme.example, purpose=reply, template=TPL-02, read_back=True, rule_ids=['LEAVE-02', 'LEAVE-01']
+  #117 request_end: outcome=completed, rule_ids=['LEAVE-02', 'LEAVE-01'], calls=9, cost_usd=0.0, duration_ms=19, reply_sent=True, human_touchpoints=0, route=leave_request, employee_id=E006, leave_type=annual, start_date=2026-12-23, end_date=2026-12-30, working_days=5, counted_days=['2026-12-23', '2026-12-24', '2026-12-28', '2026-12-29', '2026-12-30'], count_decided_by=code, year_from=stated, write=applied
+
+observation check: 13 files match their hashes
+
+.key-scan: clean (457 files, 128 commits, 3 allowed)
+.....mailbox/outbox/reply-1.txt:3
+outputs/cases/E011/CASE-20261201-0001.json:1
+data/agent_state.db:probe:rowid 2
+canary-scan: 3 hit(s) (3 files, 1403 database rows)
+
+....
+73 passed in 21.97s

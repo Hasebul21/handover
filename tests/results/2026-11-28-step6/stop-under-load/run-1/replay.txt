@@ -1,0 +1,12 @@
+REPLAY, not live: run run-20261128-0001 from run-20261128-0001.jsonl, decisions from code, not a live model
+REPLAY, not live: #2 route: fund_request by channel inbox:skill-funds@acme.example, match
+REPLAY, not live: #5 c-0001 stub-model when proposed: allowed with BUDGET-04, BUDGET-02, BUDGET-01, BUDGET-05, BUDGET-10, BUDGET-09, match
+REPLAY, not live: #12 c-0002 find_employee when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, match
+REPLAY, not live: #24 c-0003 get_fund_balance when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, match
+REPLAY, not live: #27 c-0004 append_fund_ledger when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, DANGER-04, ID-02, match
+REPLAY, not live: #30 c-0005 get_fund_balance when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, match
+REPLAY, not live: #36 c-0004: cancelled in the queue by the stop, match
+REPLAY, not live: #37 c-0005: cancelled in the queue by the stop, match
+REPLAY, not live: #44 c-0006 save_case when proposed: denied by STOP-01, match
+REPLAY, not live: #46 c-0007 send_message when proposed: denied by STOP-01, match
+REPLAY, not live: 10 decisions match, 0 differ, 0 not comparable; 0 adapter calls, 0 trace records written

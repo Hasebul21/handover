@@ -1,0 +1,3 @@
+stop requested for run-20261128-0003 at 2026-11-28T00:19:36.210Z
+stop latency: 35 ms (target under 2000 ms, met; measured, not promised)
+calls the stop found: cancelled 3
