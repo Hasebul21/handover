@@ -17,6 +17,7 @@ All data is synthetic. The company, Acme Synthetic Ltd, is invented. Addresses u
   3. Leave applications by email.
   4. Personal information updates.
   5. Arranging a meeting with a team.
+- Portal: an HR portal with a navbar shows each request's state after the agent acts. Its read side is built and `tested`: one read function and one GET route per page, scoping by the server's "Act as" value, masked responses and an event poll ([`tests/results/2026-11-28-portal-read/`](tests/results/2026-11-28-portal-read/README.md)). The pages are `planned` with the UI.
 
 A feature is a set of tools plus its rules, never a second agent.
 
@@ -79,7 +80,7 @@ Every tool has an effect class, set in the tool registry in code and never by th
 | Offline model | A scripted stub with fixed replies | Tests run without a key |
 | Language and packaging | Python 3.12 with `uv` | A single lockfile and a fast setup |
 | Web and data | FastAPI, SQLite in two files, `pydantic`, `httpx` | The sandbox HR service and the agent each own one database file |
-| Interface | Command `hr-steward`, plus server-rendered pages with Alpine.js and no build step | One front door for every feature |
+| Interface | Command `hr-steward`, plus server-rendered pages with Alpine.js and no build step. The portal API behind the pages (`hr-steward serve`) is built and `tested` ([`tests/results/2026-11-28-portal-read/`](tests/results/2026-11-28-portal-read/README.md)); the pages are `planned` | One front door for every feature |
 | Tests and display | `pytest`, `rich` | Scenario tests and the terminal monitor |
 | Agent loop | A thin custom loop with one dispatcher | No framework runs its own loop or retries |
 | Policy | `rules/rules.yaml` with rule IDs, enforced by hooks `before_model`, `before_tool` and `after_tool` | Changing a rule changes behaviour with no code change |
