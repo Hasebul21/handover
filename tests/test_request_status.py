@@ -158,3 +158,50 @@ def test_portal_data_ledger_request_start_and_case_files(tmp_path):
     end = next(x for x in records if x.get("control") == "request_end")
     assert cases[0]["request_id"] == end["request_id"]
     assert cases[0]["status"] == "open" and cases[0]["portal_status"] == "Failed"
+
+
+INFO_ROWS = sorted(r for r in ROWS if r.startswith("S-INFO-"))
+
+
+@pytest.mark.parametrize("row_id", INFO_ROWS)
+def test_every_info_timeline_starts_in_progress_and_ends_at_its_outcome(tmp_path, row_id):
+    result = run_row(ROWS[row_id], REPO, keep=tmp_path)
+    assert result.status == "pass", result.problems
+    records, _, _, _ = kept(tmp_path, row_id)
+    ends = {r["request_id"]: r for r in records if r.get("control") == "request_end"}
+    found = timelines(tmp_path, row_id)
+
+    assert sorted(found) == sorted(ends)
+    for request_id, events in found.items():
+        end = ends[request_id]
+        assert events[0][2:4] == ("in_progress", "In progress")
+        want = status_for(end["outcome"], end.get("route"), partial=bool(end.get("partial")))
+        assert events[-1][2] == want
+        assert events[-1][3] == ROWS[row_id]["expect"]["statuses"][0]
+
+
+def test_a_held_field_is_stored_with_its_request_and_the_generic_reason_only(tmp_path):
+    from hr_steward.agent.status import StatusEvents
+    from hr_steward.state import AgentState
+
+    state = AgentState.create(tmp_path / "agent_state.db")
+    events = StatusEvents(state)
+    events.observe(
+        {
+            "control": "request_end",
+            "request_id": "req-20261201-0003",
+            "ts": "2026-12-01T10:10:05+06:00",
+            "outcome": "completed",
+            "route": "info_update",
+            "partial": True,
+            "held_fields": ["mobile_number"],
+            "employee_id": "E014",
+            "rule_ids": ["INFO-05", "INFO-03"],
+        }
+    )
+    rows = state.query("SELECT request_id, employee_id, field_name, reason, ts FROM field_holds")
+    state.close()
+
+    assert [tuple(r) for r in rows] == [
+        ("req-20261201-0003", "E014", "mobile_number", "held", "2026-12-01T10:10:05+06:00")
+    ]

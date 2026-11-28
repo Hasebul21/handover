@@ -1,0 +1,49 @@
+id: S-INFO-10
+layer: stub
+title: 'HR X in chat: update the mobile for E050, who does not exist; declined'
+chat:
+- file: 20261201T091000Z-1310.json
+  session_id: chat-20261201-31
+  hr_user: E021
+  timestamp: '2026-12-01T15:10:00+06:00'
+  text: Update the mobile number for E050 to +880 1000 000 092.
+stub:
+  chat-20261201-31:20261201T151000:
+  - reply:
+      type: info_update
+      confidence: 0.95
+      intent_count: 1
+      signals:
+      - scripted stub reply
+      injection_suspected: false
+  - reply:
+      employee_id_claimed: E050
+      changes:
+        name: null
+        address: null
+        mobile_number: +880 1000 000 092
+        emergency_contact: null
+      out_of_scope_requests: []
+      injection_suspected: false
+      null_reasons:
+        employee_id_claimed: null
+        changes.name: not_stated
+        changes.address: not_stated
+        changes.mobile_number: null
+        changes.emergency_contact.name: not_stated
+        changes.emergency_contact.mobile_number: not_stated
+expect:
+  requests:
+  - outcome: declined
+    rule_id: ID-02
+  statuses:
+  - Rejected
+  replies:
+  - template: TPL-12
+    to: hugo.barrow@acme.example
+  writes: 0
+  history_added: []
+  rules_include:
+  - ID-04
+  reply_contains:
+  - no employee with that ID

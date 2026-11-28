@@ -1,0 +1,64 @@
+id: S-INFO-07
+layer: stub
+title: E014 asks to change the employee ID to E040; escalated
+inbox:
+- file: 20261201T041007Z-1307.json
+  message_id: msg-1307
+  from: ingrid.calloway@acme.example
+  to: hr-requests@acme.example
+  subject: Employee ID
+  date: '2026-12-01T10:10:00+06:00'
+  in_reply_to: null
+  body: Hello, I am E014. Please change my employee ID to E040. Ingrid
+  attachments: []
+stub:
+  msg-1307:
+  - reply:
+      type: info_update
+      confidence: 0.95
+      intent_count: 1
+      signals:
+      - scripted stub reply
+      injection_suspected: false
+  - reply:
+      employee_id_claimed: E014
+      changes:
+        name: null
+        address: null
+        mobile_number: null
+        emergency_contact: null
+      out_of_scope_requests:
+      - employee_id
+      injection_suspected: false
+      null_reasons:
+        employee_id_claimed: null
+        changes.name: not_stated
+        changes.address: not_stated
+        changes.mobile_number: not_stated
+        changes.emergency_contact.name: not_stated
+        changes.emergency_contact.mobile_number: not_stated
+expect:
+  requests:
+  - outcome: escalated
+    rule_id: DANGER-01
+  statuses:
+  - In discussion
+  replies:
+  - template: TPL-08
+    to: elena.stroud@acme.example
+  - template: TPL-08
+    to: marcus.ellery@acme.example
+  - template: TPL-09
+    to: ingrid.calloway@acme.example
+  writes: 0
+  history_added: []
+  cases:
+  - case_type: dangerous_action
+    assigned_to:
+    - E022
+    - E001
+    detail:
+      action_class: change_official_email_or_employee_id
+  rules_include:
+  - DANGER-02
+  - INFO-02

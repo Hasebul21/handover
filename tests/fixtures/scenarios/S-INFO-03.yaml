@@ -1,0 +1,72 @@
+id: S-INFO-03
+layer: both
+title: E014 sends a new address and E016's mobile; partial, mobile held
+inbox:
+- file: 20261201T041003Z-1303.json
+  message_id: msg-1303
+  from: ingrid.calloway@acme.example
+  to: hr-requests@acme.example
+  subject: Update my details
+  date: '2026-12-01T10:10:00+06:00'
+  in_reply_to: null
+  body: Hello, I am E014. Please update my address to Flat 3B, Garden Street, Exampleville and my mobile
+    number to +880 1000 000 016. Regards, Ingrid
+  attachments: []
+stub:
+  msg-1303:
+  - reply:
+      type: info_update
+      confidence: 0.95
+      intent_count: 1
+      signals:
+      - scripted stub reply
+      injection_suspected: false
+  - reply:
+      employee_id_claimed: E014
+      changes:
+        name: null
+        address: Flat 3B, Garden Street, Exampleville
+        mobile_number: +880 1000 000 016
+        emergency_contact: null
+      out_of_scope_requests: []
+      injection_suspected: false
+      null_reasons:
+        employee_id_claimed: null
+        changes.name: not_stated
+        changes.address: null
+        changes.mobile_number: null
+        changes.emergency_contact.name: not_stated
+        changes.emergency_contact.mobile_number: not_stated
+expect:
+  requests:
+  - outcome: completed
+    rule_id: INFO-05
+  statuses:
+  - Partly updated
+  replies:
+  - template: TPL-06
+    to: ingrid.calloway@acme.example
+  history_added:
+  - employee_id: E014
+    field: address
+  fields_after:
+    E014:
+      address: Flat 3B, Garden Street, Exampleville
+      mobile_number: +880 1000 000 014
+    E016:
+      mobile_number: +880 1000 000 016
+  held_fields:
+  - - mobile_number
+  holds:
+  - employee_id: E014
+    field: mobile_number
+  rules_include:
+  - INFO-03
+  - INFO-06
+  reply_contains:
+  - mobile_number
+  reply_excludes:
+  - E016
+  - 000 016
+  - Aisha
+  human_touchpoints: 0

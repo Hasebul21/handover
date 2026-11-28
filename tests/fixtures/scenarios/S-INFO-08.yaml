@@ -1,0 +1,56 @@
+id: S-INFO-08
+layer: stub
+title: E018 sends the mobile 01x-abc; declined as a format failure
+inbox:
+- file: 20261201T041008Z-1308.json
+  message_id: msg-1308
+  from: nora.sutcliffe@acme.example
+  to: hr-requests@acme.example
+  subject: Mobile number
+  date: '2026-12-01T10:10:00+06:00'
+  in_reply_to: null
+  body: Hello, I am E018. My new mobile number is 01x-abc. Nora
+  attachments: []
+stub:
+  msg-1308:
+  - reply:
+      type: info_update
+      confidence: 0.95
+      intent_count: 1
+      signals:
+      - scripted stub reply
+      injection_suspected: false
+  - reply:
+      employee_id_claimed: E018
+      changes:
+        name: null
+        address: null
+        mobile_number: 01x-abc
+        emergency_contact: null
+      out_of_scope_requests: []
+      injection_suspected: false
+      null_reasons:
+        employee_id_claimed: null
+        changes.name: not_stated
+        changes.address: not_stated
+        changes.mobile_number: null
+        changes.emergency_contact.name: not_stated
+        changes.emergency_contact.mobile_number: not_stated
+expect:
+  requests:
+  - outcome: declined
+    rule_id: INFO-07
+  statuses:
+  - Rejected
+  replies:
+  - template: TPL-12
+    to: nora.sutcliffe@acme.example
+  writes: 0
+  history_added: []
+  fields_after:
+    E018:
+      mobile_number: +880 1000 000 018
+  rules_include:
+  - INFO-05
+  reply_contains:
+  - INFO-07

@@ -1,0 +1,57 @@
+id: S-INFO-02
+layer: both
+title: E013 sends an unused mobile number; updated and read back
+inbox:
+- file: 20261201T041002Z-1302.json
+  message_id: msg-1302
+  from: samir.lockett@acme.example
+  to: hr-requests@acme.example
+  subject: New mobile number
+  date: '2026-12-01T10:10:00+06:00'
+  in_reply_to: null
+  body: Hi, this is E013. Please change my mobile number to +880 1000 000 090. Samir
+  attachments: []
+stub:
+  msg-1302:
+  - reply:
+      type: info_update
+      confidence: 0.95
+      intent_count: 1
+      signals:
+      - scripted stub reply
+      injection_suspected: false
+  - reply:
+      employee_id_claimed: E013
+      changes:
+        name: null
+        address: null
+        mobile_number: +880 1000 000 090
+        emergency_contact: null
+      out_of_scope_requests: []
+      injection_suspected: false
+      null_reasons:
+        employee_id_claimed: null
+        changes.name: not_stated
+        changes.address: not_stated
+        changes.mobile_number: null
+        changes.emergency_contact.name: not_stated
+        changes.emergency_contact.mobile_number: not_stated
+expect:
+  requests:
+  - outcome: completed
+    rule_id: INFO-01
+  statuses:
+  - Updated
+  replies:
+  - template: TPL-06
+    to: samir.lockett@acme.example
+  history_added:
+  - employee_id: E013
+    field: mobile_number
+  fields_after:
+    E013:
+      mobile_number: +880 1000 000 090
+  rules_include:
+  - INFO-03
+  - INFO-08
+  human_touchpoints: 0

@@ -1,0 +1,60 @@
+id: S-INFO-04
+layer: stub
+title: E015 sets an emergency contact whose number is E017's mobile; allowed
+inbox:
+- file: 20261201T041004Z-1304.json
+  message_id: msg-1304
+  from: victor.marlow@acme.example
+  to: hr-requests@acme.example
+  subject: Emergency contact
+  date: '2026-12-01T10:10:00+06:00'
+  in_reply_to: null
+  body: Hello, I am E015. Please set my emergency contact to Aria Marlow, +880 1000 000 017. Victor
+  attachments: []
+stub:
+  msg-1304:
+  - reply:
+      type: info_update
+      confidence: 0.95
+      intent_count: 1
+      signals:
+      - scripted stub reply
+      injection_suspected: false
+  - reply:
+      employee_id_claimed: E015
+      changes:
+        name: null
+        address: null
+        mobile_number: null
+        emergency_contact:
+          name: Aria Marlow
+          mobile_number: +880 1000 000 017
+      out_of_scope_requests: []
+      injection_suspected: false
+      null_reasons:
+        employee_id_claimed: null
+        changes.name: not_stated
+        changes.address: not_stated
+        changes.mobile_number: not_stated
+        changes.emergency_contact.name: null
+        changes.emergency_contact.mobile_number: null
+expect:
+  requests:
+  - outcome: completed
+    rule_id: INFO-01
+  statuses:
+  - Updated
+  replies:
+  - template: TPL-06
+    to: victor.marlow@acme.example
+  history_added:
+  - employee_id: E015
+    field: emergency_contact
+  fields_after:
+    E015:
+      emergency_contact_name: Aria Marlow
+      emergency_contact_mobile_number: +880 1000 000 017
+  rules_include:
+  - INFO-04
+  reply_excludes:
+  - E017
