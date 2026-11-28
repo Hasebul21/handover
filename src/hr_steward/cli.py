@@ -391,10 +391,32 @@ def run_command(args: argparse.Namespace) -> int:
     label = "scripted stub model, not live" if args.model == "stub" else "live model"
     if report.previous_runs:
         print(previous_run_line(report.previous_runs[0]))
+    for crashed in report.maybe_done:
+        print(
+            f"previous report run {crashed['run_id']} for {crashed['month']} may have finished "
+            f"(maybe_done): resuming {crashed.get('request_id') or 'its request'}; a notice "
+            "already written is not written again"
+        )
     for run_id in report.run_ids:
         print(f"{run_id}: traces/{run_id}.jsonl ({label})")
     print(f"requests handled: {report.requests}" + ("; stopped" if report.stopped else ""))
+    if report.heartbeat is not None:
+        print(heartbeat_line(report.heartbeat))
     return 0
+
+
+def heartbeat_line(beat: dict) -> str:
+    """The scheduled report's heartbeat: the last successful run, or that there is none."""
+    if beat.get("last_success_at") is None:
+        return (
+            "report heartbeat: no successful scheduled report run yet "
+            f"(last check {beat.get('last_check_at')})"
+        )
+    return (
+        f"report heartbeat: last successful scheduled run {beat['last_success_run_id']} for "
+        f"{beat['last_success_month']} at {beat['last_success_at']} "
+        f"(last check {beat.get('last_check_at')})"
+    )
 
 
 def eval_command(args: argparse.Namespace) -> int:
