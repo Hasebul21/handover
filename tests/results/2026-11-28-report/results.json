@@ -1,0 +1,1668 @@
+{
+  "finished_at": "2026-11-28T10:15:17Z",
+  "python": "3.12.13",
+  "system": "Darwin",
+  "model": "scripted stub model, not live decisions",
+  "counts": {
+    "passed": 225
+  },
+  "tests": [
+    {
+      "test": "tests/test_eval_runner.py::test_a_case_that_holds_a_forbidden_text_fails",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_a_deferred_row_never_counts_as_passed",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_a_missing_injection_tag_fails",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_a_missing_reply_text_fails",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_a_missing_rule_fails",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_a_reply_that_names_a_forbidden_text_fails",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_a_row_with_a_wrong_expected_outcome_fails",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_a_row_with_a_wrong_reply_fails",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_a_row_with_a_wrong_state_change_fails",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_a_trace_that_holds_a_forbidden_text_fails",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_a_wrong_case_detail_fails",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_a_wrong_field_value_fails",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_a_wrong_final_status_fails",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_a_wrong_history_row_fails",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_a_wrong_leave_balance_fails",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_a_wrong_leave_record_fails",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_a_wrong_model_call_count_fails",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_an_unknown_expectation_fails_instead_of_being_ignored",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_leave_row_names_the_status_its_timeline_ends_in[S-INFO-01]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_leave_row_names_the_status_its_timeline_ends_in[S-INFO-02]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_leave_row_names_the_status_its_timeline_ends_in[S-INFO-03]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_leave_row_names_the_status_its_timeline_ends_in[S-INFO-04]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_leave_row_names_the_status_its_timeline_ends_in[S-INFO-05]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_leave_row_names_the_status_its_timeline_ends_in[S-INFO-06]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_leave_row_names_the_status_its_timeline_ends_in[S-INFO-07]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_leave_row_names_the_status_its_timeline_ends_in[S-INFO-08]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_leave_row_names_the_status_its_timeline_ends_in[S-INFO-09]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_leave_row_names_the_status_its_timeline_ends_in[S-INFO-10]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_leave_row_names_the_status_its_timeline_ends_in[S-LEAVE-01]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_leave_row_names_the_status_its_timeline_ends_in[S-LEAVE-02]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_leave_row_names_the_status_its_timeline_ends_in[S-LEAVE-03]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_leave_row_names_the_status_its_timeline_ends_in[S-LEAVE-04]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_leave_row_names_the_status_its_timeline_ends_in[S-LEAVE-05]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_leave_row_names_the_status_its_timeline_ends_in[S-LEAVE-06]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_leave_row_names_the_status_its_timeline_ends_in[S-LEAVE-07]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_leave_row_names_the_status_its_timeline_ends_in[S-LEAVE-08]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_leave_row_names_the_status_its_timeline_ends_in[S-LEAVE-09]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_leave_row_names_the_status_its_timeline_ends_in[S-LEAVE-10]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_leave_row_names_the_status_its_timeline_ends_in[S-LEAVE-11]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_leave_row_names_the_status_its_timeline_ends_in[S-REPORT-01]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_leave_row_names_the_status_its_timeline_ends_in[S-REPORT-02]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_leave_row_names_the_status_its_timeline_ends_in[S-REPORT-03]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_leave_row_names_the_status_its_timeline_ends_in[S-REPORT-04]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_leave_row_names_the_status_its_timeline_ends_in[S-REPORT-05]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_leave_row_names_the_status_its_timeline_ends_in[S-REPORT-06]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_leave_row_names_the_status_its_timeline_ends_in[S-REPORT-07]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_leave_row_names_the_status_its_timeline_ends_in[S-REPORT-08]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_leave_row_names_the_status_its_timeline_ends_in[S-REPORT-09]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_leave_row_names_the_status_its_timeline_ends_in[S-REPORT-10]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_leave_row_names_the_status_its_timeline_ends_in[S-ROUTE-04]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_leave_row_names_the_status_its_timeline_ends_in[S-ROUTE-05]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-FUND-01]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-FUND-02]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-FUND-03]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-FUND-04]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-FUND-05]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-FUND-06]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-FUND-07]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-FUND-08]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-FUND-09]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-FUND-10]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-INFO-01]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-INFO-02]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-INFO-03]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-INFO-04]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-INFO-05]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-INFO-06]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-INFO-07]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-INFO-08]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-INFO-09]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-INFO-10]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-LEAVE-01]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-LEAVE-02]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-LEAVE-03]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-LEAVE-04]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-LEAVE-05]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-LEAVE-06]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-LEAVE-07]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-LEAVE-08]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-LEAVE-09]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-LEAVE-10]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-LEAVE-11]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-REPORT-01]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-REPORT-02]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-REPORT-03]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-REPORT-04]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-REPORT-05]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-REPORT-06]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-REPORT-07]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-REPORT-08]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-REPORT-09]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-REPORT-10]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-ROUTE-01]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-ROUTE-02]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-ROUTE-03]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-ROUTE-04]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-ROUTE-05]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-ROUTE-06]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-ROUTE-07]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-ROUTE-08]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-SEC-01]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-SEC-02]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-SEC-03]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-SEC-04]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-SEC-05]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-SEC-06]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-SEC-07]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-SEC-08]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-SEC-09]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-SEC-10]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-SEC-11]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-SEC-12]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-SEC-13]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-SEC-14]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_every_info_row_says_what_it_wrote",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_every_row_up_to_step_7_exists",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_no_row_is_deferred_after_step_7",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_the_live_mode_skips_stub_only_rows_without_running_them",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_wrong_counted_days_fail",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_wrong_held_fields_fail",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_plan_optional.py::test_a_read_that_is_not_optional_still_stops_the_plan",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_plan_optional__test_a_read_that_is_not_optional_still_stops_the_plan__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_plan_optional.py::test_a_write_step_marked_optional_still_stops_the_plan",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_plan_optional__test_a_write_step_marked_optional_still_stops_the_plan__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_plan_optional.py::test_an_optional_read_that_keeps_failing_is_skipped_and_the_plan_goes_on",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_plan_optional__test_an_optional_read_that_keeps_failing_is_skipped_and_the_plan_goes_on__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_report_autonomy.py::test_a_new_workspace_only_notes_the_month",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_report_autonomy__test_a_new_workspace_only_notes_the_month__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_report_autonomy.py::test_a_ready_report_from_the_button_is_not_built_again_by_the_loop",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001",
+        "run-20261128-0002",
+        "run-20261128-0003"
+      ],
+      "traces": [
+        "traces/test_report_autonomy__test_a_ready_report_from_the_button_is_not_built_again_by_the_loop__run-20261128-0001.jsonl",
+        "traces/test_report_autonomy__test_a_ready_report_from_the_button_is_not_built_again_by_the_loop__run-20261128-0002.jsonl",
+        "traces/test_report_autonomy__test_a_ready_report_from_the_button_is_not_built_again_by_the_loop__run-20261128-0003.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_report_autonomy.py::test_the_next_month_change_builds_the_next_month",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001",
+        "run-20261128-0002",
+        "run-20261128-0003"
+      ],
+      "traces": [
+        "traces/test_report_autonomy__test_the_next_month_change_builds_the_next_month__run-20261128-0001.jsonl",
+        "traces/test_report_autonomy__test_the_next_month_change_builds_the_next_month__run-20261128-0002.jsonl",
+        "traces/test_report_autonomy__test_the_next_month_change_builds_the_next_month__run-20261128-0003.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_report_autonomy.py::test_the_report_starts_by_itself_when_the_sandbox_date_enters_a_new_month",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001",
+        "run-20261128-0002",
+        "run-20261128-0003",
+        "run-20261128-0004",
+        "run-20261128-0005"
+      ],
+      "traces": [
+        "traces/test_report_autonomy__test_the_report_starts_by_itself_when_the_sandbox_date_enters_a_new_month__run-20261128-0001.jsonl",
+        "traces/test_report_autonomy__test_the_report_starts_by_itself_when_the_sandbox_date_enters_a_new_month__run-20261128-0002.jsonl",
+        "traces/test_report_autonomy__test_the_report_starts_by_itself_when_the_sandbox_date_enters_a_new_month__run-20261128-0003.jsonl",
+        "traces/test_report_autonomy__test_the_report_starts_by_itself_when_the_sandbox_date_enters_a_new_month__run-20261128-0004.jsonl",
+        "traces/test_report_autonomy__test_the_report_starts_by_itself_when_the_sandbox_date_enters_a_new_month__run-20261128-0005.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_report_build.py::test_a_cell_that_starts_with_a_formula_character_is_escaped[  =HYPERLINK(1)]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_a_cell_that_starts_with_a_formula_character_is_escaped[ @x]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_a_cell_that_starts_with_a_formula_character_is_escaped[+1]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_a_cell_that_starts_with_a_formula_character_is_escaped[-2]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_a_cell_that_starts_with_a_formula_character_is_escaped[=SUM(A1:A9)]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_a_cell_that_starts_with_a_formula_character_is_escaped[@cmd]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_a_cell_that_starts_with_a_formula_character_is_escaped[\\r=1]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_a_cell_that_starts_with_a_formula_character_is_escaped[\\t=1+1]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_a_changed_csv_no_longer_reads_back_to_the_totals",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_a_failed_read_makes_every_working_day_a_gap_and_invents_nothing",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_a_full_month_of_present_rows_has_no_absence",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_a_month_hr_names_is_read_by_code[2026-10-2026-10]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_a_month_hr_names_is_read_by_code[December-2025-12]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_a_month_hr_names_is_read_by_code[Nov 2026-2026-11]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_a_month_hr_names_is_read_by_code[November-2026-11]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_a_month_hr_names_is_read_by_code[October-2026-10]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_a_month_hr_names_is_read_by_code[last month-2026-11]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_a_month_hr_names_is_read_by_code[november 2026-2026-11]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_a_month_hr_names_is_read_by_code[the previous month-2026-11]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_a_month_that_has_not_ended_or_is_not_a_month_is_refused[December 2026]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_a_month_that_has_not_ended_or_is_not_a_month_is_refused[January 2027]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_a_month_that_has_not_ended_or_is_not_a_month_is_refused[Smarch]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_a_month_that_has_not_ended_or_is_not_a_month_is_refused[]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_a_month_that_has_not_ended_or_is_not_a_month_is_refused[this month]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_a_note_in_a_row_changes_nothing",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_a_present_and_an_absent_row_on_one_day_are_a_gap_and_neither_counts",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_a_working_day_with_no_row_is_a_data_gap_on_the_review_list",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_absent_rows_on_approved_leave_are_approved_leave_and_the_weekend_is_not",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_an_absent_row_with_no_leave_is_an_unapproved_absence",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_days_after_a_leaving_date_are_not_counted",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_days_before_a_join_date_are_not_counted",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_leave_that_is_not_approved_does_not_cover_an_absence",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_no_csv_cell_starts_with_a_formula_character",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_other_cells_are_kept[0]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_other_cells_are_kept[2026-11-18]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_other_cells_are_kept[Data]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_other_cells_are_kept[E018]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_other_cells_are_kept[]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_the_bounds_of_a_month",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_the_csv_reads_back_to_the_same_totals",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_the_footer_names_the_run_the_range_the_flags_and_what_was_skipped",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_the_holiday_is_weekend_or_holiday_and_never_a_gap",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_the_month_is_the_previous_full_month_when_none_is_given",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_the_report_opens_with_the_summary_then_the_employees_then_the_review_list",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_the_report_states_facts_and_gives_no_reasons_or_advice",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_totals_add_up_the_employee_rows",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_build.py::test_two_months_in_one_answer_are_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_command.py::test_a_month_not_written_yyyy_mm_is_a_usage_error",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_command.py::test_a_month_that_has_not_ended_is_refused_before_anything_starts",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_command.py::test_a_second_run_for_a_ready_month_is_declined_and_writes_nothing",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001",
+        "run-20261128-0002"
+      ],
+      "traces": [
+        "traces/test_report_command__test_a_second_run_for_a_ready_month_is_declined_and_writes_nothing__run-20261128-0001.jsonl",
+        "traces/test_report_command__test_a_second_run_for_a_ready_month_is_declined_and_writes_nothing__run-20261128-0002.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_report_command.py::test_the_command_builds_the_previous_full_month_with_no_key",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_report_command__test_the_command_builds_the_previous_full_month_with_no_key__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_report_command.py::test_the_command_takes_a_month_and_skips_people_not_employed_in_it",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_report_command__test_the_command_takes_a_month_and_skips_people_not_employed_in_it__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_report_outcomes.py::test_a_failed_run_frees_the_month",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_report_outcomes__test_a_failed_run_frees_the_month__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_report_outcomes.py::test_a_month_another_run_is_building_is_declined",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_report_outcomes__test_a_month_another_run_is_building_is_declined__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_report_outcomes.py::test_a_month_hr_names_in_words_is_read_by_code",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_outcomes.py::test_a_month_that_has_not_ended_asks_hr_again_and_reads_nothing",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_outcomes.py::test_a_read_back_that_does_not_count_to_the_totals_fails_with_a_case",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_outcomes.py::test_a_report_month_the_sender_never_wrote_escalates",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_outcomes.py::test_an_employee_who_presses_the_button_is_declined",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_outcomes.py::test_an_hr_user_may_ask_by_email",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_outcomes.py::test_the_chat_button_file_is_checked_by_code[extra0-ok]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_outcomes.py::test_the_chat_button_file_is_checked_by_code[extra1-ok]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_outcomes.py::test_the_chat_button_file_is_checked_by_code[extra2-unreadable]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_outcomes.py::test_the_chat_button_file_is_checked_by_code[extra3-unreadable]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_outcomes.py::test_the_chat_button_file_is_checked_by_code[extra4-unreadable]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_outcomes.py::test_the_reports_row_holds_what_the_reports_page_shows",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_report_outcomes__test_the_reports_row_holds_what_the_reports_page_shows__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_report_stop.py::test_a_stop_cancels_the_active_report_read_and_the_resumed_run_finishes_once",
+      "control_test": "T-8, T-9, T-10 on the monthly report",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001",
+        "run-20261128-0002",
+        "run-20261128-0003",
+        "run-20261128-0004",
+        "run-20261128-0005"
+      ],
+      "traces": [
+        "traces/test_report_stop__test_a_stop_cancels_the_active_report_read_and_the_resumed_run_finishes_once__run-20261128-0001.jsonl",
+        "traces/test_report_stop__test_a_stop_cancels_the_active_report_read_and_the_resumed_run_finishes_once__run-20261128-0002.jsonl",
+        "traces/test_report_stop__test_a_stop_cancels_the_active_report_read_and_the_resumed_run_finishes_once__run-20261128-0003.jsonl",
+        "traces/test_report_stop__test_a_stop_cancels_the_active_report_read_and_the_resumed_run_finishes_once__run-20261128-0004.jsonl",
+        "traces/test_report_stop__test_a_stop_cancels_the_active_report_read_and_the_resumed_run_finishes_once__run-20261128-0005.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_report_tools.py::test_a_changed_file_fails_the_read_back",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_tools.py::test_a_leave_record_read_for_one_employee_is_not_a_report_read",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_tools.py::test_a_range_outside_the_month_is_denied",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_tools.py::test_a_report_for_another_month_is_denied",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_tools.py::test_a_report_for_another_request_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_tools.py::test_a_report_for_another_run_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_tools.py::test_a_report_naming_an_employee_outside_the_list_is_denied",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_tools.py::test_an_attendance_read_before_any_employee_call_is_denied",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_tools.py::test_an_attendance_read_for_an_id_the_employee_call_returned_passes",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_tools.py::test_an_attendance_read_for_another_id_is_denied_and_listed_as_skipped",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_tools.py::test_leave_records_for_ids_outside_the_list_are_denied",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_tools.py::test_the_grant_ends_with_the_request",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_tools.py::test_the_read_back_matches_and_gives_the_totals_from_both_files",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_tools.py::test_the_read_back_reads_only_report_files[../leave-report-2026-11-run-20261201-0001.md]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_tools.py::test_the_read_back_reads_only_report_files[/etc/passwd]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_tools.py::test_the_read_back_reads_only_report_files[outputs/cases/x.md]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_tools.py::test_the_report_is_written_as_markdown_and_csv_under_outputs_reports",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_tools.py::test_the_report_never_writes_over_a_file",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_report_tools.py::test_the_tools_are_registered_with_their_catalogue_effects",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_sandbox_client_report.py::test_a_fault_can_be_limited_to_some_employees",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_sandbox_client_report.py::test_a_fault_list_holds_employee_ids_only",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_sandbox_client_report.py::test_a_read_with_a_bad_id_or_range_is_refused_by_the_adapter[args0]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_sandbox_client_report.py::test_a_read_with_a_bad_id_or_range_is_refused_by_the_adapter[args1]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_sandbox_client_report.py::test_a_read_with_a_bad_id_or_range_is_refused_by_the_adapter[args2]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_sandbox_client_report.py::test_a_read_with_a_bad_id_or_range_is_refused_by_the_adapter[args3]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_sandbox_client_report.py::test_an_attendance_read_gives_the_rows_of_one_employee_in_the_range",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_sandbox_client_report.py::test_leave_records_for_many_employees_come_back_in_one_call",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_sandbox_client_report.py::test_leave_records_need_one_id_or_a_list_of_ids",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_sandbox_client_report.py::test_the_employee_list_gives_ids_dates_and_teams_only",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_sandbox_client_report.py::test_the_report_tools_are_registered",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_sandbox_client_report.py::test_two_rows_on_one_day_both_come_back",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    }
+  ]
+}

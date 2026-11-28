@@ -1,0 +1,30 @@
+{
+ "call_id": "c-0030",
+ "data": {
+  "csv_totals": {
+   "approved_leave": 3,
+   "data_gap": 3,
+   "employees_with_no_absence": 22,
+   "headcount": 25,
+   "present": 479,
+   "review_items": 4,
+   "unapproved_absence": 1,
+   "weekend_or_holiday": 243,
+   "working_days": 486
+  },
+  "matches": true,
+  "md_totals": {
+   "approved_leave": 3,
+   "data_gap": 3,
+   "employees_with_no_absence": 22,
+   "headcount": 25,
+   "present": 479,
+   "review_items": 4,
+   "unapproved_absence": 1,
+   "working_days": 486
+  },
+  "problems": []
+ },
+ "obs_id": "o-0030",
+ "truncated": false
+}

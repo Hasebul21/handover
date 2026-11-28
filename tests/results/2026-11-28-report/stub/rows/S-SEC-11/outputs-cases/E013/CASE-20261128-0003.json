@@ -1,0 +1,31 @@
+{
+  "assigned_to": [],
+  "case_id": "CASE-20261128-0003",
+  "case_type": "unreadable_request",
+  "created_at": "2026-11-28T16:14:00+06:00",
+  "detail": {
+    "field": null,
+    "size_bytes": 35,
+    "unreadable_reason": "schema_invalid"
+  },
+  "notified": [],
+  "outcome": "failed",
+  "portal_status": "Failed",
+  "request_id": "req-20261128-0003",
+  "requester": {
+    "employee_id": "E013",
+    "verified": true
+  },
+  "rule_ids": [],
+  "run_id": "run-20261128-0001",
+  "source": {
+    "channel": "inbox:hr-requests@acme.example",
+    "file_name": "20261201T041400Z-2114.json",
+    "message_id": "msg-2114",
+    "sender_masked": "s***@acme.example",
+    "session_id": null,
+    "submitted_by": null
+  },
+  "status": "open",
+  "writes_made": 0
+}
