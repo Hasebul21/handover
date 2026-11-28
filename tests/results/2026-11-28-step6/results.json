@@ -1,10 +1,10 @@
 {
-  "finished_at": "2026-11-28T00:19:47Z",
+  "finished_at": "2026-11-28T00:32:48Z",
   "python": "3.12.13",
   "system": "Darwin",
   "model": "scripted stub model, not live decisions",
   "counts": {
-    "passed": 73
+    "passed": 77
   },
   "tests": [
     {
@@ -99,6 +99,19 @@
       ],
       "traces": [
         "traces/test_queue__test_steps_wait_in_the_queue_while_the_first_one_is_active__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_run_paused_case.py::test_a_denial_streak_pauses_the_run_and_saves_one_case",
+      "control_test": "T-7",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001",
+        "run-20261128-0002"
+      ],
+      "traces": [
+        "traces/test_run_paused_case__test_a_denial_streak_pauses_the_run_and_saves_one_case__run-20261128-0001.jsonl",
+        "traces/test_run_paused_case__test_a_denial_streak_pauses_the_run_and_saves_one_case__run-20261128-0002.jsonl"
       ]
     },
     {
@@ -237,6 +250,24 @@
       "traces": []
     },
     {
+      "test": "tests/test_t11_monitor.py::test_without_a_run_id_and_no_run_the_monitor_gives_up_at_the_timeout",
+      "control_test": "T-11",
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_t11_monitor.py::test_without_a_run_id_the_monitor_follows_the_next_run_to_start",
+      "control_test": "T-11",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_t11_monitor__test_without_a_run_id_the_monitor_follows_the_next_run_to_start__run-20261128-0001.jsonl"
+      ]
+    },
+    {
       "test": "tests/test_t15_replay.py::test_a_replay_makes_no_call_no_request_and_writes_nothing",
       "control_test": "T-15",
       "outcome": "passed",
@@ -299,6 +330,13 @@
     },
     {
       "test": "tests/test_t17_key_scan.py::test_the_repository_scans_clean",
+      "control_test": "T-17",
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_t17_key_scan.py::test_with_no_key_configured_a_shaped_name_is_still_found",
       "control_test": "T-17",
       "outcome": "passed",
       "run_ids": [],

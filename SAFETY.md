@@ -23,8 +23,8 @@ A request for any of these goes to a fixed escalation. It is described under Gua
 | Control | What the brief rewards | Where it lives | Status | Evidence |
 |---|---|---|---|---|
 | Guardrails | Limits enforced in code, not in the prompt | Hooks in the dispatcher (`src/hr_steward/runtime/`), checks in `src/hr_steward/policy/`, rules in `rules/rules.yaml` | Deny path: tested. Rules file, start-up checks and the hooks with their rules: implemented. Model retries, circuit breaker, router outcomes, grounding and plan record: tested. Plan queue, hostile calls injected at the dispatcher, the no-progress fuse, the cost cap per request and the denial pause: tested | T-3 in `tests/results/2026-11-28-tier-a/`. Model failures and router in `tests/results/2026-11-28-step3/`. T-3, T-6, T-7 and the queue in `tests/results/2026-11-28-step6/` |
-| Live monitoring | Current step, tool calls, decisions and cost visible during the run | `src/hr_steward/monitor/`, `hr-steward monitor` | tested | T-11 in `tests/results/2026-11-28-step6/`: worst lag 55 ms over 21 lines |
-| Kill switch | One action stops everything and cancels pending calls | `src/hr_steward/runtime/`, `hr-steward stop` | tested | T-8, T-9, T-10 in `tests/results/2026-11-28-step6/`. Under load, three runs in a row: one active read and two queued calls cancelled each time, stop latency 66, 34 and 35 ms (`stop-under-load.json`) |
+| Live monitoring | Current step, tool calls, decisions and cost visible during the run | `src/hr_steward/monitor/`, `hr-steward monitor` | tested | T-11 in `tests/results/2026-11-28-step6/`: worst lag 47 ms over 21 lines |
+| Kill switch | One action stops everything and cancels pending calls | `src/hr_steward/runtime/`, `hr-steward stop` | tested | T-8, T-9, T-10 in `tests/results/2026-11-28-step6/`. Under load, three runs in a row: one active read and two queued calls cancelled each time, stop latency 40, 33 and 47 ms (`stop-under-load.json`) |
 | Audit trail | A human can reconstruct and replay the run | `src/hr_steward/runtime/` writes `traces/`. `hr-steward trace show` and a minimal replay read it | tested | T-4 in `tests/results/2026-11-28-tier-a/`. T-1, T-2, T-5, T-15 and T-17 in `tests/results/2026-11-28-step6/`. `trace show` and the replay ran on each stopped run, with 0 differences |
 
 ## The brief's four points
@@ -269,7 +269,7 @@ Per call, as it happens, it shows:
 - counts of allowed, denied, failed, queued and cancelled calls
 - a visible `STOP REQUESTED` line once a stop is made
 
-Built and `tested` (T-11) as of November 28, 2026: `hr-steward monitor [RUN_ID]` prints one line per record as the run writes it. Without a run ID, it follows the run in progress or waits for the next one. In the test, the worst lag from a record's `ts` to its printed line was 55 ms. A web live feed comes later.
+Built and `tested` (T-11) as of November 28, 2026: `hr-steward monitor [RUN_ID]` prints one line per record as the run writes it. Without a run ID, it follows the run in progress or waits for the next one. In the test, the worst lag from a record's `ts` to its printed line was 47 ms. A web live feed comes later.
 
 ## Kill switch
 
@@ -281,7 +281,7 @@ A stop can be requested from outside the agent in three ways:
 
 `SIGINT` is optional hardening. The agent has no tool that can set or clear a stop.
 
-Built and `tested` as of November 28, 2026 (`tests/results/2026-11-28-step6/`): the command, the `STOP` file watcher and the cancel sequence. `hr-steward stop RUN_ID` writes the `STOP` file and prints the measured latency. A read or a model call that is running is cancelled. A write gets a grace period of `stop.cancel_grace_ms`, then ends `completed` or `unknown`, never `cancelled`. Under load, three stops in a row each cancelled one active read and two queued calls, in 66, 34 and 35 ms. The Stop button is not built.
+Built and `tested` as of November 28, 2026 (`tests/results/2026-11-28-step6/`): the command, the `STOP` file watcher and the cancel sequence. `hr-steward stop RUN_ID` writes the `STOP` file and prints the measured latency. A read or a model call that is running is cancelled. A write gets a grace period of `stop.cancel_grace_ms`, then ends `completed` or `unknown`, never `cancelled`. Under load, three stops in a row each cancelled one active read and two queued calls, in 40, 33 and 47 ms. The Stop button is not built.
 
 - A watcher polls the `STOP` file every second.
 - A run refuses to start if its `STOP` file already exists.
@@ -423,7 +423,7 @@ As of November 28, 2026, the Tier A runtime and the Tier B controls are built. T
 | Hash chain over records | planned, optional |
 | Independent transport counter and summary reconciliation | tested (T-1, T-2), `tests/results/2026-11-28-step6/`. Some sandbox adapters, such as `find_employee`, make two or three requests per call, so the counts are not equal one to one. The check is that each request falls inside its call. Binary files in git history are scanned by name only |
 | Tests T-12 to T-14, T-16, the live half of T-6, the other scenarios and the Trap Pack run | planned, no result saved. T-1, T-2, T-5 to T-11, T-15 and T-17 are tested with the stub model in `tests/results/2026-11-28-step6/`. S-FUND-01 to S-FUND-10, S-LEAVE-01 to S-LEAVE-11 and S-ROUTE-01 to S-ROUTE-08 pass on the stub model, `tests/results/2026-11-28-step5/eval-stub.json` |
-| Measured stop latency with a real cancellation | measured under load with the stub model: 66, 34 and 35 ms, `tests/results/2026-11-28-step6/`. Not yet measured during a live model call |
+| Measured stop latency with a real cancellation | measured under load with the stub model: 40, 33 and 47 ms, `tests/results/2026-11-28-step6/`. Not yet measured during a live model call |
 | Measured cost per run | One live fund request: USD 0.00025, `tests/results/2026-11-28-step4/live/`. One live leave request by `hr-requests@acme.example`, with a routing call and an extraction call: about USD 0.00055, `tests/results/2026-11-28-step5/live/` |
 
 Limits that stay even when everything is built:

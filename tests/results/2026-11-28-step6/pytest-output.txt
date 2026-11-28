@@ -1,23 +1,23 @@
 ...T-1 {"started": {"model": 3, "sandbox": 9}, "transport": {"model": 0, "sandbox": 15}, "outside_a_call": 0, "stray_operations": 0, "remote_model": false, "reconciled": true}
 ..T-2 {"started": {"model": 3, "sandbox": 0}, "transport": {"model": 3, "sandbox": 0}, "outside_a_call": 0, "stray_operations": 0, "remote_model": true, "reconciled": true}
-.....................................hr-steward stop: 'RUN-1' is not a run ID, such as run-20261128-0001
+......................................hr-steward stop: 'RUN-1' is not a run ID, such as run-20261128-0001
 .hr-steward stop: '../etc' is not a run ID, such as run-20261128-0001
 .hr-steward stop: 'run-2026-1' is not a run ID, such as run-20261128-0001
 .hr-steward stop: 'run-20261128-0001/..' is not a run ID, such as run-20261128-0001
 .hr-steward stop: no trace for run-20261128-0009 in <tmp>/test_an_unknown_run_is_refused0/traces
 .hr-steward stop: run-20261128-0001 has already finished
-....run 1 run-20261128-0001: stop requested for run-20261128-0001 at 2026-11-28T00:19:32.802Z
-stop latency: 66 ms (target under 2000 ms, met; measured, not promised)
+....run 1 run-20261128-0001: stop requested for run-20261128-0001 at 2026-11-28T00:32:33.057Z
+stop latency: 40 ms (target under 2000 ms, met; measured, not promised)
 calls the stop found: cancelled 3
-run 2 run-20261128-0002: stop requested for run-20261128-0002 at 2026-11-28T00:19:34.506Z
-stop latency: 34 ms (target under 2000 ms, met; measured, not promised)
+run 2 run-20261128-0002: stop requested for run-20261128-0002 at 2026-11-28T00:32:34.698Z
+stop latency: 33 ms (target under 2000 ms, met; measured, not promised)
 calls the stop found: cancelled 3
-run 3 run-20261128-0003: stop requested for run-20261128-0003 at 2026-11-28T00:19:36.210Z
-stop latency: 35 ms (target under 2000 ms, met; measured, not promised)
+run 3 run-20261128-0003: stop requested for run-20261128-0003 at 2026-11-28T00:32:36.377Z
+stop latency: 47 ms (target under 2000 ms, met; measured, not promised)
 calls the stop found: cancelled 3
-stop latency run 1: 66 ms
-stop latency run 2: 34 ms
-stop latency run 3: 35 ms
+stop latency run 1: 40 ms
+stop latency run 2: 33 ms
+stop latency run 3: 47 ms
 .......#1 run run-20261128-0001 armed, model stub  | cost 0.000000/2 USD | breaker closed | waiting 0
 #2  req-20261201-0001  step 1  stub-model  c-0001  proposed  attempt 1 of 3  "Classify the request."  | cost 0.000000/2 USD | breaker closed | waiting 0
 #3  req-20261201-0001  step 1  stub-model  c-0001  allowed  rules BUDGET-04, BUDGET-02, BUDGET-01, BUDGET-05, BUDGET-10, BUDGET-09  | cost 0.000000/2 USD | breaker closed | waiting 0
@@ -40,8 +40,9 @@ stop latency run 3: 35 ms
 #20 stop acknowledged in 2 ms  | cost 0.000400/2 USD | breaker closed | waiting 0
 #21 run ended stopped  | cost 0.000400/2 USD | breaker closed | waiting 0
 
-T-11 worst lag 55 ms over 21 lines
+T-11 worst lag 47 ms over 21 lines
 ..'not-a-run' is not a run ID, such as run-20261128-0001
+..no run started before the timeout
 .REPLAY, not live: run run-20261128-0001 from run-20261128-0001.jsonl, decisions from code, not a live model
 REPLAY, not live: #2 route: fund_request by channel inbox:skill-funds@acme.example, match
 REPLAY, not live: #5 c-0001 stub-model when proposed: allowed with BUDGET-04, BUDGET-02, BUDGET-01, BUDGET-05, BUDGET-10, BUDGET-09, match
@@ -81,7 +82,7 @@ run-level records
   #99 transport_count: op=request, target=sandbox, totals={'request:sandbox': 13}
   #102 transport_count: op=request, target=sandbox, totals={'request:sandbox': 14}
   #103 transport_count: op=request, target=sandbox, totals={'request:sandbox': 15}
-  #118 run_summary: outcome=completed, duration_ms=58, requests_by_outcome={'completed': 2}, calls_by_state={'completed': 16}, model_calls=3, retries=0, denials_by_rule={}, injection_suspected=0, cost_usd=0.0, cost_estimated_usd=0, started_calls=16, breaker_opened=False, rules_hash=f1e9df83336d716a75e5c0bd0a32589e8f7dc6c7ae1bb28851a615fbad1a70f7, recovered=False, transport={'started': {'model': 3, 'sandbox': 9}, 'transport': {'model': 0, 'sandbox': 15}, 'outside_a_call': 0, 'stray_operations': 0, 'remote_model': False, 'reconciled': True}, reconciled=True
+  #118 run_summary: outcome=completed, duration_ms=62, requests_by_outcome={'completed': 2}, calls_by_state={'completed': 16}, model_calls=3, retries=0, denials_by_rule={}, injection_suspected=0, cost_usd=0.0, cost_estimated_usd=0, started_calls=16, breaker_opened=False, rules_hash=f1e9df83336d716a75e5c0bd0a32589e8f7dc6c7ae1bb28851a615fbad1a70f7, recovered=False, transport={'started': {'model': 3, 'sandbox': 9}, 'transport': {'model': 0, 'sandbox': 15}, 'outside_a_call': 0, 'stray_operations': 0, 'remote_model': False, 'reconciled': True}, reconciled=True
 
 request req-20261128-0001
   #2 route: route=fund_request, feature=fund, outcome_kind=routed, decided_by=channel, channel=inbox:skill-funds@acme.example, rule_ids=['ROUTE-01']
@@ -137,7 +138,7 @@ request req-20261128-0001
     result: the outbox file matches
     observations: o-0006
   #52 notice_sent: call_id=c-0006, recipient_id=E011, address_masked=d***@acme.example, purpose=reply, template=TPL-04, read_back=True, rule_ids=['FUND-06']
-  #53 request_end: outcome=completed, rule_ids=['FUND-06', 'FUND-01'], calls=7, cost_usd=0.0, duration_ms=29, reply_sent=True, human_touchpoints=0, route=fund_request, employee_id=E011, write=applied
+  #53 request_end: outcome=completed, rule_ids=['FUND-06', 'FUND-01'], calls=7, cost_usd=0.0, duration_ms=32, reply_sent=True, human_touchpoints=0, route=fund_request, employee_id=E011, write=applied
 
 request req-20261128-0002
   #54 c-0008 model stub-model step 1
@@ -206,15 +207,15 @@ request req-20261128-0002
     result: the outbox file matches
     observations: o-0013
   #116 notice_sent: call_id=c-0015, recipient_id=E006, address_masked=l***@acme.example, purpose=reply, template=TPL-02, read_back=True, rule_ids=['LEAVE-02', 'LEAVE-01']
-  #117 request_end: outcome=completed, rule_ids=['LEAVE-02', 'LEAVE-01'], calls=9, cost_usd=0.0, duration_ms=19, reply_sent=True, human_touchpoints=0, route=leave_request, employee_id=E006, leave_type=annual, start_date=2026-12-23, end_date=2026-12-30, working_days=5, counted_days=['2026-12-23', '2026-12-24', '2026-12-28', '2026-12-29', '2026-12-30'], count_decided_by=code, year_from=stated, write=applied
+  #117 request_end: outcome=completed, rule_ids=['LEAVE-02', 'LEAVE-01'], calls=9, cost_usd=0.0, duration_ms=21, reply_sent=True, human_touchpoints=0, route=leave_request, employee_id=E006, leave_type=annual, start_date=2026-12-23, end_date=2026-12-30, working_days=5, counted_days=['2026-12-23', '2026-12-24', '2026-12-28', '2026-12-29', '2026-12-30'], count_decided_by=code, year_from=stated, write=applied
 
 observation check: 13 files match their hashes
 
-.key-scan: clean (457 files, 128 commits, 3 allowed)
-.....mailbox/outbox/reply-1.txt:3
+.key-scan: clean (461 files, 133 commits, 3 allowed)
+......mailbox/outbox/reply-1.txt:3
 outputs/cases/E011/CASE-20261201-0001.json:1
 data/agent_state.db:probe:rowid 2
 canary-scan: 3 hit(s) (3 files, 1403 database rows)
 
 ....
-73 passed in 21.97s
+77 passed in 22.75s

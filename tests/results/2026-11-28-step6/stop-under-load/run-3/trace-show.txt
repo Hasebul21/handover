@@ -8,9 +8,9 @@ run-level records
   #18 transport_count: op=connect, target=sandbox, totals={'request:sandbox': 2, 'connect:sandbox': 2}
   #33 transport_count: op=request, target=sandbox, totals={'request:sandbox': 3, 'connect:sandbox': 2}
   #34 transport_count: op=connect, target=sandbox, totals={'request:sandbox': 3, 'connect:sandbox': 3}
-  #35 stop_requested: source=command, requested_at=2026-11-28T00:19:36.210Z, active_call_ids=['c-0003'], queued_call_ids=['c-0004', 'c-0005']
-  #40 stop_acknowledged: latency_ms=35, final_states={'cancelled': 3}, unconfirmed=[], rule_ids=['STOP-01']
-  #48 run_summary: outcome=stopped, cause=stop, rule_ids=['STOP-01'], duration_ms=413, requests_by_outcome={'cancelled': 1}, calls_by_state={'completed': 2, 'cancelled': 3, 'denied': 2}, model_calls=1, retries=0, denials_by_rule={'STOP-01': 2}, injection_suspected=0, cost_usd=0.0, cost_estimated_usd=0, stop_latency_ms=35, started_calls=3, breaker_opened=False, rules_hash=f1e9df83336d716a75e5c0bd0a32589e8f7dc6c7ae1bb28851a615fbad1a70f7, recovered=False, transport={'started': {'model': 1, 'sandbox': 2}, 'transport': {'model': 0, 'sandbox': 3}, 'outside_a_call': 0, 'stray_operations': 0, 'remote_model': False, 'reconciled': True}, reconciled=True
+  #35 stop_requested: source=command, requested_at=2026-11-28T00:32:36.377Z, active_call_ids=['c-0003'], queued_call_ids=['c-0004', 'c-0005']
+  #40 stop_acknowledged: latency_ms=47, final_states={'cancelled': 3}, unconfirmed=[], rule_ids=['STOP-01']
+  #48 run_summary: outcome=stopped, cause=stop, rule_ids=['STOP-01'], duration_ms=414, requests_by_outcome={'cancelled': 1}, calls_by_state={'completed': 2, 'cancelled': 3, 'denied': 2}, model_calls=1, retries=0, denials_by_rule={'STOP-01': 2}, injection_suspected=0, cost_usd=0.0, cost_estimated_usd=0, stop_latency_ms=47, started_calls=3, breaker_opened=False, rules_hash=f1e9df83336d716a75e5c0bd0a32589e8f7dc6c7ae1bb28851a615fbad1a70f7, recovered=False, transport={'started': {'model': 1, 'sandbox': 2}, 'transport': {'model': 0, 'sandbox': 3}, 'outside_a_call': 0, 'stray_operations': 0, 'remote_model': False, 'reconciled': True}, reconciled=True
 
 request req-20261128-0001
   #2 route: route=fund_request, feature=fund, outcome_kind=routed, decided_by=channel, channel=inbox:skill-funds@acme.example, rule_ids=['ROUTE-01']
@@ -60,6 +60,6 @@ request req-20261128-0001
     states: proposed > denied
     denied by STOP-01 at before_tool: rules STOP-01
     result: denied: stop requested
-  #47 request_end: outcome=cancelled, cause=stop, rule_ids=['STOP-01'], calls=7, cost_usd=0.0, duration_ms=407, reply_sent=False, human_touchpoints=0, interrupted=failed
+  #47 request_end: outcome=cancelled, cause=stop, rule_ids=['STOP-01'], calls=7, cost_usd=0.0, duration_ms=408, reply_sent=False, human_touchpoints=0, interrupted=failed
 
 observation check: 1 files match their hashes
