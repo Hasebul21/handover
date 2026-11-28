@@ -267,6 +267,14 @@ def run_command(args: argparse.Namespace) -> int:
     except SettingsError as exc:
         return _refuse_to_start(exc)
     env_file = Path(args.env_file)
+    db, state = Path(args.db), Path(args.state)
+    if args.sandbox_url is None and not db.exists() and not state.exists():
+        # A clean clone: neither database exists yet, so nothing can be lost by building
+        # them. With either one present, the loop's own check asks for `sandbox seed`.
+        code = sandbox_seed(db, state, Path(args.rules))
+        if code != 0:
+            return code
+        print(f"first run: seeded {db} and {state} from the rules file")
     config = LoopConfig(
         rules_path=Path(args.rules),
         env_file=env_file if env_file.exists() else None,
