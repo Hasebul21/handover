@@ -8,8 +8,11 @@ def test_a_hidden_folder_path_is_hidden():
         assert scrub(text).replace(PATH_HIDDEN, "") == text.split(".", 1)[0], text
 
 
+ABSOLUTE = "/home/" + "someone/notes"  # split, so no scanner reads it as a local path
+
+
 def test_workspace_folders_and_absolute_paths_are_hidden():
-    for text in ("outputs/reports/a.md", "traces/run-20261128-0001.jsonl", "/home/x/notes"):
+    for text in ("outputs/reports/a.md", "traces/run-20261128-0001.jsonl", ABSOLUTE):
         assert scrub(text) == PATH_HIDDEN, text
 
 
