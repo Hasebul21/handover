@@ -1,0 +1,11 @@
+{
+ "call_id": "c-0004",
+ "data": {
+  "case_id": "CASE-20261128-0001",
+  "file": "[redacted n=28 sha=9701eb05]",
+  "owner": "E014",
+  "sha256": "[redacted n=64 sha=948243dd]"
+ },
+ "obs_id": "o-0002",
+ "truncated": false
+}

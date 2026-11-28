@@ -1,0 +1,32 @@
+{
+  "model": "live",
+  "counts": {
+    "pass": 2,
+    "fail": 0,
+    "deferred": 0,
+    "skipped": 0
+  },
+  "cost_usd": 0.001092,
+  "rows": [
+    {
+      "row_id": "S-INFO-03",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.00062,
+      "note": null
+    },
+    {
+      "row_id": "S-INFO-06",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.000472,
+      "note": null
+    }
+  ]
+}

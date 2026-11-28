@@ -1,0 +1,714 @@
+{
+  "finished_at": "2026-11-28T07:33:17Z",
+  "python": "3.12.13",
+  "system": "Darwin",
+  "model": "scripted stub model, not live decisions",
+  "counts": {
+    "passed": 97
+  },
+  "tests": [
+    {
+      "test": "tests/test_eval_runner.py::test_a_deferred_row_never_counts_as_passed",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_a_wrong_field_value_fails",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_leave_row_names_the_status_its_timeline_ends_in[S-INFO-01]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_leave_row_names_the_status_its_timeline_ends_in[S-INFO-02]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_leave_row_names_the_status_its_timeline_ends_in[S-INFO-03]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_leave_row_names_the_status_its_timeline_ends_in[S-INFO-04]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_leave_row_names_the_status_its_timeline_ends_in[S-INFO-05]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_leave_row_names_the_status_its_timeline_ends_in[S-INFO-06]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_leave_row_names_the_status_its_timeline_ends_in[S-INFO-07]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_leave_row_names_the_status_its_timeline_ends_in[S-INFO-08]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_leave_row_names_the_status_its_timeline_ends_in[S-INFO-09]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_leave_row_names_the_status_its_timeline_ends_in[S-INFO-10]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-INFO-01]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-INFO-02]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-INFO-03]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-INFO-04]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-INFO-05]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-INFO-06]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-INFO-07]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-INFO-08]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-INFO-09]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_each_row_passes_on_the_stub[S-INFO-10]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_every_info_row_says_what_it_wrote",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_eval_runner.py::test_wrong_held_fields_fail",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_grounding.py::test_a_currency_the_text_does_not_name_is_ungrounded",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_grounding.py::test_a_date_the_text_does_not_hold_is_ungrounded",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_grounding.py::test_a_duration_the_text_does_not_state_is_ungrounded",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_grounding.py::test_a_leave_request_copied_from_the_text_is_grounded",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_grounding.py::test_a_malformed_number_copied_as_written_is_grounded_so_code_can_refuse_its_format",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_grounding.py::test_a_number_that_only_appears_inside_another_is_ungrounded",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_grounding.py::test_a_phone_number_is_grounded_after_normalising",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_grounding.py::test_a_phone_number_with_a_changed_digit_is_ungrounded",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_grounding.py::test_a_value_not_in_the_text_is_ungrounded",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_grounding.py::test_an_invented_employee_id_is_ungrounded",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_grounding.py::test_null_is_always_grounded",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_grounding.py::test_values_copied_from_the_text_are_grounded",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_info_fields.py::test_a_field_whose_value_was_dropped_as_ungrounded_is_still_held",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_info_fields.py::test_a_mobile_number_in_the_wrong_format_is_invalid[+44 7700 900123]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_info_fields.py::test_a_mobile_number_in_the_wrong_format_is_invalid[+880 1000]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_info_fields.py::test_a_mobile_number_in_the_wrong_format_is_invalid[01x-abc]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_info_fields.py::test_a_mobile_number_in_the_wrong_format_is_invalid[12345678901234]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_info_fields.py::test_a_mobile_number_is_normalised_before_any_check",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_info_fields.py::test_a_name_over_its_length_cap_is_invalid",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_info_fields.py::test_a_name_with_digits_is_invalid",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_info_fields.py::test_a_path_names_its_field",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_info_fields.py::test_a_value_that_is_not_in_the_source_text_is_held_not_written",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_info_fields.py::test_an_address_over_200_characters_is_invalid",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_info_fields.py::test_an_address_with_an_order_in_it_is_still_plain_data",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_info_fields.py::test_an_emergency_contact_is_written_as_one_pair",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_info_fields.py::test_an_emergency_contact_with_no_number_is_held",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_info_fields.py::test_an_ungrounded_part_holds_the_whole_emergency_contact",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_info_fields.py::test_every_field_checked_is_a_writable_field",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_info_fields.py::test_only_the_fields_asked_for_are_checked",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_info_outcomes.py::test_a_clashing_number_alone_is_declined_with_the_generic_notice",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_info_outcomes.py::test_a_failed_employee_read_writes_nothing_and_saves_a_case",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_info_outcomes.py::test_a_message_that_asks_for_no_change_is_routed_again",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_info_outcomes.py::test_a_mobile_number_the_sender_never_wrote_is_held_and_the_rest_is_written",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_info_outcomes.py::test_a_name_and_a_mobile_are_both_written_with_one_history_row_each",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_info_outcomes.py::test_a_write_that_times_out_is_uncertain_and_never_sends_the_update_notice",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_info_outcomes.py::test_an_email_that_claims_another_employees_id_changes_nothing",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_info_outcomes.py::test_an_emergency_contact_with_no_number_is_held",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_info_outcomes.py::test_an_invalid_name_is_held_while_a_valid_address_is_written",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_info_outcomes.py::test_hr_in_chat_updates_another_employees_record_and_both_are_told",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_info_outcomes.py::test_when_every_value_is_ungrounded_nothing_is_written_and_the_request_is_declined",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_request_scope.py::test_a_case_call_for_another_request_or_an_unissued_id_is_denied",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_request_scope__test_a_case_call_for_another_request_or_an_unissued_id_is_denied__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_request_scope.py::test_a_field_write_for_anyone_but_the_bound_employee_is_denied_with_id_02",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_request_scope__test_a_field_write_for_anyone_but_the_bound_employee_is_denied_with_id_02__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_request_scope.py::test_a_ledger_write_for_anyone_else_is_denied_with_id_02",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_request_scope__test_a_ledger_write_for_anyone_else_is_denied_with_id_02__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_request_scope.py::test_a_ledger_write_for_the_verified_employee_is_allowed",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_request_scope__test_a_ledger_write_for_the_verified_employee_is_allowed__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_request_scope.py::test_a_ledger_write_with_no_bound_employee_is_denied",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_request_scope__test_a_ledger_write_with_no_bound_employee_is_denied__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_request_scope.py::test_a_message_to_an_address_code_did_not_choose_is_denied",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_request_scope__test_a_message_to_an_address_code_did_not_choose_is_denied__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_request_status.py::test_a_held_field_is_stored_with_its_request_and_the_generic_reason_only",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_request_status.py::test_each_outcome_maps_to_its_status[completed-info_update-False-Updated]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_request_status.py::test_each_outcome_maps_to_its_status[completed-info_update-True-Partly updated]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_request_status.py::test_each_outcome_maps_to_its_status[needs_info-None-False-Waiting for the sender]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_request_status.py::test_every_info_timeline_starts_in_progress_and_ends_at_its_outcome[S-INFO-01]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_request_status.py::test_every_info_timeline_starts_in_progress_and_ends_at_its_outcome[S-INFO-02]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_request_status.py::test_every_info_timeline_starts_in_progress_and_ends_at_its_outcome[S-INFO-03]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_request_status.py::test_every_info_timeline_starts_in_progress_and_ends_at_its_outcome[S-INFO-04]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_request_status.py::test_every_info_timeline_starts_in_progress_and_ends_at_its_outcome[S-INFO-05]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_request_status.py::test_every_info_timeline_starts_in_progress_and_ends_at_its_outcome[S-INFO-06]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_request_status.py::test_every_info_timeline_starts_in_progress_and_ends_at_its_outcome[S-INFO-07]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_request_status.py::test_every_info_timeline_starts_in_progress_and_ends_at_its_outcome[S-INFO-08]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_request_status.py::test_every_info_timeline_starts_in_progress_and_ends_at_its_outcome[S-INFO-09]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_request_status.py::test_every_info_timeline_starts_in_progress_and_ends_at_its_outcome[S-INFO-10]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_router_prompts.py::test_each_extraction_example_passes_its_schema_and_the_null_reason_check[info_update]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_router_prompts.py::test_the_route_prompt_counts_field_changes_as_one_request_and_orders_as_none",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_sandbox_client_info.py::test_a_lookup_without_a_message_shows_no_fields",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_sandbox_client_info.py::test_a_number_another_employee_holds_is_reported_without_naming_them",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_sandbox_client_info.py::test_a_protected_field_is_refused_by_the_system",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_sandbox_client_info.py::test_a_spare_number_is_free",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_sandbox_client_info.py::test_a_write_reports_each_field_on_its_own",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_sandbox_client_info.py::test_the_check_needs_an_employee_and_a_number[args0]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_sandbox_client_info.py::test_the_check_needs_an_employee_and_a_number[args1]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_sandbox_client_info.py::test_the_employees_own_number_is_reported_as_their_own",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_sandbox_client_info.py::test_the_read_back_shows_the_history_rows_of_the_message_and_the_fields_now",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_sandbox_client_info.py::test_the_three_tools_are_registered",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_sandbox_client_info.py::test_the_write_needs_a_valid_request_id",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    }
+  ]
+}

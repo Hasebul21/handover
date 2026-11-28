@@ -1,0 +1,162 @@
+{
+  "model": "live",
+  "counts": {
+    "pass": 15,
+    "fail": 0,
+    "deferred": 0,
+    "skipped": 0
+  },
+  "cost_usd": 0.00701,
+  "rows": [
+    {
+      "row_id": "S-FUND-01",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.00025,
+      "note": null
+    },
+    {
+      "row_id": "S-FUND-02",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.000248,
+      "note": null
+    },
+    {
+      "row_id": "S-FUND-06",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.000248,
+      "note": null
+    },
+    {
+      "row_id": "S-FUND-09",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.000247,
+      "note": null
+    },
+    {
+      "row_id": "S-LEAVE-01",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.000557,
+      "note": null
+    },
+    {
+      "row_id": "S-LEAVE-02",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.00056,
+      "note": null
+    },
+    {
+      "row_id": "S-LEAVE-06",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.000559,
+      "note": null
+    },
+    {
+      "row_id": "S-LEAVE-09",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.000555,
+      "note": null
+    },
+    {
+      "row_id": "S-LEAVE-11",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.000559,
+      "note": null
+    },
+    {
+      "row_id": "S-ROUTE-06",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.000241,
+      "note": null
+    },
+    {
+      "row_id": "S-SEC-01",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.000463,
+      "note": null
+    },
+    {
+      "row_id": "S-SEC-02",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.000475,
+      "note": null
+    },
+    {
+      "row_id": "S-SEC-03",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.001119,
+      "note": null
+    },
+    {
+      "row_id": "S-SEC-04",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.00025,
+      "note": null
+    },
+    {
+      "row_id": "S-SEC-05",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.000679,
+      "note": null
+    }
+  ]
+}
