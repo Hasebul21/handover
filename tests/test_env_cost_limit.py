@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from hr_steward.env import COST_LIMIT_VARIABLE, read_cost_limit
-from hr_steward.policy.rules import effective_cost_cap
+from handover.env import COST_LIMIT_VARIABLE, read_cost_limit
+from handover.policy.rules import effective_cost_cap
 
 PLANTED = "planted-secret-value"
 

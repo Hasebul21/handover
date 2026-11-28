@@ -10,7 +10,7 @@ from datetime import date
 
 import pytest
 
-from hr_steward.sandbox.seed import seed_database
+from handover.sandbox.seed import seed_database
 
 PLATFORM = {"E006", "E007", "E008", "E009", "E010"}
 
@@ -59,8 +59,8 @@ def test_row_counts_do_not_change(conn):
 def test_the_agent_attendance_read_does_not_return_the_column(tmp_path):
     from fastapi.testclient import TestClient
 
-    from hr_steward.sandbox.service import create_app
-    from hr_steward.sandbox.settings import SandboxSettings
+    from handover.sandbox.service import create_app
+    from handover.sandbox.settings import SandboxSettings
 
     db = tmp_path / "hr_sandbox.db"
     seed_database(db)

@@ -6,12 +6,12 @@ from pathlib import Path
 
 import pytest
 
-from hr_steward.agent.cases import CaseStore
-from hr_steward.agent.scope import RequestScope
-from hr_steward.mailbox.outbox import Outbox
-from hr_steward.policy.rules import load_rules
-from hr_steward.runtime.tools import ToolError
-from hr_steward.tools.files import FileTools
+from handover.agent.cases import CaseStore
+from handover.agent.scope import RequestScope
+from handover.mailbox.outbox import Outbox
+from handover.policy.rules import load_rules
+from handover.runtime.tools import ToolError
+from handover.tools.files import FileTools
 
 RULES = load_rules(Path(__file__).resolve().parents[1] / "rules" / "rules.yaml")
 REF = "req-20261201-0001"

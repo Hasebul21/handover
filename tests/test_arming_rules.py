@@ -5,10 +5,10 @@ from pathlib import Path
 
 import yaml
 
-from hr_steward.policy.rules import load_rules
-from hr_steward.runtime.run import Runtime
-from hr_steward.runtime.stub_model import Reply
-from hr_steward.runtime.tools import Effect
+from handover.policy.rules import load_rules
+from handover.runtime.run import Runtime
+from handover.runtime.stub_model import Reply
+from handover.runtime.tools import Effect
 
 from support.builders import make_run, model_call, tool_call
 from support.fakes import FakeTool

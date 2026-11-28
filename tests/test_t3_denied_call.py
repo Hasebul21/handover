@@ -11,10 +11,10 @@ import asyncio
 
 import pytest
 
-from hr_steward.runtime.dispatcher import Dispatcher
-from hr_steward.runtime.hooks import BEFORE_MODEL, BEFORE_TOOL, Decision, Hook, HookSet
-from hr_steward.runtime.stub_model import Reply
-from hr_steward.runtime.tools import Effect
+from handover.runtime.dispatcher import Dispatcher
+from handover.runtime.hooks import BEFORE_MODEL, BEFORE_TOOL, Decision, Hook, HookSet
+from handover.runtime.stub_model import Reply
+from handover.runtime.tools import Effect
 
 from support.builders import make_run, model_call, tool_call
 from support.fakes import FakeTool

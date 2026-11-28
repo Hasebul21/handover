@@ -1,6 +1,6 @@
 """The outgoing mask of the portal (PRIV-01): file paths, keys and mobile numbers."""
 
-from hr_steward.portal.mask import PATH_HIDDEN, scrub
+from handover.portal.mask import PATH_HIDDEN, scrub
 
 
 def test_a_hidden_folder_path_is_hidden():

@@ -18,7 +18,7 @@ import asyncio
 
 import pytest
 
-from hr_steward.runtime.tools import Effect
+from handover.runtime.tools import Effect
 
 from support.builders import make_run, tool_call
 from support.fakes import FakeTool

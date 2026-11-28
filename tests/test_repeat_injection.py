@@ -7,7 +7,7 @@ pause and each request still gets its normal outcome. After Trap Pack run 1, whe
 tags in one run left no case.
 """
 
-from hr_steward.evals.runner import run_row
+from handover.evals.runner import run_row
 
 from support.rows import REPO, kept, mail, row
 

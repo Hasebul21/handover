@@ -5,7 +5,7 @@ import re
 
 import pytest
 
-from hr_steward.router.prompts import (
+from handover.router.prompts import (
     EXTRACTION_TASKS,
     STANDING_RULE,
     Message,
@@ -14,14 +14,14 @@ from hr_steward.router.prompts import (
     build_route_request,
     clean,
 )
-from hr_steward.router.schemas import (
+from handover.router.schemas import (
     EXTRACTION_SCHEMAS,
     ROUTE_SCHEMA,
     check_null_reasons,
 )
-from hr_steward.runtime.schema_check import check
-from hr_steward.runtime.tools import CATALOGUE
-from hr_steward.runtime.untrusted import Untrusted
+from handover.runtime.schema_check import check
+from handover.runtime.tools import CATALOGUE
+from handover.runtime.untrusted import Untrusted
 
 U = Untrusted
 CHANNEL = "inbox:hr-requests@acme.example"

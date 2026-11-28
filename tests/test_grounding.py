@@ -8,7 +8,7 @@ is an allowed answer. Labels that code checks against fixed lists are not text v
 
 import pytest
 
-from hr_steward.router.grounding import normalise, numbers_in, ungrounded_paths
+from handover.router.grounding import normalise, numbers_in, ungrounded_paths
 
 
 def fund(**over):

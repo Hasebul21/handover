@@ -8,7 +8,7 @@ import asyncio
 
 from test_plan import RID, FlakyRead, _no_sleep, start
 
-from hr_steward.runtime.plan import Plan, PlanStep, run_plan
+from handover.runtime.plan import Plan, PlanStep, run_plan
 
 from support.traces import controls, records
 

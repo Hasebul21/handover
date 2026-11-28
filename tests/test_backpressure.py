@@ -19,10 +19,10 @@ from pathlib import Path
 import yaml
 from test_stop_under_load import mixed_queue, trace_of
 
-from hr_steward.agent.loop import LoopConfig, run_loop
-from hr_steward.evals.runner import load_rows
-from hr_steward.sandbox.settings import load_settings
-from hr_steward.state import AgentState
+from handover.agent.loop import LoopConfig, run_loop
+from handover.evals.runner import load_rows
+from handover.sandbox.settings import load_settings
+from handover.state import AgentState
 
 from support.served import served_sandbox
 from support.workspace import all_records, make_workspace, outbox, run_cli

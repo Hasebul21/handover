@@ -5,7 +5,7 @@ by code and traced, so it is not a denied call and does not feed the run's denia
 (BUDGET-11).
 """
 
-from hr_steward.evals.runner import run_row
+from handover.evals.runner import run_row
 
 from support.rows import REPO, kept, mail, row
 

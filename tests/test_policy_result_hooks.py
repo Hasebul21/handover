@@ -12,10 +12,10 @@ from pathlib import Path
 import pytest
 import yaml
 
-from hr_steward.policy.hooks import MAX_TAGS_PER_RESULT, build_hooks
-from hr_steward.policy.rules import load_rules
-from hr_steward.runtime.tools import CATALOGUE
-from hr_steward.runtime.untrusted import is_untrusted
+from handover.policy.hooks import MAX_TAGS_PER_RESULT, build_hooks
+from handover.policy.rules import load_rules
+from handover.runtime.tools import CATALOGUE
+from handover.runtime.untrusted import is_untrusted
 
 from support.builders import make_run, tool_call
 from support.fakes import FixedTool

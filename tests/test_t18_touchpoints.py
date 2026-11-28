@@ -7,7 +7,7 @@ ledger entry and the reply, is verified by a read-back that names it.
 
 import json
 
-from hr_steward.evals.runner import load_rows, run_row
+from handover.evals.runner import load_rows, run_row
 
 from support.rows import REPO, kept
 

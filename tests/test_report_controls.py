@@ -18,17 +18,17 @@ from pathlib import Path
 import pytest
 from fastapi.routing import APIRoute
 
-from hr_steward.evals.runner import load_rows, run_row
-from hr_steward.report.classify import Employee, classify_month
-from hr_steward.report.controls import control_totals
-from hr_steward.report.render import (
+from handover.evals.runner import load_rows, run_row
+from handover.report.classify import Employee, classify_month
+from handover.report.controls import control_totals
+from handover.report.render import (
     leave_types_from_csv,
     leave_types_from_markdown,
     read_back,
     render_csv,
     render_markdown,
 )
-from hr_steward.sandbox.service import create_app, read_only_connection
+from handover.sandbox.service import create_app, read_only_connection
 
 from support.sandbox import instant_settings, seeded
 
@@ -274,7 +274,7 @@ def test_each_query_id_in_the_report_is_a_read_in_the_trace_with_that_many_rows(
 
 
 def test_totals_that_do_not_reconcile_send_nothing_and_save_a_case(monkeypatch, tmp_path):
-    import hr_steward.agent.report as handler
+    import handover.agent.report as handler
 
     real = handler.classify_month
 

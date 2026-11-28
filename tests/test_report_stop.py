@@ -3,7 +3,7 @@
 The sandbox runs as its own process with its attendance endpoints slow, so a report's
 attendance read is in flight while the next reads wait in the plan queue. The report
 starts by itself: the loop last saw November and the sandbox date is 1 December. Then
-`hr-steward stop RUN_ID` stops the run. Each time the active read must end `cancelled`, the
+`handover stop RUN_ID` stops the run. Each time the active read must end `cancelled`, the
 queued reads must end `cancelled` without starting, the request ends `cancelled`, the
 `reports` row says `cancelled`, no report file exists, and the month is not marked as seen,
 so the next run resumes. A last run with no fault finishes the same request exactly once:
@@ -17,8 +17,8 @@ from pathlib import Path
 import yaml
 from test_stop_under_load import TARGET_MS, states_now, trace_of, wait_for
 
-from hr_steward.agent.report_store import ReportStore
-from hr_steward.state import AgentState
+from handover.agent.report_store import ReportStore
+from handover.state import AgentState
 
 from support.served import served_sandbox
 from support.workspace import all_records, make_workspace, outbox, run_cli, start_cli
@@ -144,7 +144,7 @@ def test_a_stop_cancels_the_active_report_read_and_the_resumed_run_finishes_once
             json.dumps(
                 {
                     "model": "scripted stub model; the report makes no model call",
-                    "sandbox": "hr-steward sandbox serve, attendance endpoints slow (5300 ms)",
+                    "sandbox": "handover sandbox serve, attendance endpoints slow (5300 ms)",
                     "trigger": "auto: the loop last saw 2026-11 and the sandbox date is 2026-12-01",
                     "target_ms": TARGET_MS,
                     "runs": found,

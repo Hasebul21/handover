@@ -1,4 +1,4 @@
-"""`hr-steward stop RUN_ID` and the STOP file: one action stops a run and prints the latency."""
+"""`handover stop RUN_ID` and the STOP file: one action stops a run and prints the latency."""
 
 import asyncio
 import threading
@@ -6,11 +6,11 @@ from datetime import datetime
 
 import pytest
 
-from hr_steward.agent.loop import _watch_stop_file
-from hr_steward.cli import main
-from hr_steward.runtime.run import COMPANY_TZ, StopFileExists
-from hr_steward.runtime.stopfile import read_stop_request, stop_path, write_stop_request
-from hr_steward.runtime.tools import Effect
+from handover.agent.loop import _watch_stop_file
+from handover.cli import main
+from handover.runtime.run import COMPANY_TZ, StopFileExists
+from handover.runtime.stopfile import read_stop_request, stop_path, write_stop_request
+from handover.runtime.tools import Effect
 
 from support.builders import make_run, tool_call
 from support.fakes import FakeTool
@@ -58,7 +58,7 @@ def test_the_command_stops_a_live_run_and_prints_the_measured_latency(runtime, t
 
 
 def _stop(traces_dir, run_id, printed):
-    from hr_steward.stop_command import stop_command
+    from handover.stop_command import stop_command
 
     return stop_command(traces_dir, run_id, wait_s=5, out=printed.append)
 

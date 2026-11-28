@@ -1,7 +1,7 @@
 """The portal page and its write side (decisions 30 and 31): the one-page UI, the live feed,
 "Act as", chat, confirm, stop and reset, and each feature's Try-it result arriving on its
 own page. The page shows and never decides: these tests drive the routes the page calls and
-let the real agent (`hr-steward run --once --model stub`) decide."""
+let the real agent (`handover run --once --model stub`) decide."""
 
 import hashlib
 import json
@@ -12,15 +12,15 @@ from pathlib import Path
 
 import pytest
 
-from hr_steward.portal.workspace import Workspace
-from hr_steward.runtime.runlock import RunLock
-from hr_steward.runtime.trace import read_trace
-from hr_steward.web.app import create_app
+from handover.portal.workspace import Workspace
+from handover.runtime.runlock import RunLock
+from handover.runtime.trace import read_trace
+from handover.web.app import create_app
 
 from support.portal import demo_workspace, portal_client, run_all, scenario
 from support.workspace import REPO, make_workspace, start_cli
 
-STATIC = REPO / "src" / "hr_steward" / "web" / "static"
+STATIC = REPO / "src" / "handover" / "web" / "static"
 # The house stylesheet, copied unchanged as the page's first style block.
 HOUSE_CSS_SHA256 = "df181afae3434c3d3a3df692324c336f3ec8c4070a917d6943142e0adfd8d3d2"
 NAVBAR = [
@@ -209,7 +209,7 @@ def test_the_stop_button_stops_a_real_run(tmp_path):
         (root / "mailbox" / "inbox" / item.pop("file")).write_text(json.dumps(item))
     proc = start_cli(root, "run", "--model", "stub", "--poll-interval", "0.2")
     ws = Workspace.at(root)
-    from hr_steward.portal.live import live_run
+    from handover.portal.live import live_run
 
     deadline = time.monotonic() + 60
     run_id = None

@@ -7,8 +7,8 @@
   members, start and end. A booking with no confirmed proposal is denied.
 """
 
-from hr_steward.agent.scope import RequestScope
-from hr_steward.runtime.hooks import SKIP, CallContext
+from handover.agent.scope import RequestScope
+from handover.runtime.hooks import SKIP, CallContext
 
 REQ = "req-20261201-0002"
 TEAM = ["E011", "E012", "E013"]

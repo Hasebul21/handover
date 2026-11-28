@@ -8,9 +8,9 @@ from pathlib import Path
 import pytest
 import yaml
 
-from hr_steward.env import COST_LIMIT_VARIABLE
-from hr_steward.policy.rules import load_rules
-from hr_steward.policy.startup import StartupError, load_startup
+from handover.env import COST_LIMIT_VARIABLE
+from handover.policy.rules import load_rules
+from handover.policy.startup import StartupError, load_startup
 
 ROOT = Path(__file__).resolve().parents[1]
 SHIPPED = ROOT / "rules" / "rules.yaml"

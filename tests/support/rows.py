@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from hr_steward.runtime.trace import read_trace
+from handover.runtime.trace import read_trace
 
 REPO = Path(__file__).resolve().parents[2]
 MAIL = {

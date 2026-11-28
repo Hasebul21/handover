@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from hr_steward.policy.info_fields import check_changes, field_of_path
-from hr_steward.policy.rules import load_rules
+from handover.policy.info_fields import check_changes, field_of_path
+from handover.policy.rules import load_rules
 
 REPO = Path(__file__).resolve().parents[1]
 RULES = load_rules(REPO / "rules" / "rules.yaml")

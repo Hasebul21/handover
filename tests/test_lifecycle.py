@@ -1,6 +1,6 @@
 import pytest
 
-from hr_steward.runtime.lifecycle import (
+from handover.runtime.lifecycle import (
     FINAL_STATES,
     LifecycleError,
     State,

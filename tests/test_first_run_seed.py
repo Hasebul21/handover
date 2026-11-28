@@ -1,6 +1,6 @@
 """A clean clone: `run` builds the synthetic databases when neither exists yet.
 
-The quick start is `uv sync` then `uv run hr-steward run --once --model stub`. Nothing
+The quick start is `uv sync` then `uv run handover run --once --model stub`. Nothing
 should need a guess. When only the sandbox database is missing and the agent state is
 there, the run still refuses: seeding would replace the state and lose what was done.
 """
@@ -34,4 +34,4 @@ def test_a_missing_sandbox_with_existing_state_still_refuses(tmp_path):
     (ws / "data" / "hr_sandbox.db").unlink()
     result = run_cli(ws, "run", "--once", "--model", "stub")
     assert result.returncode != 0
-    assert "hr-steward sandbox seed" in result.stdout + result.stderr
+    assert "handover sandbox seed" in result.stdout + result.stderr

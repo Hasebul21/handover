@@ -1,4 +1,4 @@
-"""The single path: only src/hr_steward/runtime/ may reach a model, the network or a process.
+"""The single path: only src/handover/runtime/ may reach a model, the network or a process.
 
 This fails if any other module imports a model SDK, an HTTP client, `socket` or
 `subprocess`, or imports a module by name at run time, which could hide such an import.
@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-PACKAGE = Path(__file__).resolve().parents[1] / "src" / "hr_steward"
+PACKAGE = Path(__file__).resolve().parents[1] / "src" / "handover"
 RUNTIME = PACKAGE / "runtime"
 BANNED = (
     "httpx",
@@ -103,7 +103,7 @@ def test_the_scan_catches_each_way_out(source):
         "import socketserver",
         "import subprocess_helpers",
         "from urllib import parse",
-        "from hr_steward.runtime import dispatcher",
+        "from handover.runtime import dispatcher",
         "from .runtime import run",
         "import json, asyncio",
     ],

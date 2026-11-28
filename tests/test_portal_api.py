@@ -9,9 +9,9 @@ import pytest
 from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 
-from hr_steward import cli
-from hr_steward.portal.workspace import Workspace
-from hr_steward.web.app import ALLOWED_WRITES, TRY_IT, create_app
+from handover import cli
+from handover.portal.workspace import Workspace
+from handover.web.app import ALLOWED_WRITES, TRY_IT, create_app
 
 from support.portal import (
     demo_workspace,
@@ -315,7 +315,7 @@ def test_a_write_without_the_portal_header_is_refused(tmp_path):
     assert not list((root / "mailbox" / "inbox").glob("*.json"))
 
 
-# --- hr-steward serve ---
+# --- handover serve ---
 
 
 def test_serve_starts_the_portal_on_loopback(monkeypatch, tmp_path, capsys):

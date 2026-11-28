@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from hr_steward.runtime.stub_model import Reply
+from handover.runtime.stub_model import Reply
 
 from support.builders import make_run, model_call
 from support.rules import WITHOUT_REQUEST_FUSES, shipped_rules

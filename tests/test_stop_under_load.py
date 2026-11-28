@@ -2,7 +2,7 @@
 
 The sandbox runs as its own process with its fund endpoints slow, so the first fund
 request's balance read is active while its write and read-back wait in the queue. Then
-`hr-steward stop RUN_ID` stops the run. Each time, the active read must end `cancelled`,
+`handover stop RUN_ID` stops the run. Each time, the active read must end `cancelled`,
 at least one queued call must end `cancelled` without being dispatched, and the three
 messages must stay for the next run. A last run with no fault then handles each message
 exactly once. The stop latency is printed and saved. A latency over 2 seconds is recorded,
@@ -15,7 +15,7 @@ from pathlib import Path
 
 import yaml
 
-from hr_steward.evals.runner import load_rows
+from handover.evals.runner import load_rows
 
 from support.rows import MAIL, fund_body, fund_reply, mail
 from support.served import served_sandbox
@@ -191,7 +191,7 @@ def test_a_stop_under_load_cancels_the_active_read_and_the_queue_three_times(tmp
             json.dumps(
                 {
                     "model": "scripted stub model, not live decisions",
-                    "sandbox": "hr-steward sandbox serve, fund endpoints slow (5000 ms)",
+                    "sandbox": "handover sandbox serve, fund endpoints slow (5000 ms)",
                     "inbox": inbox,
                     "target_ms": TARGET_MS,
                     "runs": found,

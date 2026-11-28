@@ -13,8 +13,8 @@ import asyncio
 import hashlib
 import json
 
-from hr_steward.runtime.stub_model import Reply
-from hr_steward.runtime.tools import Effect, ToolError
+from handover.runtime.stub_model import Reply
+from handover.runtime.tools import Effect, ToolError
 
 from support.builders import make_run, model_call, tool_call
 from support.fakes import FixedTool

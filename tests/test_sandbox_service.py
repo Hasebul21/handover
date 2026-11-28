@@ -13,9 +13,9 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from hr_steward.sandbox.seed import seed_database, table_digest
-from hr_steward.sandbox.service import create_app
-from hr_steward.sandbox.settings import GROUPS, SandboxSettings
+from handover.sandbox.seed import seed_database, table_digest
+from handover.sandbox.service import create_app
+from handover.sandbox.settings import GROUPS, SandboxSettings
 
 SEED_DIGEST = "5ff09d77c3d07ceecbed01369b0444ad041b5f2f64dac9aaffbbdcbafb0eda09"
 MOMENT = datetime(2026, 12, 1, 4, 30, 0, tzinfo=UTC)  # 10:30 in Dhaka

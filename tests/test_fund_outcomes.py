@@ -11,18 +11,18 @@ import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from hr_steward.agent.cases import CaseStore
-from hr_steward.agent.claims import Claims
-from hr_steward.agent.fund import handle_fund
-from hr_steward.agent.request import Incoming, RequestContext
-from hr_steward.agent.scope import RequestScope
-from hr_steward.mailbox.outbox import Outbox
-from hr_steward.policy.rules import load_rules
-from hr_steward.runtime.hooks import HookSet
-from hr_steward.runtime.stub_model import Reply, ScriptedModel
-from hr_steward.runtime.tools import ToolRegistry, ToolResult
-from hr_steward.state import AgentState
-from hr_steward.tools.files import FileTools
+from handover.agent.cases import CaseStore
+from handover.agent.claims import Claims
+from handover.agent.fund import handle_fund
+from handover.agent.request import Incoming, RequestContext
+from handover.agent.scope import RequestScope
+from handover.mailbox.outbox import Outbox
+from handover.policy.rules import load_rules
+from handover.runtime.hooks import HookSet
+from handover.runtime.stub_model import Reply, ScriptedModel
+from handover.runtime.tools import ToolRegistry, ToolResult
+from handover.state import AgentState
+from handover.tools.files import FileTools
 
 from support.rows import COURSE, MAIL, fund_body, fund_reply
 from support.traces import records

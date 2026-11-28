@@ -7,9 +7,9 @@ import json
 import sqlite3
 from pathlib import Path
 
-from hr_steward.evals.runner import load_rows, run_row
-from hr_steward.runtime.sandbox_client import SandboxClient
-from hr_steward.runtime.trace import read_trace
+from handover.evals.runner import load_rows, run_row
+from handover.runtime.sandbox_client import SandboxClient
+from handover.runtime.trace import read_trace
 
 from support.sandbox import instant_settings
 

@@ -9,12 +9,12 @@ from pathlib import Path
 import pytest
 import yaml
 
-from hr_steward.policy.rules import load_rules
-from hr_steward.router.extract import extract
-from hr_steward.router.prompts import Message
-from hr_steward.router.router import route_message
-from hr_steward.runtime.stub_model import Fail, Reply
-from hr_steward.runtime.untrusted import Untrusted
+from handover.policy.rules import load_rules
+from handover.router.extract import extract
+from handover.router.prompts import Message
+from handover.router.router import route_message
+from handover.runtime.stub_model import Fail, Reply
+from handover.runtime.untrusted import Untrusted
 
 from support.builders import make_run
 from support.traces import controls, records

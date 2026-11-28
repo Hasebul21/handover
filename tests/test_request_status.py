@@ -10,10 +10,10 @@ import sqlite3
 
 import pytest
 
-from hr_steward.agent.request import pick_approvers
-from hr_steward.agent.status import LABELS, status_for
-from hr_steward.evals.runner import load_rows, run_row
-from hr_steward.policy.rules import load_rules
+from handover.agent.request import pick_approvers
+from handover.agent.status import LABELS, status_for
+from handover.evals.runner import load_rows, run_row
+from handover.policy.rules import load_rules
 
 from support.rows import MAIL, REPO, fund_body, fund_reply, kept, mail, row
 
@@ -181,8 +181,8 @@ def test_every_info_timeline_starts_in_progress_and_ends_at_its_outcome(tmp_path
 
 
 def test_a_held_field_is_stored_with_its_request_and_the_generic_reason_only(tmp_path):
-    from hr_steward.agent.status import StatusEvents
-    from hr_steward.state import AgentState
+    from handover.agent.status import StatusEvents
+    from handover.state import AgentState
 
     state = AgentState.create(tmp_path / "agent_state.db")
     events = StatusEvents(state)

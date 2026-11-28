@@ -2,8 +2,8 @@
 
 import re
 
-from hr_steward.phone import is_valid_bd_mobile, normalise_mobile
-from hr_steward.sandbox.roster import (
+from handover.phone import is_valid_bd_mobile, normalise_mobile
+from handover.sandbox.roster import (
     EMPLOYEE_IDS,
     EMPLOYEES,
     SPARE_MOBILES,

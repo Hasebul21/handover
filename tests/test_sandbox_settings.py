@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from hr_steward.sandbox.settings import GROUPS, SandboxSettings, SettingsError, load_settings
+from handover.sandbox.settings import GROUPS, SandboxSettings, SettingsError, load_settings
 
 SHIPPED = Path(__file__).resolve().parents[1] / "config" / "sandbox.yaml"
 

@@ -3,8 +3,8 @@
 import inspect
 from pathlib import Path
 
-from hr_steward.agent import pipeline
-from hr_steward.agent.leave import handle_leave
+from handover.agent import pipeline
+from handover.agent.leave import handle_leave
 
 SRC = Path(pipeline.__file__).resolve().parents[1]
 

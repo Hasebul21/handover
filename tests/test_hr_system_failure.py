@@ -8,8 +8,8 @@ for HR under the verified employee, and the sender gets the fixed TPL-12 reply.
 
 import pytest
 
-from hr_steward.evals.runner import run_row
-from hr_steward.policy.rules import load_rules
+from handover.evals.runner import run_row
+from handover.policy.rules import load_rules
 
 from support.rows import MAIL, REPO, fund_body, fund_reply, kept, mail, row
 

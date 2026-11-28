@@ -6,7 +6,7 @@ repeat a value from the reply.
 
 import pytest
 
-from hr_steward.runtime.schema_check import ERROR_CODES, check
+from handover.runtime.schema_check import ERROR_CODES, check
 
 SCHEMA = {
     "type": "object",
@@ -131,7 +131,7 @@ def _nodes(node):
 def test_no_prompt_schema_puts_an_enum_under_a_list_of_types():
     """Strict structured output refuses `"type": ["string", "null"]` with an `enum`. The
     live S-FUND-01 run met this as an HTTP 400 (tests/results/2026-11-28-step4/)."""
-    from hr_steward.router.schemas import EXTRACTION_SCHEMAS, ROUTE_SCHEMA
+    from handover.router.schemas import EXTRACTION_SCHEMAS, ROUTE_SCHEMA
 
     for name, schema in {"route": ROUTE_SCHEMA, **EXTRACTION_SCHEMAS}.items():
         for node in _nodes(schema):

@@ -10,10 +10,10 @@ import asyncio
 import json
 from pathlib import Path
 
-from hr_steward.agent import loop as loop_module
-from hr_steward.agent.loop import LoopConfig, run_loop
-from hr_steward.agent.request import Outcome
-from hr_steward.evals.runner import load_rows
+from handover.agent import loop as loop_module
+from handover.agent.loop import LoopConfig, run_loop
+from handover.agent.request import Outcome
+from handover.evals.runner import load_rows
 
 from support.rows import MAIL, fund_body, fund_reply, mail
 from support.traces import controls

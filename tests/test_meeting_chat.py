@@ -8,7 +8,7 @@ import json
 
 import pytest
 
-from hr_steward.agent.chat import read_chat
+from handover.agent.chat import read_chat
 
 EVENT = {
     "event": "approval",

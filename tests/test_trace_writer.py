@@ -3,7 +3,7 @@ import threading
 
 import pytest
 
-from hr_steward.runtime.trace import (
+from handover.runtime.trace import (
     TraceCorruptError,
     TraceWriteError,
     TraceWriter,

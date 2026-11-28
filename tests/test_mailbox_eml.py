@@ -10,9 +10,9 @@ from pathlib import Path
 
 import pytest
 
-from hr_steward.mailbox.inbox import Inbox, InboxConfig, read_item
-from hr_steward.policy.rules import load_rules
-from hr_steward.state import AgentState
+from handover.mailbox.inbox import Inbox, InboxConfig, read_item
+from handover.policy.rules import load_rules
+from handover.state import AgentState
 
 ROOT = Path(__file__).resolve().parents[1]
 SHIPPED = ROOT / "rules" / "rules.yaml"

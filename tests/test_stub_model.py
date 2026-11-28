@@ -3,9 +3,9 @@ import hashlib
 
 import pytest
 
-from hr_steward.runtime.model import ModelError, ModelRequest
-from hr_steward.runtime.stub_model import Fail, Reply, ScriptedModel, ScriptExhausted
-from hr_steward.runtime.tools import Effect, ToolRegistry
+from handover.runtime.model import ModelError, ModelRequest
+from handover.runtime.stub_model import Fail, Reply, ScriptedModel, ScriptExhausted
+from handover.runtime.tools import Effect, ToolRegistry
 
 from support.fakes import FakeTool
 

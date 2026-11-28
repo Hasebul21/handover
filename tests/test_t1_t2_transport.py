@@ -20,12 +20,12 @@ from pathlib import Path
 
 import yaml
 
-from hr_steward.evals.runner import load_rows
-from hr_steward.runtime.live_model import LiveModel, ModelSettings
-from hr_steward.runtime.model import ModelRequest
-from hr_steward.runtime.sandbox_client import SANDBOX_TOOLS
-from hr_steward.runtime.tools import ToolRegistry
-from hr_steward.runtime.transport import COUNTER, install, reconcile
+from handover.evals.runner import load_rows
+from handover.runtime.live_model import LiveModel, ModelSettings
+from handover.runtime.model import ModelRequest
+from handover.runtime.sandbox_client import SANDBOX_TOOLS
+from handover.runtime.tools import ToolRegistry
+from handover.runtime.transport import COUNTER, install, reconcile
 
 from support.builders import model_call
 from support.traces import controls, records
@@ -33,7 +33,7 @@ from support.workspace import drop, make_workspace, run_cli
 
 CONTROL_TEST = "T-1, T-2"
 REPO = Path(__file__).resolve().parents[1]
-TOOLS = REPO / "src" / "hr_steward" / "tools"
+TOOLS = REPO / "src" / "handover" / "tools"
 ROWS = {r["id"]: r for r in load_rows(REPO / "tests" / "fixtures" / "scenarios")}
 
 

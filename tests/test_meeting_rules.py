@@ -12,9 +12,9 @@
 import pytest
 import yaml
 
-from hr_steward.agent.templates import SUBJECTS, render
-from hr_steward.policy import contract
-from hr_steward.policy.rules import RulesError, load_rules
+from handover.agent.templates import SUBJECTS, render
+from handover.policy import contract
+from handover.policy.rules import RulesError, load_rules
 
 from support.workspace import REPO
 

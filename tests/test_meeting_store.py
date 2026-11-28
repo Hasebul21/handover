@@ -15,8 +15,8 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from hr_steward.agent.meeting_store import MeetingStore
-from hr_steward.state import AgentState
+from handover.agent.meeting_store import MeetingStore
+from handover.state import AgentState
 
 DHAKA = ZoneInfo("Asia/Dhaka")
 T0 = datetime(2026, 12, 1, 14, 0, tzinfo=DHAKA)

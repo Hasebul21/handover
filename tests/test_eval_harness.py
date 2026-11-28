@@ -2,7 +2,7 @@
 
 import pytest
 
-from hr_steward.evals.runner import _injector, _rules_file, _settings
+from handover.evals.runner import _injector, _rules_file, _settings
 
 from support.rows import REPO
 

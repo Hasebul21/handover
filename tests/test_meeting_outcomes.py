@@ -7,7 +7,7 @@ a booking call nobody confirmed. Each one checks the status its timeline ends in
 
 import copy
 
-from hr_steward.evals.runner import load_rows, run_row
+from handover.evals.runner import load_rows, run_row
 
 from support.workspace import REPO
 

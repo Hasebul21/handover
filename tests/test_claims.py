@@ -2,8 +2,8 @@
 
 import pytest
 
-from hr_steward.agent.claims import Claims, fingerprint
-from hr_steward.state import AgentState
+from handover.agent.claims import Claims, fingerprint
+from handover.state import AgentState
 
 PAYLOAD = {"message_id": "msg-1007", "from": "a@acme.example", "body": "USD 100 for a course"}
 

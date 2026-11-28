@@ -1,5 +1,5 @@
 """The seed check per feature (decision 31): after a scenario runs through
-`hr-steward run --once`, the read model returns what its portal page must show.
+`handover run --once`, the read model returns what its portal page must show.
 
 Each scenario runs in its own workspace as a real process with the stub model. Happy
 results: S-FUND-01, S-LEAVE-01, S-INFO-03, S-REPORT-01, S-MEET-01. Unhappy results:
@@ -8,9 +8,9 @@ S-FUND-03, S-LEAVE-02, S-MEET-02.
 
 import pytest
 
-from hr_steward.portal import cases, fund, leave, meetings, members, reports, requests
-from hr_steward.portal.viewer import viewer_for
-from hr_steward.portal.workspace import Workspace
+from handover.portal import cases, fund, leave, meetings, members, reports, requests
+from handover.portal.viewer import viewer_for
+from handover.portal.workspace import Workspace
 
 from support.portal import run_all, scenario_workspace
 

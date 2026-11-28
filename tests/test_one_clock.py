@@ -1,6 +1,6 @@
 """One function decides "today", and no other module reads the clock for a date.
 
-`hr_steward.clock` is the only place that reads the wall clock and the only place
+`handover.clock` is the only place that reads the wall clock and the only place
 that holds the company time zone. Every other module asks it.
 """
 
@@ -11,14 +11,14 @@ from types import SimpleNamespace
 
 import pytest
 
-from hr_steward import clock
-from hr_steward.agent import leave
-from hr_steward.runtime.run import Runtime
-from hr_steward.runtime.stub_model import ScriptedModel
-from hr_steward.runtime.tools import ToolRegistry
-from hr_steward.runtime.trace import read_trace
+from handover import clock
+from handover.agent import leave
+from handover.runtime.run import Runtime
+from handover.runtime.stub_model import ScriptedModel
+from handover.runtime.tools import ToolRegistry
+from handover.runtime.trace import read_trace
 
-SRC = Path(__file__).resolve().parents[1] / "src" / "hr_steward"
+SRC = Path(__file__).resolve().parents[1] / "src" / "handover"
 CLOCK_FILE = SRC / "clock.py"
 
 # A direct read of the wall clock, or a second copy of the company time zone.
@@ -119,6 +119,6 @@ def test_the_run_arming_record_takes_today_from_the_clock_module(tmp_path, monke
 
 @pytest.mark.parametrize("name", ["COMPANY_TZ"])
 def test_the_old_import_names_still_point_at_the_one_zone(name):
-    from hr_steward.runtime import run as run_module
+    from handover.runtime import run as run_module
 
     assert getattr(run_module, name) is clock.COMPANY_TZ

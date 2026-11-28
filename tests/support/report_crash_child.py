@@ -1,4 +1,4 @@
-"""Child process: `hr-steward run --once` in the current folder, ended hard at a chosen point.
+"""Child process: `handover run --once` in the current folder, ended hard at a chosen point.
 
 The process ends with os._exit, so no `finally` block, no claim mark and no run record
 update runs: the same state a power cut or a SIGKILL leaves.
@@ -11,9 +11,9 @@ Usage: python report_crash_child.py MODE
 import os
 import sys
 
-from hr_steward.cli import main
-from hr_steward.mailbox.outbox import Outbox
-from hr_steward.runtime.sandbox_client import SandboxClient
+from handover.cli import main
+from handover.mailbox.outbox import Outbox
+from handover.runtime.sandbox_client import SandboxClient
 
 CRASH = 9
 

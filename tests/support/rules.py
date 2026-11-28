@@ -5,7 +5,7 @@ from pathlib import Path
 
 import yaml
 
-from hr_steward.policy.rules import Rules, load_rules
+from handover.policy.rules import Rules, load_rules
 
 SHIPPED = Path(__file__).resolve().parents[2] / "rules" / "rules.yaml"
 # A test of the run cost cap, the step limit or the queue must not stop at the per-request

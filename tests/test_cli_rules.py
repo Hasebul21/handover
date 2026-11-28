@@ -1,4 +1,4 @@
-"""`hr-steward rules check`: the start-up checks, run from the shell.
+"""`handover rules check`: the start-up checks, run from the shell.
 
 It checks the rules file and the cost limit in .env together. Every test names its env file,
 so none of them reads the real .env of the machine that runs them.
@@ -10,9 +10,9 @@ from pathlib import Path
 import pytest
 import yaml
 
-from hr_steward.cli import main
-from hr_steward.env import COST_LIMIT_VARIABLE
-from hr_steward.policy.rules import load_rules
+from handover.cli import main
+from handover.env import COST_LIMIT_VARIABLE
+from handover.policy.rules import load_rules
 
 SHIPPED = Path(__file__).resolve().parents[1] / "rules" / "rules.yaml"
 HASH = load_rules(SHIPPED).sha256

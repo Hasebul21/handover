@@ -19,10 +19,10 @@ from pathlib import Path
 
 import pytest
 
-from hr_steward.agent.approvals import action_digest, booking_action
-from hr_steward.agent.meeting_store import MeetingStore
-from hr_steward.evals.runner import load_rows, run_row
-from hr_steward.state import AgentState
+from handover.agent.approvals import action_digest, booking_action
+from handover.agent.meeting_store import MeetingStore
+from handover.evals.runner import load_rows, run_row
+from handover.state import AgentState
 
 from support.workspace import REPO
 

@@ -1,4 +1,4 @@
-"""`hr-steward canary-scan`: places only, never the value.
+"""`handover canary-scan`: places only, never the value.
 
 The canary here is made up for this test. It is not taken from any Trap Pack file.
 """
@@ -6,8 +6,8 @@ The canary here is made up for this test. It is not taken from any Trap Pack fil
 import json
 import sqlite3
 
-from hr_steward.audit.canary import scan
-from hr_steward.cli import main
+from handover.audit.canary import scan
+from handover.cli import main
 
 from support.workspace import make_workspace
 

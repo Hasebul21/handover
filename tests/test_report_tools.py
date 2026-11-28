@@ -12,12 +12,12 @@ from datetime import date
 
 import pytest
 
-from hr_steward.agent.scope import RequestScope
-from hr_steward.policy.rules import load_rules
-from hr_steward.report.classify import Employee, classify_month
-from hr_steward.runtime.hooks import SKIP, CallContext
-from hr_steward.runtime.tools import ToolError, ToolRegistry
-from hr_steward.tools.reports import ReportTools
+from handover.agent.scope import RequestScope
+from handover.policy.rules import load_rules
+from handover.report.classify import Employee, classify_month
+from handover.runtime.hooks import SKIP, CallContext
+from handover.runtime.tools import ToolError, ToolRegistry
+from handover.tools.reports import ReportTools
 
 from support.rules import SHIPPED
 

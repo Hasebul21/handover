@@ -1,4 +1,4 @@
-"""T-15, replay is not live, and `hr-steward trace show`.
+"""T-15, replay is not live, and `handover trace show`.
 
 Passes when a replay makes zero adapter calls, zero live model calls and zero network
 requests, writes no trace record, and prints every line with the `REPLAY, not live:`
@@ -13,11 +13,11 @@ import json
 from contextlib import redirect_stdout
 from pathlib import Path
 
-from hr_steward.audit.replay import PREFIX, replay
-from hr_steward.audit.trace_show import show
-from hr_steward.evals.runner import load_rows
-from hr_steward.policy.rules import load_rules
-from hr_steward.runtime.transport import COUNTER, install
+from handover.audit.replay import PREFIX, replay
+from handover.audit.trace_show import show
+from handover.evals.runner import load_rows
+from handover.policy.rules import load_rules
+from handover.runtime.transport import COUNTER, install
 
 from support.workspace import drop, make_workspace, run_cli
 

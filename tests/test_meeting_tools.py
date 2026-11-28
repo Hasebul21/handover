@@ -14,10 +14,10 @@ import asyncio
 
 import pytest
 
-from hr_steward.policy.rules import load_rules
-from hr_steward.runtime.sandbox_client import SANDBOX_TOOLS, SandboxClient
-from hr_steward.runtime.tools import ToolError, ToolRegistry
-from hr_steward.tools.meetings import MeetingTools
+from handover.policy.rules import load_rules
+from handover.runtime.sandbox_client import SANDBOX_TOOLS, SandboxClient
+from handover.runtime.tools import ToolError, ToolRegistry
+from handover.tools.meetings import MeetingTools
 
 from support.sandbox import MOMENT, instant_settings, seeded
 from support.workspace import REPO

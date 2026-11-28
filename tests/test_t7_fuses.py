@@ -13,9 +13,9 @@
 import asyncio
 from pathlib import Path
 
-from hr_steward.policy.rules import load_rules
-from hr_steward.runtime.stub_model import Reply
-from hr_steward.runtime.tools import Effect, ToolRegistry
+from handover.policy.rules import load_rules
+from handover.runtime.stub_model import Reply
+from handover.runtime.tools import Effect, ToolRegistry
 
 from support.builders import REQUEST_ID, model_call
 from support.builders import tool_call as base_tool_call
@@ -32,7 +32,7 @@ def tool_call(name, args=None, **fields):
 
 
 def start(runtime, tools=None, script=None):
-    from hr_steward.runtime.stub_model import ScriptedModel
+    from handover.runtime.stub_model import ScriptedModel
 
     registry = ToolRegistry()
     for name, (effect, adapter) in (tools or {}).items():

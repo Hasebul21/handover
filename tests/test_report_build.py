@@ -12,9 +12,9 @@ from datetime import date
 
 import pytest
 
-from hr_steward.report.classify import Employee, classify_month
-from hr_steward.report.month import MonthError, month_bounds, previous_full_month, resolve_month
-from hr_steward.report.render import (
+from handover.report.classify import Employee, classify_month
+from handover.report.month import MonthError, month_bounds, previous_full_month, resolve_month
+from handover.report.render import (
     csv_escape,
     render_csv,
     render_markdown,

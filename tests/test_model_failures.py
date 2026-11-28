@@ -10,11 +10,11 @@ from pathlib import Path
 
 import pytest
 
-from hr_steward.policy.rules import load_rules
-from hr_steward.runtime.model import ModelRequest
-from hr_steward.runtime.model_call import RetryPolicy, call_model
-from hr_steward.runtime.stub_model import Fail, Reply
-from hr_steward.runtime.tools import Effect
+from handover.policy.rules import load_rules
+from handover.runtime.model import ModelRequest
+from handover.runtime.model_call import RetryPolicy, call_model
+from handover.runtime.stub_model import Fail, Reply
+from handover.runtime.tools import Effect
 
 from support.builders import make_run
 from support.fakes import FakeTool

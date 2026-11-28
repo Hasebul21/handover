@@ -1,11 +1,11 @@
-"""Freshness (decision 30): a status change made by `hr-steward run` shows up in the portal's
+"""Freshness (decision 30): a status change made by `handover run` shows up in the portal's
 event poll within 2 seconds of the moment the agent wrote it."""
 
 import time
 from datetime import UTC, datetime
 
-from hr_steward.portal.workspace import Workspace
-from hr_steward.web.app import create_app
+from handover.portal.workspace import Workspace
+from handover.web.app import create_app
 
 from support.portal import demo_workspace, portal_client
 from support.workspace import start_cli

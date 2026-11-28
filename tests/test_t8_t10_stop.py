@@ -12,10 +12,10 @@ import threading
 
 import pytest
 
-from hr_steward.runtime.dispatcher import STOP_RULE
-from hr_steward.runtime.lifecycle import State
-from hr_steward.runtime.model import ModelReply, ModelRequest
-from hr_steward.runtime.tools import Effect, ToolSpec
+from handover.runtime.dispatcher import STOP_RULE
+from handover.runtime.lifecycle import State
+from handover.runtime.model import ModelReply, ModelRequest
+from handover.runtime.tools import Effect, ToolSpec
 
 from support.builders import make_run, model_call, tool_call
 from support.fakes import FakeTool

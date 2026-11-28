@@ -5,8 +5,8 @@ import sqlite3
 
 import pytest
 
-from hr_steward.runtime.sandbox_client import SandboxClient
-from hr_steward.runtime.tools import ToolError
+from handover.runtime.sandbox_client import SandboxClient
+from handover.runtime.tools import ToolError
 
 from support.sandbox import MOMENT, instant_settings, seeded, with_fault
 
@@ -185,7 +185,7 @@ def test_a_failed_write_changes_nothing(tmp_path):
 
 
 def test_the_dispatcher_records_the_error_class_of_a_tool_error(runtime):
-    from hr_steward.runtime.tools import Effect
+    from handover.runtime.tools import Effect
 
     from support.builders import make_run, tool_call
     from support.traces import records

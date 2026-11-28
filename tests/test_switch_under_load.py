@@ -4,9 +4,9 @@ The mixed queue of Step 6 again: two fund requests and a leave request, with the
 sandbox's fund endpoints slow, so a fund balance read is active while later calls wait in
 the queue. Then one switch is flipped from outside the run:
 
-- global: `hr-steward stop RUN_ID` (STOP-01), the whole run stops;
-- feature: `hr-steward pause fund` (STOP-02), fund stops and leave goes on;
-- tool: `hr-steward tool-off get_fund_balance` (STOP-03), that tool stops everywhere.
+- global: `handover stop RUN_ID` (STOP-01), the whole run stops;
+- feature: `handover pause fund` (STOP-02), fund stops and leave goes on;
+- tool: `handover tool-off get_fund_balance` (STOP-03), that tool stops everywhere.
 
 Each time the active read must end `cancelled` by the switch's rule, at least one queued
 call must end `cancelled` without being dispatched, no fund write may happen, and the
@@ -181,7 +181,7 @@ def test_each_switch_size_stops_the_mixed_queue_three_times(tmp_path, results_di
                     "size": size,
                     "rule": spec["rule"],
                     "model": "scripted stub model, not live decisions",
-                    "sandbox": "hr-steward sandbox serve, fund endpoints slow (5000 ms)",
+                    "sandbox": "handover sandbox serve, fund endpoints slow (5000 ms)",
                     "target_ms": TARGET_MS,
                     "runs": found,
                     "final_run_outcomes": sorted(e["outcome"] for e in done),

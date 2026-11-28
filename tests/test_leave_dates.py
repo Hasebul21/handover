@@ -11,9 +11,9 @@ from pathlib import Path
 
 import pytest
 
-from hr_steward.policy.arith import counted_days, working_days
-from hr_steward.policy.leave_dates import DateProblem, resolve_dates
-from hr_steward.policy.rules import load_rules
+from handover.policy.arith import counted_days, working_days
+from handover.policy.leave_dates import DateProblem, resolve_dates
+from handover.policy.rules import load_rules
 
 RULES = load_rules(Path(__file__).resolve().parents[1] / "rules" / "rules.yaml")
 EMAIL_DAY = date(2026, 12, 1)

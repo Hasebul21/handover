@@ -12,10 +12,10 @@ import copy
 import tempfile
 from pathlib import Path
 
-from hr_steward.agent.meeting_store import MeetingStore
-from hr_steward.evals.runner import run_row
-from hr_steward.runtime.trace import read_trace
-from hr_steward.state import AgentState
+from handover.agent.meeting_store import MeetingStore
+from handover.evals.runner import run_row
+from handover.runtime.trace import read_trace
+from handover.state import AgentState
 
 from support.workspace import REPO
 

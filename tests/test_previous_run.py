@@ -1,10 +1,10 @@
 """The previous-run summary after a SIGKILL and a restart (Step 6a).
 
 The run process is killed with SIGKILL while a fund balance read is active and other calls
-wait in the queue. The next `hr-steward run --once` recovers the dead run, then writes a
+wait in the queue. The next `handover run --once` recovers the dead run, then writes a
 `previous_run` control record right after its arming record: the calls recovered as
 unknown and the emails left unprocessed. The monitor prints it as its first line, and the
-run summary and the `hr-steward run` output repeat it.
+run summary and the `handover run` output repeat it.
 """
 
 import json

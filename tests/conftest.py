@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from hr_steward.runtime.run import Runtime
+from handover.runtime.run import Runtime
 
 _OUTCOMES: dict[str, str] = {}
 _RUN_IDS: dict[str, list[str]] = {}
@@ -110,7 +110,7 @@ def _safe(node: str) -> str:
 
 @pytest.fixture(autouse=True)
 def _no_leftover_runs():
-    """A test that starts `hr-steward run` as a process never leaves it running."""
+    """A test that starts `handover run` as a process never leaves it running."""
     yield
     from support.workspace import kill_leftovers
 

@@ -6,9 +6,9 @@ import asyncio
 
 import pytest
 
-from hr_steward.runtime.sandbox_client import SANDBOX_TOOLS, SandboxClient
-from hr_steward.runtime.tools import ToolError, ToolRegistry
-from hr_steward.sandbox.settings import SandboxSettings, SettingsError
+from handover.runtime.sandbox_client import SANDBOX_TOOLS, SandboxClient
+from handover.runtime.tools import ToolError, ToolRegistry
+from handover.sandbox.settings import SandboxSettings, SettingsError
 
 from support.sandbox import MOMENT, instant_settings, seeded
 

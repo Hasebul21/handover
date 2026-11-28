@@ -1,5 +1,5 @@
 [project]
-name = "hr-steward"
+name = "handover"
 version = "0.1.0"
 description = "An HR agent with a router, five features and four safety controls, on synthetic data."
 requires-python = ">=3.12"
@@ -16,7 +16,7 @@ dependencies = [
 ]
 
 [project.scripts]
-hr-steward = "hr_steward.cli:main"
+handover = "handover.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.11.31,<0.12.0"]

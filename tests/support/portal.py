@@ -1,4 +1,4 @@
-"""Workspaces for the portal tests: scenarios run through `hr-steward run --once` as a real
+"""Workspaces for the portal tests: scenarios run through `handover run --once` as a real
 process with the stub model, then read back through the read model and the API."""
 
 import json
@@ -57,7 +57,7 @@ def portal_client(app, **headers: str):
 
 
 def run_all(roots: list[Path], timeout: float = 120) -> None:
-    """`hr-steward run --once --model stub` in each workspace, all at the same time."""
+    """`handover run --once --model stub` in each workspace, all at the same time."""
     procs = [start_cli(root, "run", "--once", "--model", "stub") for root in roots]
     for root, proc in zip(roots, procs, strict=True):
         out, err = proc.communicate(timeout=timeout)

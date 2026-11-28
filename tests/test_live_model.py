@@ -11,14 +11,14 @@ import json
 import httpx2
 import pytest
 
-from hr_steward.runtime.live_model import (
+from handover.runtime.live_model import (
     NO_DATA_COLLECTION,
     LiveModel,
     ModelSettings,
     SettingsError,
     load_model_settings,
 )
-from hr_steward.runtime.model import ModelError, ModelRequest
+from handover.runtime.model import ModelError, ModelRequest
 
 FAKE_KEY = "placeholder-model-key-for-tests"
 SCHEMA = {

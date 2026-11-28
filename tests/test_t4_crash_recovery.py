@@ -17,8 +17,8 @@ from pathlib import Path
 
 import pytest
 
-from hr_steward.runtime.tools import Effect
-from hr_steward.runtime.trace import TraceCorruptError, read_trace
+from handover.runtime.tools import Effect
+from handover.runtime.trace import TraceCorruptError, read_trace
 
 from support.builders import make_run, tool_call
 from support.fakes import FakeTool

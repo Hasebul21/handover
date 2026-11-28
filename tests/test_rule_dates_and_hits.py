@@ -12,12 +12,12 @@ import pytest
 import yaml
 from rich.console import Console
 
-from hr_steward.cli import main
-from hr_steward.monitor import MonitorState, format_record, monitor
-from hr_steward.policy.contract import CONTRACT_RULE_IDS
-from hr_steward.policy.rules import RulesError, load_rules
-from hr_steward.runtime.rule_hits import TOP_RULES, count_rule_hits, top_rules
-from hr_steward.runtime.tools import Effect
+from handover.cli import main
+from handover.monitor import MonitorState, format_record, monitor
+from handover.policy.contract import CONTRACT_RULE_IDS
+from handover.policy.rules import RulesError, load_rules
+from handover.runtime.rule_hits import TOP_RULES, count_rule_hits, top_rules
+from handover.runtime.tools import Effect
 
 from support.builders import make_run, tool_call
 from support.fakes import FakeTool

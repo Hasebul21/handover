@@ -5,7 +5,7 @@ import threading
 from collections.abc import Callable
 from typing import Any
 
-from hr_steward.runtime.tools import ToolResult
+from handover.runtime.tools import ToolResult
 
 
 class FakeToolError(RuntimeError):

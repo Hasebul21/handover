@@ -6,7 +6,7 @@ Plus the two the scenarios already cover: S-FUND-09 (personal address, ID-01) an
 
 import pytest
 
-from hr_steward.evals.runner import run_row
+from handover.evals.runner import run_row
 
 from support.rows import MAIL, REPO, fund_body, fund_reply, kept, mail, row
 

@@ -3,8 +3,8 @@
 from datetime import UTC, datetime
 from pathlib import Path
 
-from hr_steward.sandbox.seed import seed_database
-from hr_steward.sandbox.settings import GROUPS, SandboxSettings
+from handover.sandbox.seed import seed_database
+from handover.sandbox.settings import GROUPS, SandboxSettings
 
 MOMENT = datetime(2026, 12, 1, 4, 30, 0, tzinfo=UTC)  # 10:30 in Dhaka
 

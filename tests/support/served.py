@@ -1,4 +1,4 @@
-"""`hr-steward sandbox serve` as a child process on a free port, for tests over a real socket."""
+"""`handover sandbox serve` as a child process on a free port, for tests over a real socket."""
 
 import socket
 import subprocess
@@ -26,7 +26,7 @@ def served_sandbox(root: Path, settings: Path | None = None):
         [
             sys.executable,
             "-m",
-            "hr_steward",
+            "handover",
             "sandbox",
             "serve",
             "--db",

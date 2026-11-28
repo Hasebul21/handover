@@ -11,8 +11,8 @@ from pathlib import Path
 
 import pytest
 
-from hr_steward.cli import main
-from hr_steward.runtime.keyscan import scan
+from handover.cli import main
+from handover.runtime.keyscan import scan
 
 CONTROL_TEST = "T-17"
 REPO = Path(__file__).resolve().parents[1]

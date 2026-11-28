@@ -1,4 +1,4 @@
-"""A throwaway working folder for `hr-steward run` as a real process, with no key.
+"""A throwaway working folder for `handover run` as a real process, with no key.
 
 It holds the rules file, sandbox settings, both databases, the mailbox and a stub book, so
 the command runs exactly as a judge would run it from a fresh clone.
@@ -14,10 +14,10 @@ from pathlib import Path
 
 import yaml
 
-from hr_steward.policy.rules import load_rules
-from hr_steward.runtime.trace import read_trace
-from hr_steward.sandbox.seed import SeedPolicy, seed_database
-from hr_steward.state import AgentState
+from handover.policy.rules import load_rules
+from handover.runtime.trace import read_trace
+from handover.sandbox.seed import SeedPolicy, seed_database
+from handover.state import AgentState
 
 REPO = Path(__file__).resolve().parents[2]
 GROUPS = ("clock", "employees", "leave", "attendance", "calendar", "fund", "writes")
@@ -77,7 +77,7 @@ def clean_env() -> dict[str, str]:
 
 
 def command(*args: str) -> list[str]:
-    return [sys.executable, "-m", "hr_steward", *args]
+    return [sys.executable, "-m", "handover", *args]
 
 
 def run_cli(root: Path, *args: str, timeout: float = 60) -> subprocess.CompletedProcess:

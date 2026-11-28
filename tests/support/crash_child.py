@@ -11,9 +11,9 @@ from pathlib import Path
 from builders import tool_call
 from fakes import FakeTool
 
-from hr_steward.runtime.run import Runtime
-from hr_steward.runtime.stub_model import ScriptedModel
-from hr_steward.runtime.tools import Effect, ToolRegistry
+from handover.runtime.run import Runtime
+from handover.runtime.stub_model import ScriptedModel
+from handover.runtime.tools import Effect, ToolRegistry
 
 
 def main(traces_dir: Path) -> None:

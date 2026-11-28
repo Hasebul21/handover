@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from hr_steward.evals.runner import load_rows, run_row
+from handover.evals.runner import load_rows, run_row
 
 REPO = Path(__file__).resolve().parents[1]
 ROWS = {r["id"]: r for r in load_rows(REPO / "tests" / "fixtures" / "scenarios")}

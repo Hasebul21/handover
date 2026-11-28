@@ -12,8 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from hr_steward.agent.chat import read_chat
-from hr_steward.evals.runner import load_rows, run_row
+from handover.agent.chat import read_chat
+from handover.evals.runner import load_rows, run_row
 
 from support.workspace import all_records, make_workspace, outbox, run_cli
 
@@ -109,7 +109,7 @@ def test_an_hr_user_may_ask_by_email():
 
 
 def test_a_read_back_that_does_not_count_to_the_totals_fails_with_a_case(monkeypatch):
-    import hr_steward.tools.reports as tools
+    import handover.tools.reports as tools
 
     real = tools.read_back
 

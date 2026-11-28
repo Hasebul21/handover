@@ -2,7 +2,7 @@
 
 import pytest
 
-from hr_steward.phone import is_valid_bd_mobile, normalise_mobile
+from handover.phone import is_valid_bd_mobile, normalise_mobile
 
 
 @pytest.mark.parametrize(

@@ -3,8 +3,8 @@ import sys
 
 import pytest
 
-from hr_steward import __version__
-from hr_steward.cli import NOT_BUILT, main
+from handover import __version__
+from handover.cli import NOT_BUILT, main
 
 
 @pytest.mark.parametrize(
@@ -40,7 +40,7 @@ def test_version_flag(capsys):
 
 def test_module_entry_point_runs():
     result = subprocess.run(
-        [sys.executable, "-m", "hr_steward", "--version"],
+        [sys.executable, "-m", "handover", "--version"],
         capture_output=True,
         text=True,
         check=False,

@@ -1,4 +1,4 @@
-"""`hr-steward sandbox seed` and `hr-steward sandbox serve`.
+"""`handover sandbox seed` and `handover sandbox serve`.
 
 The last tests start the service as its own process, so the reads go over a real socket and
 can be slow, which is what lets a stop request cancel a read that is in flight.
@@ -15,10 +15,10 @@ import httpx
 import pytest
 import yaml
 
-import hr_steward.cli as cli
-from hr_steward.cli import main
-from hr_steward.sandbox.seed import table_digest
-from hr_steward.state import AgentState
+import handover.cli as cli
+from handover.cli import main
+from handover.sandbox.seed import table_digest
+from handover.state import AgentState
 
 ROOT = Path(__file__).resolve().parents[1]
 SHIPPED = ROOT / "rules" / "rules.yaml"
@@ -206,7 +206,7 @@ def free_port() -> int:
 
 @pytest.fixture
 def running(tmp_path):
-    """Start `hr-steward sandbox serve` as a child process. Returns its base URL."""
+    """Start `handover sandbox serve` as a child process. Returns its base URL."""
     main(seed_args(tmp_path))
     settings = tmp_path / "sandbox.yaml"
     settings.write_text("groups:\n  employees: { latency_ms: 200 }\n  clock: { latency_ms: 0 }\n")
@@ -215,7 +215,7 @@ def running(tmp_path):
         [
             sys.executable,
             "-m",
-            "hr_steward",
+            "handover",
             "sandbox",
             "serve",
             "--db",

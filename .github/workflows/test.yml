@@ -21,4 +21,4 @@ jobs:
       - name: Lint
         run: uv run ruff check .
       - name: Eval on the scripted stub model, with no key
-        run: uv run hr-steward eval --model stub
+        run: uv run handover eval --model stub

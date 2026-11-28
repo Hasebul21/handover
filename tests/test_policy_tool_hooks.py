@@ -9,10 +9,10 @@ from pathlib import Path
 
 import pytest
 
-from hr_steward.policy.hooks import build_hooks
-from hr_steward.policy.rules import load_rules
-from hr_steward.runtime.hooks import BEFORE_TOOL, SKIP, CallContext, Hook, HookSet, RunSnapshot
-from hr_steward.runtime.tools import CATALOGUE, Effect
+from handover.policy.hooks import build_hooks
+from handover.policy.rules import load_rules
+from handover.runtime.hooks import BEFORE_TOOL, SKIP, CallContext, Hook, HookSet, RunSnapshot
+from handover.runtime.tools import CATALOGUE, Effect
 
 from support.builders import make_run, tool_call
 from support.fakes import FakeTool

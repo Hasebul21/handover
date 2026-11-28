@@ -2,9 +2,9 @@
 
 import asyncio
 
-from hr_steward.agent.scope import RequestScope
-from hr_steward.runtime.hooks import HookSet
-from hr_steward.runtime.tools import Effect
+from handover.agent.scope import RequestScope
+from handover.runtime.hooks import HookSet
+from handover.runtime.tools import Effect
 
 from support.builders import REQUEST_ID, make_run, tool_call
 from support.fakes import FakeTool

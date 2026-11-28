@@ -15,10 +15,10 @@ from pathlib import Path
 
 from rich.console import Console
 
-from hr_steward.cli import main
-from hr_steward.monitor import monitor
-from hr_steward.runtime.stub_model import Reply
-from hr_steward.runtime.tools import Effect
+from handover.cli import main
+from handover.monitor import monitor
+from handover.runtime.stub_model import Reply
+from handover.runtime.tools import Effect
 
 from support.builders import make_run, model_call, tool_call
 from support.fakes import FakeTool

@@ -10,16 +10,16 @@ it. A switch denial is not a policy denial, so it never trips the denial fuses.
 import asyncio
 from datetime import timedelta
 
-from hr_steward.runtime.lifecycle import State
-from hr_steward.runtime.switches import (
+from handover.runtime.lifecycle import State
+from handover.runtime.switches import (
     SwitchError,
     read_switches,
     set_feature,
     set_tool,
     switch_command,
 )
-from hr_steward.runtime.tools import Effect
-from hr_steward.runtime.trace import read_trace, utc_now
+from handover.runtime.tools import Effect
+from handover.runtime.trace import read_trace, utc_now
 
 from support.builders import make_run, tool_call
 from support.fakes import FakeTool

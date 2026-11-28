@@ -1,5 +1,5 @@
 """One read-model function per navbar page (decisions 30 and 31), on one workspace where
-five scenarios ran through `hr-steward run --once`: S-FUND-01 (E011), S-LEAVE-01 (E006),
+five scenarios ran through `handover run --once`: S-FUND-01 (E011), S-LEAVE-01 (E006),
 S-LEAVE-02 (E007), S-INFO-03 (E014) and S-MEET-04 (Platform, with flags)."""
 
 import json
@@ -7,8 +7,8 @@ from datetime import date, datetime
 
 import pytest
 
-from hr_steward.agent.meeting_store import MeetingStore
-from hr_steward.portal import (
+from handover.agent.meeting_store import MeetingStore
+from handover.portal import (
     attendance,
     cases,
     chat,
@@ -22,9 +22,9 @@ from hr_steward.portal import (
     requests,
     safety,
 )
-from hr_steward.portal.viewer import Forbidden, NotFound, viewer_for
-from hr_steward.portal.workspace import Workspace
-from hr_steward.state import AgentState
+from handover.portal.viewer import Forbidden, NotFound, viewer_for
+from handover.portal.workspace import Workspace
+from handover.state import AgentState
 
 from support.portal import run_all, scenario_workspace
 

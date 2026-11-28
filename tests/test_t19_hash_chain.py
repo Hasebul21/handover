@@ -1,4 +1,4 @@
-"""T-19, the hash chain and `hr-steward trace verify`.
+"""T-19, the hash chain and `handover trace verify`.
 
 Every trace record carries `prev_hash` and `hash`. A finished run is anchored in
 traces/<run_id>.head and in the agent database. Verification passes on an untouched run
@@ -14,12 +14,12 @@ from pathlib import Path
 
 import pytest
 
-from hr_steward.audit.verify import verify_trace
-from hr_steward.runtime.anchor import Head, read_head, write_head
-from hr_steward.runtime.run import Runtime
-from hr_steward.runtime.tools import Effect
-from hr_steward.runtime.trace import genesis_hash, read_trace, record_hash
-from hr_steward.state import AgentState
+from handover.audit.verify import verify_trace
+from handover.runtime.anchor import Head, read_head, write_head
+from handover.runtime.run import Runtime
+from handover.runtime.tools import Effect
+from handover.runtime.trace import genesis_hash, read_trace, record_hash
+from handover.state import AgentState
 
 from support.builders import make_run, tool_call
 from support.fakes import FakeTool
@@ -200,7 +200,7 @@ def test_crash_recovery_continues_the_chain_after_the_torn_tail(traces_dir):
 
 
 def test_trace_verify_on_a_real_run_and_after_tampering(tmp_path, results_dir):
-    from hr_steward.evals.runner import load_rows
+    from handover.evals.runner import load_rows
 
     rows = {r["id"]: r for r in load_rows(REPO / "tests" / "fixtures" / "scenarios")}
     row = rows["S-FUND-01"]
@@ -305,7 +305,7 @@ def test_a_run_cut_short_with_its_anchor_deleted_fails(runtime):
 
 
 def test_a_finished_run_missing_from_the_database_fails(runtime):
-    from hr_steward.audit.verify import MISSING
+    from handover.audit.verify import MISSING
 
     run_id, path = finished_run(runtime)
     verdict = verify_trace(path, run_id, db_head=MISSING)

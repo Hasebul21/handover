@@ -2,7 +2,7 @@
 
 The run process is killed with SIGKILL at three points of a batch of five fund emails:
 while a ledger write is in flight, after a write completed but before its reply, and
-after a reply was written. A second `hr-steward run --once` recovers the dead run (T-4)
+after a reply was written. A second `handover run --once` recovers the dead run (T-4)
 and resumes the open claim. Then, for every email: one ledger entry, one approval reply,
 one claim marked done, and one `completed` request. No balance is charged twice.
 """

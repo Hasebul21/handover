@@ -12,9 +12,9 @@ from pathlib import Path
 
 import pytest
 
-from hr_steward.policy.rules import load_rules
-from hr_steward.runtime.plan import Plan, PlanStep, run_plan
-from hr_steward.runtime.tools import Effect
+from handover.policy.rules import load_rules
+from handover.runtime.plan import Plan, PlanStep, run_plan
+from handover.runtime.tools import Effect
 
 from support.builders import make_run
 from support.fakes import FakeTool
@@ -250,7 +250,7 @@ class FlakyRead:
         self.calls = 0
 
     async def __call__(self, args):
-        from hr_steward.runtime.tools import ToolError, ToolResult
+        from handover.runtime.tools import ToolError, ToolResult
 
         self.calls += 1
         if self.calls <= self.failures:

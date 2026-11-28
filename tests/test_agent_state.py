@@ -7,7 +7,7 @@ import sqlite3
 
 import pytest
 
-from hr_steward.state import AgentState, StateError
+from handover.state import AgentState, StateError
 
 CHANNEL = "inbox:hr-requests@acme.example"
 TABLES = {

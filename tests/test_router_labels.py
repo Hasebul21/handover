@@ -14,10 +14,10 @@ import pytest
 import yaml
 from test_router import route, route_reply, the_route_record
 
-from hr_steward.evals.runner import load_rows, run_row
-from hr_steward.policy import contract
-from hr_steward.policy.rules import RulesError, load_rules
-from hr_steward.router.prompts import ROUTE_EXAMPLES, ROUTE_SYSTEM
+from handover.evals.runner import load_rows, run_row
+from handover.policy import contract
+from handover.policy.rules import RulesError, load_rules
+from handover.router.prompts import ROUTE_EXAMPLES, ROUTE_SYSTEM
 
 from support.traces import controls
 

@@ -1,4 +1,4 @@
-"""`hr-steward run`: start-up refusal, one trace per run, a clean stop, and no key needed."""
+"""`handover run`: start-up refusal, one trace per run, a clean stop, and no key needed."""
 
 import json
 import signal
@@ -74,7 +74,7 @@ def test_a_missing_sandbox_database_refuses_to_start(tmp_path):
     (ws / "data" / "hr_sandbox.db").unlink()
     done = run_cli(ws, "run", "--once", "--model", "stub")
     assert done.returncode == 1
-    assert "hr-steward sandbox seed" in done.stderr
+    assert "handover sandbox seed" in done.stderr
 
 
 def test_the_live_model_with_no_key_refuses_to_start(tmp_path):

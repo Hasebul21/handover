@@ -9,8 +9,8 @@ from pathlib import Path
 import pytest
 import yaml
 
-from hr_steward.policy.contract import CONTRACT_RULE_IDS
-from hr_steward.policy.rules import RulesError, load_rules
+from handover.policy.contract import CONTRACT_RULE_IDS
+from handover.policy.rules import RulesError, load_rules
 
 SHIPPED = Path(__file__).resolve().parents[1] / "rules" / "rules.yaml"
 

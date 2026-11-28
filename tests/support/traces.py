@@ -3,7 +3,7 @@
 from pathlib import Path
 from typing import Any
 
-from hr_steward.runtime.trace import read_trace
+from handover.runtime.trace import read_trace
 
 Record = dict[str, Any]
 

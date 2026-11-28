@@ -3,7 +3,7 @@ information update, three times in a row.
 
 The same check as the fund-and-leave stop test: the served sandbox has its fund endpoints
 slow, so the fund request's balance read is active while its write and read-back wait in
-the queue. `hr-steward stop RUN_ID` must cancel the active read and the queued calls, write
+the queue. `handover stop RUN_ID` must cancel the active read and the queued calls, write
 nothing, and leave all three messages for the next run. A last run with no fault then
 handles each message exactly once: one ledger row, one leave record and one history row,
 never doubled. The stop latency is measured and saved, not promised.
@@ -24,7 +24,7 @@ from test_stop_under_load import (
     wait_for,
 )
 
-from hr_steward.evals.runner import load_rows
+from handover.evals.runner import load_rows
 
 from support.served import served_sandbox
 from support.workspace import all_records, drop, ledger, make_workspace, run_cli, start_cli
@@ -125,7 +125,7 @@ def test_a_stop_with_fund_leave_and_info_in_the_queue_writes_nothing_three_times
             json.dumps(
                 {
                     "model": "scripted stub model, not live decisions",
-                    "sandbox": "hr-steward sandbox serve, fund endpoints slow",
+                    "sandbox": "handover sandbox serve, fund endpoints slow",
                     "inbox": inbox,
                     "target_ms": TARGET_MS,
                     "runs": found,

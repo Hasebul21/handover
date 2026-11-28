@@ -9,7 +9,7 @@ import asyncio
 
 import pytest
 
-from hr_steward.runtime.hooks import (
+from handover.runtime.hooks import (
     AFTER_TOOL,
     BEFORE_MODEL,
     BEFORE_TOOL,
@@ -19,9 +19,9 @@ from hr_steward.runtime.hooks import (
     Hook,
     HookSet,
 )
-from hr_steward.runtime.run import Runtime
-from hr_steward.runtime.stub_model import Fail, Reply, ScriptedModel
-from hr_steward.runtime.tools import Effect, ToolResult
+from handover.runtime.run import Runtime
+from handover.runtime.stub_model import Fail, Reply, ScriptedModel
+from handover.runtime.tools import Effect, ToolResult
 
 from support.builders import make_run, model_call, tool_call
 from support.fakes import FakeTool

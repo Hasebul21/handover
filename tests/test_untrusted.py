@@ -2,7 +2,7 @@
 
 import json
 
-from hr_steward.runtime.untrusted import Untrusted, is_untrusted, mark_untrusted
+from handover.runtime.untrusted import Untrusted, is_untrusted, mark_untrusted
 
 
 def test_free_text_is_marked_and_still_behaves_like_a_string():

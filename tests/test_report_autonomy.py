@@ -1,4 +1,4 @@
-"""The report starts by itself (decision 31): `hr-steward run` builds the previous month's
+"""The report starts by itself (decision 31): `handover run` builds the previous month's
 report when the sandbox date enters a new month and that month has no report. Nobody presses
 a button. The sandbox date is `clock.today` in the rules file.
 

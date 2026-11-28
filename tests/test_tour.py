@@ -1,4 +1,4 @@
-"""`hr-steward tour`: named sets of scenes, one `tour_scene` record per scene, holds from a
+"""`handover tour`: named sets of scenes, one `tour_scene` record per scene, holds from a
 scene-timing file, and a real run with a real stop issued by the tour script."""
 
 import json
@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from hr_steward.runtime.trace import read_trace
-from hr_steward.tour import SETS, Tour, TourError, load_holds, load_set
+from handover.runtime.trace import read_trace
+from handover.tour import SETS, Tour, TourError, load_holds, load_set
 
 from support.portal import demo_workspace
 from support.workspace import REPO, clean_env, command

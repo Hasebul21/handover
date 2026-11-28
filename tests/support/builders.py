@@ -2,11 +2,11 @@
 
 from typing import Any
 
-from hr_steward.runtime.dispatcher import Proposal
-from hr_steward.runtime.model import ModelRequest
-from hr_steward.runtime.run import Run, Runtime
-from hr_steward.runtime.stub_model import Fail, Reply, ScriptedModel
-from hr_steward.runtime.tools import Adapter, Effect, ToolRegistry
+from handover.runtime.dispatcher import Proposal
+from handover.runtime.model import ModelRequest
+from handover.runtime.run import Run, Runtime
+from handover.runtime.stub_model import Fail, Reply, ScriptedModel
+from handover.runtime.tools import Adapter, Effect, ToolRegistry
 
 REQUEST_ID = "req-20261201-0001"
 

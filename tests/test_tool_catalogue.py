@@ -2,7 +2,7 @@
 
 import pytest
 
-from hr_steward.runtime.tools import CATALOGUE, Effect, ToolRegistry
+from handover.runtime.tools import CATALOGUE, Effect, ToolRegistry
 
 from support.fakes import FakeTool
 

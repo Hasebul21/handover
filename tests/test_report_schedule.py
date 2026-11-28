@@ -5,7 +5,7 @@
 - The run record of the scheduled run is `running` while it works and `done` when it ends.
   A crash leaves `running`. The next run changes it to `maybe_done`, says so in its trace
   and on the terminal, resumes the same request, and never sends the notice twice.
-- The heartbeat holds the last check and the last successful scheduled run. `hr-steward
+- The heartbeat holds the last check and the last successful scheduled run. `handover
   run` prints it.
 """
 
@@ -17,8 +17,8 @@ from pathlib import Path
 
 import yaml
 
-from hr_steward.agent.report_store import ReportStore
-from hr_steward.state import AgentState
+from handover.agent.report_store import ReportStore
+from handover.state import AgentState
 
 from support.workspace import all_records, clean_env, make_workspace, outbox, run_cli
 

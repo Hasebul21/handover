@@ -1,4 +1,4 @@
-"""`hr-steward report`: the monthly report started from the terminal (trigger `command`).
+"""`handover report`: the monthly report started from the terminal (trigger `command`).
 
 It needs no model and no key: code routes the request. It prints the run, the outcome and
 the path. A second run for a month that is ready is declined by REPORT-06, and the same

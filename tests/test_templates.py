@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from hr_steward.agent.templates import RenderError, render, render_or_fallback
-from hr_steward.policy.rules import load_rules
+from handover.agent.templates import RenderError, render, render_or_fallback
+from handover.policy.rules import load_rules
 
 RULES = load_rules(Path(__file__).resolve().parents[1] / "rules" / "rules.yaml")
 REF = "req-20261201-0001"

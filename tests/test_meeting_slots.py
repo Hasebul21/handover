@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from hr_steward.meeting.slots import (
+from handover.meeting.slots import (
     Hours,
     describe_slot,
     find_slots,

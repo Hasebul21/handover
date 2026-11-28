@@ -15,10 +15,10 @@ import pytest
 import yaml
 from test_fund_outcomes import ROW, Answers, balance, handle
 
-from hr_steward.agent.templates import RenderError, render
-from hr_steward.evals.runner import load_rows, run_row
-from hr_steward.policy.rules import RulesError, load_rules
-from hr_steward.sandbox.roster import employee
+from handover.agent.templates import RenderError, render
+from handover.evals.runner import load_rows, run_row
+from handover.policy.rules import RulesError, load_rules
+from handover.sandbox.roster import employee
 
 REPO = Path(__file__).resolve().parents[1]
 SHIPPED = REPO / "rules" / "rules.yaml"

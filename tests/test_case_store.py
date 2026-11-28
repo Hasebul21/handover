@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from hr_steward.agent.cases import CaseError, CaseStore
+from handover.agent.cases import CaseError, CaseStore
 
 
 def case(case_id="CASE-20261201-0001", employee_id="E013", verified=True, **detail):

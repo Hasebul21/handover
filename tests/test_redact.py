@@ -2,7 +2,7 @@ import time
 
 import pytest
 
-from hr_steward.runtime.redact import cap, mask_inline, mask_text, readable, redact, safe_name
+from handover.runtime.redact import cap, mask_inline, mask_text, readable, redact, safe_name
 
 
 @pytest.mark.parametrize(

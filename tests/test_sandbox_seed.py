@@ -11,10 +11,10 @@ from pathlib import Path
 import pytest
 import yaml
 
-from hr_steward.phone import normalise_mobile
-from hr_steward.policy.rules import load_rules
-from hr_steward.sandbox.roster import EMPLOYEES, employee
-from hr_steward.sandbox.seed import (
+from handover.phone import normalise_mobile
+from handover.policy.rules import load_rules
+from handover.sandbox.roster import EMPLOYEES, employee
+from handover.sandbox.seed import (
     SEED,
     SeedError,
     SeedPolicy,

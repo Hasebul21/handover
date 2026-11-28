@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from hr_steward.mailbox.outbox import KINDS, Outbox, RecipientDenied
-from hr_steward.policy.rules import load_rules
+from handover.mailbox.outbox import KINDS, Outbox, RecipientDenied
+from handover.policy.rules import load_rules
 
 SHIPPED = Path(__file__).resolve().parents[1] / "rules" / "rules.yaml"
 MOMENT = datetime(2026, 12, 1, 4, 36, 12, tzinfo=UTC)  # 10:36:12 in Dhaka

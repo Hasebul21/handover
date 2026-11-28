@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from hr_steward.policy.arith import fund_remaining, money, working_days
-from hr_steward.policy.rules import load_rules
+from handover.policy.arith import fund_remaining, money, working_days
+from handover.policy.rules import load_rules
 
 RULES = load_rules(Path(__file__).resolve().parents[1] / "rules" / "rules.yaml")
 
