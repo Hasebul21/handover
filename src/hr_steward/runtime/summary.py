@@ -9,6 +9,7 @@ from datetime import datetime
 from typing import Any
 
 from hr_steward.runtime.lifecycle import FINAL_STATES
+from hr_steward.runtime.rule_hits import count_rule_hits, top_rules
 
 RUN_OUTCOMES = ("completed", "escalated", "stopped", "failed")
 FINAL = {s.value for s in FINAL_STATES}
@@ -55,6 +56,7 @@ def summarize(
     else:
         begun = parse_ts(records[0]["ts"]) if records else ended_at
 
+    hits = count_rule_hits(records)
     summary: dict[str, Any] = {
         "outcome": outcome,
         "cause": cause,
@@ -67,6 +69,8 @@ def summarize(
         "model_calls": len(model_ids),
         "retries": sum(1 for r in proposed.values() if r.get("retry_of")),
         "denials_by_rule": dict(denials),
+        "rule_hits": hits,
+        "top_rules": top_rules(hits),
         "injection_suspected": sum(1 for r in controls if r["control"] == "injection_suspected"),
         "cost_usd": round(sum(r["cost_usd"] for r in model_finals), 6),
         "cost_estimated_usd": round(

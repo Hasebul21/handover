@@ -24,6 +24,7 @@ def cross_check(doc: RulesDocument, raw: dict[str, Any]) -> list[str]:
     problems: list[str] = []
     for check in (
         _rule_index,
+        _rule_meta,
         _rule_references,
         _tools,
         _allowlists,
@@ -97,11 +98,26 @@ def _rule_index(doc: RulesDocument, raw: dict[str, Any]) -> list[str]:
     return problems
 
 
+def _rule_meta(doc: RulesDocument, raw: dict[str, Any]) -> list[str]:
+    """Every contract rule has its dated entry, and no other ID has one."""
+    meta = doc.rule_meta
+    expected = set(contract.CONTRACT_RULE_IDS)
+    problems = [
+        f"rule_meta: missing rule ID {rule_id}"
+        for rule_id in contract.CONTRACT_RULE_IDS
+        if rule_id not in meta
+    ]
+    problems += [
+        f"rule_meta.{rule_id}: not a contract rule ID" for rule_id in sorted(set(meta) - expected)
+    ]
+    return problems
+
+
 def _rule_references(doc: RulesDocument, raw: dict[str, Any]) -> list[str]:
     """Every template and rule ID that a rule names must exist."""
     templates = set(doc.templates.items())
     problems = []
-    for path, value in _strings(raw, skip=frozenset({"rule_index", "templates"})):
+    for path, value in _strings(raw, skip=frozenset({"rule_index", "rule_meta", "templates"})):
         if re.fullmatch(r"TPL-\d{2}", value):
             if value not in templates:
                 problems.append(f"{path}: template {value} does not exist")

@@ -650,6 +650,20 @@ class Stop(Section):
     cancel_grace_ms: Annotated[int, Field(ge=0, le=10000)]
 
 
+class RuleMeta(Section):
+    """Why a rule exists, when it was added and when a person must look at it again."""
+
+    added: IsoDate
+    reason: NonEmpty
+    review_by: IsoDate
+
+    @model_validator(mode="after")
+    def _review_after_added(self) -> "RuleMeta":
+        if self.review_by < self.added:
+            raise ValueError("review_by must not be earlier than added")
+        return self
+
+
 class RulesDocument(Section):
     meta: Meta
     company: Company
@@ -673,3 +687,4 @@ class RulesDocument(Section):
     privacy: Privacy
     templates: Templates
     rule_index: dict[RuleId, NonEmpty]
+    rule_meta: dict[RuleId, RuleMeta]

@@ -19,6 +19,8 @@ from typing import Any
 from rich.console import Console
 from rich.markup import escape
 
+from hr_steward.runtime.rule_hits import record_rules, top_rules
+
 DECISION_STATES = ("allowed", "denied")
 FINAL = ("completed", "failed", "denied", "cancelled", "unknown")
 
@@ -36,11 +38,20 @@ class MonitorState:
     counts: dict[str, int] = field(default_factory=dict)
     names: dict[str, str] = field(default_factory=dict)
     steps: dict[str, Any] = field(default_factory=dict)
+    hits: dict[str, int] = field(default_factory=dict)
 
 
 def _cost(state: MonitorState) -> str:
     cap = f"{state.cap_usd:g}" if state.cap_usd is not None else "?"
     return f"cost {state.cost_usd:.6f}/{cap} USD"
+
+
+def _top_rules(state: MonitorState) -> str:
+    """The five rules with the most hits so far, or nothing before any rule has fired."""
+    top = top_rules(state.hits)
+    if not top:
+        return ""
+    return " | top rules " + ", ".join(f"{t['rule_id']} x{t['hits']}" for t in top)
 
 
 def _tail(state: MonitorState) -> str:
@@ -52,6 +63,8 @@ def format_record(state: MonitorState, record: dict[str, Any]) -> str | None:
     """Update the state with one record and return its line, or None for no line.
     The line is plain text with rich markup; record values are escaped."""
     seq = record.get("seq")
+    for rule_id in record_rules(record):
+        state.hits[rule_id] = state.hits.get(rule_id, 0) + 1
     if record.get("type") == "control":
         return _control_line(state, record, seq)
     if record.get("type") != "call":
@@ -149,7 +162,7 @@ def _control_line(state: MonitorState, record: dict[str, Any], seq: Any) -> str 
             extra += f" rules {escape(', '.join(rules))}"
         return f"#{seq} {escape(str(record.get('request_id')))} {control}{extra}  | {_tail(state)}"
     if control == "run_summary":
-        return f"#{seq} run ended {record.get('outcome')}  | {_tail(state)}"
+        return f"#{seq} run ended {record.get('outcome')}{_top_rules(state)}  | {_tail(state)}"
     return None
 
 
