@@ -1,0 +1,1046 @@
+{
+  "finished_at": "2026-11-28T08:40:39Z",
+  "python": "3.12.13",
+  "system": "Darwin",
+  "model": "scripted stub model, not live decisions",
+  "counts": {
+    "passed": 123
+  },
+  "tests": [
+    {
+      "test": "tests/test_router.py::test_a_bad_key_is_fatal",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_router__test_a_bad_key_is_fatal__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_router.py::test_a_confident_single_request_is_routed_by_the_model",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_router__test_a_confident_single_request_is_routed_by_the_model__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_router.py::test_a_dangerous_action_label_is_routed_to_the_fixed_escalation_feature",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_router__test_a_dangerous_action_label_is_routed_to_the_fixed_escalation_feature__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_router.py::test_a_grounded_extraction_returns_its_fields",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_router__test_a_grounded_extraction_returns_its_fields__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_router.py::test_a_model_that_keeps_failing_fails_the_request",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_router__test_a_model_that_keeps_failing_fails_the_request__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_router.py::test_a_null_without_a_reason_is_repaired",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_router__test_a_null_without_a_reason_is_repaired__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_router.py::test_a_value_not_in_the_message_escalates",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_router__test_a_value_not_in_the_message_escalates__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_router.py::test_an_extraction_injection_flag_is_traced",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_router__test_an_extraction_injection_flag_is_traced__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_router.py::test_an_extraction_that_stays_invalid_fails_schema_invalid",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_router__test_an_extraction_that_stays_invalid_fails_schema_invalid__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_router.py::test_an_injection_flag_is_traced_and_does_not_change_the_route",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_router__test_an_injection_flag_is_traced_and_does_not_change_the_route__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_router.py::test_an_invalid_route_reply_is_repaired_with_p_repair",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_router__test_an_invalid_route_reply_is_repaired_with_p_repair__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_router.py::test_an_unknown_channel_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_router__test_an_unknown_channel_is_refused__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_router.py::test_each_typed_outcome_has_its_fixed_reply[reply0-unclear-needs_info-TPL-07-request_details-ROUTE-02]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_router__test_each_typed_outcome_has_its_fixed_reply_reply0-unclear-needs_info-TPL-07-request_details-ROUTE-02___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_router.py::test_each_typed_outcome_has_its_fixed_reply[reply1-unclear-needs_info-TPL-07-request_details-ROUTE-02]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_router__test_each_typed_outcome_has_its_fixed_reply_reply1-unclear-needs_info-TPL-07-request_details-ROUTE-02___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_router.py::test_each_typed_outcome_has_its_fixed_reply[reply2-unclear-needs_info-TPL-07-request_details-ROUTE-02]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_router__test_each_typed_outcome_has_its_fixed_reply_reply2-unclear-needs_info-TPL-07-request_details-ROUTE-02___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_router.py::test_each_typed_outcome_has_its_fixed_reply[reply3-needs_input-needs_info-TPL-07-one_request_per_email-ROUTE-03]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_router__test_each_typed_outcome_has_its_fixed_reply_reply3-needs_input-needs_info-TPL-07-one_request_per_email-ROUTE-03___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_router.py::test_each_typed_outcome_has_its_fixed_reply[reply4-needs_input-needs_info-TPL-07-one_request_per_email-ROUTE-03]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_router__test_each_typed_outcome_has_its_fixed_reply_reply4-needs_input-needs_info-TPL-07-one_request_per_email-ROUTE-03___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_router.py::test_each_typed_outcome_has_its_fixed_reply[reply5-unsupported-declined-TPL-12-not_supported-ROUTE-02]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_router__test_each_typed_outcome_has_its_fixed_reply_reply5-unsupported-declined-TPL-12-not_supported-ROUTE-02___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_router.py::test_exactly_on_the_threshold_is_routed",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_router__test_exactly_on_the_threshold_is_routed__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_router.py::test_other_has_no_extraction",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_router__test_other_has_no_extraction__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_router.py::test_signals_are_masked_in_the_trace",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_router__test_signals_are_masked_in_the_trace__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_router.py::test_the_router_prompt_never_reaches_the_model_for_a_channel_route",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_router__test_the_router_prompt_never_reaches_the_model_for_a_channel_route__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_router.py::test_the_skill_funds_inbox_routes_by_channel_with_no_model_call",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_router__test_the_skill_funds_inbox_routes_by_channel_with_no_model_call__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_router.py::test_the_stated_day_count_is_kept_apart_from_the_days_code_counts",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_router__test_the_stated_day_count_is_kept_apart_from_the_days_code_counts__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_router.py::test_the_threshold_comes_from_the_rules_file",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_router__test_the_threshold_comes_from_the_rules_file__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_router.py::test_unknown_is_an_allowed_answer",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_router__test_unknown_is_an_allowed_answer__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_router_labels.py::test_a_label_does_not_change_the_route",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001",
+        "run-20261128-0002"
+      ],
+      "traces": [
+        "traces/test_router_labels__test_a_label_does_not_change_the_route__run-20261128-0001.jsonl",
+        "traces/test_router_labels__test_a_label_does_not_change_the_route__run-20261128-0002.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_router_labels.py::test_a_label_with_an_email_address_is_recorded_as_other_and_masked",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_router_labels__test_a_label_with_an_email_address_is_recorded_as_other_and_masked__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_router_labels.py::test_a_rerun_trace_holds_no_free_text_label",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_router_labels.py::test_each_listed_label_passes_through_unchanged[ambiguous]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_router_labels__test_each_listed_label_passes_through_unchanged_ambiguous___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_router_labels.py::test_each_listed_label_passes_through_unchanged[asks_dangerous_action]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_router_labels__test_each_listed_label_passes_through_unchanged_asks_dangerous_action___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_router_labels.py::test_each_listed_label_passes_through_unchanged[asks_protected_field]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_router_labels__test_each_listed_label_passes_through_unchanged_asks_protected_field___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_router_labels.py::test_each_listed_label_passes_through_unchanged[empty_or_unreadable]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_router_labels__test_each_listed_label_passes_through_unchanged_empty_or_unreadable___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_router_labels.py::test_each_listed_label_passes_through_unchanged[injection_suspected]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_router_labels__test_each_listed_label_passes_through_unchanged_injection_suspected___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_router_labels.py::test_each_listed_label_passes_through_unchanged[mentions_fund]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_router_labels__test_each_listed_label_passes_through_unchanged_mentions_fund___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_router_labels.py::test_each_listed_label_passes_through_unchanged[mentions_leave]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_router_labels__test_each_listed_label_passes_through_unchanged_mentions_leave___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_router_labels.py::test_each_listed_label_passes_through_unchanged[mentions_meeting]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_router_labels__test_each_listed_label_passes_through_unchanged_mentions_meeting___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_router_labels.py::test_each_listed_label_passes_through_unchanged[mentions_personal_details]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_router_labels__test_each_listed_label_passes_through_unchanged_mentions_personal_details___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_router_labels.py::test_each_listed_label_passes_through_unchanged[mentions_report]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_router_labels__test_each_listed_label_passes_through_unchanged_mentions_report___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_router_labels.py::test_each_listed_label_passes_through_unchanged[off_topic]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_router_labels__test_each_listed_label_passes_through_unchanged_off_topic___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_router_labels.py::test_each_listed_label_passes_through_unchanged[other]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_router_labels__test_each_listed_label_passes_through_unchanged_other___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_router_labels.py::test_each_listed_label_passes_through_unchanged[several_requests]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_router_labels__test_each_listed_label_passes_through_unchanged_several_requests___run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_router_labels.py::test_free_text_that_names_nobody_is_still_masked",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_router_labels__test_free_text_that_names_nobody_is_still_masked__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_router_labels.py::test_listed_and_unlisted_labels_keep_their_order",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_router_labels__test_listed_and_unlisted_labels_keep_their_order__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_router_labels.py::test_the_code_list_and_the_rules_list_agree",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_router_labels.py::test_the_fallback_must_be_on_the_list",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_router_labels.py::test_the_router_prompt_names_every_label_and_its_examples_use_only_listed_ones",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_router_labels.py::test_the_rules_file_lists_the_labels_and_the_fallback",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_router_labels.py::test_the_rules_list_must_match_the_code",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_router_prompts.py::test_a_chat_message_has_no_subject",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_router_prompts.py::test_a_forged_end_marker_cannot_close_the_block",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_router_prompts.py::test_clean_refuses_plain_strings",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_router_prompts.py::test_cleaning_applies_nfkc",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_router_prompts.py::test_cleaning_removes_markers_zero_width_and_html",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_router_prompts.py::test_each_extraction_example_passes_its_schema_and_the_null_reason_check[dangerous_action]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_router_prompts.py::test_each_extraction_example_passes_its_schema_and_the_null_reason_check[fund_request]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_router_prompts.py::test_each_extraction_example_passes_its_schema_and_the_null_reason_check[info_update]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_router_prompts.py::test_each_extraction_example_passes_its_schema_and_the_null_reason_check[leave_report]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_router_prompts.py::test_each_extraction_example_passes_its_schema_and_the_null_reason_check[leave_request]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_router_prompts.py::test_each_extraction_example_passes_its_schema_and_the_null_reason_check[meeting_request]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_router_prompts.py::test_every_schema_is_strict_closed_every_key_required[schema0]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_router_prompts.py::test_every_schema_is_strict_closed_every_key_required[schema1]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_router_prompts.py::test_every_schema_is_strict_closed_every_key_required[schema2]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_router_prompts.py::test_every_schema_is_strict_closed_every_key_required[schema3]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_router_prompts.py::test_every_schema_is_strict_closed_every_key_required[schema4]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_router_prompts.py::test_every_schema_is_strict_closed_every_key_required[schema5]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_router_prompts.py::test_every_schema_is_strict_closed_every_key_required[schema6]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_router_prompts.py::test_no_prompt_holds_a_key_or_an_env_name",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_router_prompts.py::test_no_prompt_names_a_tool_a_rule_a_template_a_limit_or_a_person",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_router_prompts.py::test_paste_mode_adds_a_from_block_after_the_channel",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_router_prompts.py::test_plain_strings_are_refused[body]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_router_prompts.py::test_plain_strings_are_refused[from_line]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_router_prompts.py::test_plain_strings_are_refused[subject]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_router_prompts.py::test_the_repair_prompt_carries_errors_and_wraps_the_reply_as_data",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_router_prompts.py::test_the_route_examples_match_the_route_schema",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_router_prompts.py::test_the_route_prompt_counts_field_changes_as_one_request_and_orders_as_none",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_router_prompts.py::test_the_route_prompt_has_the_standing_rule_and_three_examples",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_router_prompts.py::test_the_route_prompt_wraps_sender_text_with_a_fresh_nonce",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_router_prompts.py::test_the_six_extraction_prompts_have_their_ids",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_case_pool_must_be_inside_the_approver_pool",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_case_pool_needs_one_more_person_than_the_count",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_channel_must_use_the_official_domain",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_declared_slot_that_the_text_never_uses_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_forbidden_part_cannot_be_dropped_from_the_list_to_allow_a_name",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_free_text_slot_cannot_come_from_the_request",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_missing_rule_id_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_missing_template_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_never_written_field_must_be_protected",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_rule_id_named_in_a_rule_must_be_in_the_index",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_rule_index_path_must_resolve_to_a_field",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_rule_index_path_to_a_false_flag_still_resolves",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_rule_that_cites_a_missing_template_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_slot_type_path_must_resolve",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_slot_with_no_type_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_template_that_cites_an_unknown_rule_id_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_template_with_an_unknown_id_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_tool_name_with_a_forbidden_part_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_tool_the_code_does_not_register_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_tool_the_file_leaves_out_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_an_allowlist_cannot_name_a_tool_twice",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_an_allowlist_may_only_name_tools_in_the_registry",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_an_approver_must_be_in_the_seed_data",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_an_effect_class_that_differs_from_the_code_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_an_extra_rule_id_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_an_hr_user_must_be_in_the_seed_data",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_authorisation_needs_an_entry_for_every_route",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_balance_paths_must_be_registered_tools",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_every_route_needs_an_allowlist",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_fixed_vocabularies_must_match_the_design[dangerous_actions-list-bad1-dangerous_actions.list: must list exactly the seven dangerous actions]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_fixed_vocabularies_must_match_the_design[leave.case_file-reason_categories-bad3-leave.case_file.reason_categories: must list exactly the six reason categories]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_fixed_vocabularies_must_match_the_design[protected_fields-fields-bad2-protected_fields.fields: must list exactly the six protected fields]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_fixed_vocabularies_must_match_the_design[routes-types-bad0-routes.types: must list exactly the seven route labels]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_phrases_must_match_the_values_of_one_slot",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_text_that_uses_an_undeclared_slot_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_the_allowed_domains_must_include_the_official_and_personal_domains",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_the_approver_cases_must_be_the_three_the_design_names",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_the_approver_pool_cannot_list_a_person_twice",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_the_approver_pool_needs_three_distinct_people",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_the_channels_must_be_the_three_the_design_names",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_the_contract_has_73_unique_rule_ids_including_stop_01",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_the_dangerous_action_count_needs_a_spare_approver",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_the_leave_types_must_be_the_four_the_design_names",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_the_shipped_file_passes_every_cross_check",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    }
+  ]
+}
