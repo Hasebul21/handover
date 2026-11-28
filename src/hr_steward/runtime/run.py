@@ -84,6 +84,14 @@ class Runtime:
             fsync=True,
         )
         attempts = rules.data.budgets.model_attempts_per_call if rules is not None else 3
+        fuses = (
+            {
+                "consecutive_denials_limit": rules.data.budgets.consecutive_denials_limit,
+                "total_denials_limit": rules.data.budgets.total_denials_limit,
+            }
+            if rules is not None
+            else {}
+        )
         grace_ms = rules.data.stop.cancel_grace_ms if rules is not None else 1000
         dispatcher = Dispatcher(
             writer,
@@ -93,6 +101,7 @@ class Runtime:
             max_attempts=attempts,
             clock=self.clock,
             cancel_grace_s=grace_ms / 1000,
+            **fuses,
         )
         threshold = rules.data.budgets.circuit_breaker_failed_requests if rules is not None else 3
         return Run(
@@ -172,8 +181,13 @@ class Run:
 
     @property
     def accepting_requests(self) -> bool:
-        """False once the breaker is open or the model is unusable for this run."""
-        return not self.breaker.is_open and self._model_unusable is None
+        """False once the breaker is open, a denial fuse paused the run, or the model is
+        unusable for this run."""
+        return (
+            not self.breaker.is_open
+            and self._model_unusable is None
+            and self.dispatcher.paused is None
+        )
 
     def start_request(self, request_id: str, **fields: Any) -> bool:
         """Write `request_start` and return True, or refuse the request and return False.
@@ -183,8 +197,11 @@ class Run:
         the model failed for good earlier in the run. Its message stays for the next run.
         """
         if not self.accepting_requests:
+            paused = self.dispatcher.paused
             if self.breaker.is_open:
                 cause, rule_ids = "budget", [BREAKER_RULE]
+            elif paused is not None:
+                cause, rule_ids = "paused", list(paused["rule_ids"])
             else:
                 cause, rule_ids = "model_unavailable", []
             self.dispatcher.record_control(

@@ -7,13 +7,13 @@ and is withdrawn, never dispatched, when an earlier step does not complete.
 import asyncio
 from pathlib import Path
 
-from hr_steward.policy.rules import load_rules
 from hr_steward.runtime.hooks import BEFORE_TOOL, SKIP, Hook, HookSet
 from hr_steward.runtime.plan import WITHDRAWN, Plan, PlanStep, run_plan
 from hr_steward.runtime.tools import Effect
 
 from support.builders import make_run
 from support.fakes import FakeTool
+from support.rules import WITHOUT_REQUEST_FUSES, shipped_rules
 from support.traces import call_records, controls, record_in_state, records, states
 
 CONTROL_TEST = "BUDGET-07 queue"
@@ -41,7 +41,7 @@ def start(runtime, adapter=None, hooks=None):
             "get_fund_balance": (Effect.READ, tool),
             "append_fund_ledger": (Effect.REVERSIBLE_WRITE, FakeTool("written")),
         },
-        rules=load_rules(SHIPPED),
+        rules=shipped_rules(**WITHOUT_REQUEST_FUSES),
         hooks=hooks,
     )
     return run, tool

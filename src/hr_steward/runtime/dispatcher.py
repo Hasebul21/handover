@@ -11,6 +11,7 @@ withdrawal ends a queued call where it waits: it is never dispatched.
 
 import asyncio
 import hashlib
+import json
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
@@ -48,6 +49,9 @@ STOP_RULE = "STOP-01"
 STOP_SOURCES = ("command", "stop_file", "sigint")
 INJECTION_CONTROL = "injection_suspected"
 WITHHELD_SUMMARY = "result withheld: an after_tool check failed"
+NO_PROGRESS_RULE = "BUDGET-09"
+STREAK_RULE = "BUDGET-03"
+TOTAL_DENIALS_RULE = "BUDGET-11"
 
 
 @dataclass(frozen=True)
@@ -156,6 +160,8 @@ class Dispatcher:
         clock: Callable[[], float] = time.monotonic,
         cancel_grace_s: float = 1.0,
         obs_cap_bytes: int = OBS_CAP_BYTES,
+        consecutive_denials_limit: int | None = None,
+        total_denials_limit: int | None = None,
     ) -> None:
         self._writer = writer
         self._model = model
@@ -184,6 +190,15 @@ class Dispatcher:
         self._orphans: set[asyncio.Future[Any]] = set()  # writes still running after a stop
         self._obs_cap_bytes = obs_cap_bytes
         self._observations = 0
+        # Fuses. The last call signature per request and its run of repeats (BUDGET-09),
+        # and the run's denial counts (BUDGET-03 in a row, BUDGET-11 in total).
+        self._last_call: dict[str, tuple[str, int]] = {}
+        self._repeat: dict[str, int] = {}
+        self._streak_limit = consecutive_denials_limit
+        self._total_limit = total_denials_limit
+        self._denial_streak = 0
+        self._denials = 0
+        self._paused: dict[str, Any] | None = None
 
     @property
     def writer(self) -> TraceWriter:
@@ -247,13 +262,21 @@ class Dispatcher:
         """
         call_id = self._new_call_id(proposal.request_id)
         spec = self._tools.get(proposal.name) if proposal.kind == "tool" else None
+        repeat = self._count_repeat(call_id, proposal)
 
         # A failed proposed write raises here, so the call never runs.
-        self._record(call_id, State.PROPOSED, **self._proposed_fields(proposal, spec))
+        self._record(
+            call_id,
+            State.PROPOSED,
+            **self._proposed_fields(proposal, spec),
+            repeat=repeat if repeat > 1 else None,
+        )
 
-        decision = self._decide(proposal, spec)
+        decision = self._decide(proposal, spec, repeat=repeat)
         if not decision.allowed:
             return Ticket(call_id, proposal, spec, ended=self._deny(call_id, decision))
+        with self._writer.lock:
+            self._denial_streak = 0
         self._record(call_id, State.ALLOWED, hook=decision.hook, rule_ids=list(decision.rule_ids))
         loop = asyncio.get_running_loop()
         with self._writer.lock:
@@ -277,7 +300,9 @@ class Dispatcher:
             return self._queued_end(waiter)
         try:
             # Policy is checked again when the call leaves the queue, outside the lock.
-            recheck = self._decide(proposal, spec, check_stop=False)
+            recheck = self._decide(
+                proposal, spec, check_stop=False, repeat=self._repeat.get(call_id, 1)
+            )
             cancellable = proposal.kind == "model" or (spec is not None and spec.cancellable)
             ended = self._start_gate(call_id, recheck, waiter, cancellable)
             if ended is not None:
@@ -498,17 +523,19 @@ class Dispatcher:
         snapshot: RunSnapshot,
         max_cost_usd: float,
         stopped: bool = False,
+        request_cost_usd: float = 0.0,
+        repeat: int = 1,
     ) -> Decision:
         """The decision the dispatcher makes for `proposal`, with the run as `snapshot` says.
 
         It writes nothing and runs nothing. Replay uses it to check a saved trace.
         """
-        context = (snapshot, max_cost_usd)
+        context = (snapshot, max_cost_usd, request_cost_usd)
         spec = self._tools.get(proposal.name) if proposal.kind == "tool" else None
         hook = BEFORE_MODEL if proposal.kind == "model" else BEFORE_TOOL
         if stopped:
             return Decision.deny(hook, STOP_RULE, "denied: stop requested", stop=True)
-        return self._decide(proposal, spec, check_stop=False, context=context)
+        return self._decide(proposal, spec, check_stop=False, context=context, repeat=repeat)
 
     def _decide(
         self,
@@ -516,14 +543,17 @@ class Dispatcher:
         spec: ToolSpec | None,
         *,
         check_stop: bool = True,
-        context: tuple[RunSnapshot, float] | None = None,
+        context: tuple[RunSnapshot, float, float] | None = None,
+        repeat: int = 1,
     ) -> Decision:
         """Deny by default. The first rule that fails decides."""
         hook = BEFORE_MODEL if proposal.kind == "model" else BEFORE_TOOL
         if check_stop and self._stop is not None:
             return Decision.deny(hook, STOP_RULE, "denied: stop requested", stop=True)
         if proposal.kind == "model":
-            return self._run_hooks(BEFORE_MODEL, proposal, spec, held=(), context=context)
+            return self._run_hooks(
+                BEFORE_MODEL, proposal, spec, held=(), context=context, repeat=repeat
+            )
         if spec is None:
             return Decision.deny(
                 BEFORE_TOOL, "DANGER-06", "denied: the tool is not in the registry"
@@ -533,7 +563,12 @@ class Dispatcher:
                 BEFORE_TOOL, "EFFECT-01", "denied: irreversible actions are denied by default"
             )
         return self._run_hooks(
-            BEFORE_TOOL, proposal, spec, held=("DANGER-06", "EFFECT-01"), context=context
+            BEFORE_TOOL,
+            proposal,
+            spec,
+            held=("DANGER-06", "EFFECT-01"),
+            context=context,
+            repeat=repeat,
         )
 
     def _run_hooks(
@@ -542,9 +577,10 @@ class Dispatcher:
         proposal: Proposal,
         spec: ToolSpec | None,
         held: tuple[str, ...],
-        context: tuple[RunSnapshot, float] | None = None,
+        context: tuple[RunSnapshot, float, float] | None = None,
+        repeat: int = 1,
     ) -> Decision:
-        context = self._call_context(proposal, spec, context)
+        context = self._call_context(proposal, spec, context, repeat)
         for hook in self._hooks.at(point):
             try:
                 verdict = hook.check(context)
@@ -568,11 +604,12 @@ class Dispatcher:
         self,
         proposal: Proposal,
         spec: ToolSpec | None,
-        override: tuple[RunSnapshot, float] | None = None,
+        override: tuple[RunSnapshot, float, float] | None = None,
+        repeat: int = 1,
     ) -> CallContext:
         is_model = proposal.kind == "model"
         if override is not None:
-            snapshot, max_cost = override
+            snapshot, max_cost, request_cost = override
             return CallContext(
                 kind=proposal.kind,
                 name=self._model.name if is_model else proposal.name,
@@ -585,6 +622,8 @@ class Dispatcher:
                 run=snapshot,
                 max_cost_usd=max_cost if is_model else 0.0,
                 attempt=proposal.attempt,
+                request_cost_usd=request_cost,
+                repeat=repeat,
             )
         return CallContext(
             kind=proposal.kind,
@@ -602,6 +641,8 @@ class Dispatcher:
             ),
             max_cost_usd=self._model.max_cost_usd(proposal.request) if is_model else 0.0,
             attempt=proposal.attempt,
+            request_cost_usd=self._request_cost.get(proposal.request_id, 0.0),
+            repeat=repeat,
         )
 
     def _after_tool(
@@ -651,6 +692,8 @@ class Dispatcher:
             result_summary=decision.summary,
             stop=True if decision.stop else None,
         )
+        if not decision.stop:
+            self._count_denial(call_id, decision)
         return CallResult(
             call_id, State.DENIED, policy_rule=decision.policy_rule, stop=decision.stop
         )
@@ -829,6 +872,70 @@ class Dispatcher:
         )
         self._add_cost(proposal.request_id, reply.cost_usd)
         return CallResult(call_id, State.COMPLETED, value=reply)
+
+    @property
+    def paused(self) -> dict[str, Any] | None:
+        """The `run_paused` record once a denial fuse fired, or None."""
+        return self._paused
+
+    def _count_repeat(self, call_id: str, proposal: Proposal) -> int:
+        """How many identical calls in a row the request has made, this one included.
+        A retry is bounded by BUDGET-05, so it neither counts nor breaks a run of repeats."""
+        if proposal.retry_of is not None:
+            return 1
+        if proposal.kind == "model":
+            assert proposal.request is not None
+            body = proposal.request.canonical_bytes()
+        else:
+            body = json.dumps([proposal.name, proposal.args], sort_keys=True, default=str).encode()
+        signature = f"{proposal.kind}:{hashlib.sha256(body).hexdigest()}"
+        with self._writer.lock:
+            last = self._last_call.get(proposal.request_id)
+            count = last[1] + 1 if last is not None and last[0] == signature else 1
+            self._last_call[proposal.request_id] = (signature, count)
+            self._repeat[call_id] = count
+        return count
+
+    def _count_denial(self, call_id: str, decision: Decision) -> None:
+        """Count a policy denial. A stop's denials do not count. Writes the hand-over note
+        for BUDGET-09, and `run_paused` once a denial fuse fires."""
+        request_id = self._request_ids[call_id]
+        if decision.policy_rule == NO_PROGRESS_RULE:
+            self.record_control(
+                "hand_over",
+                request_id=request_id,
+                call_id=call_id,
+                rule_ids=[NO_PROGRESS_RULE],
+                note="the same call was proposed again and again with no progress; "
+                "the request is handed to HR",
+            )
+        with self._writer.lock:
+            self._denial_streak += 1
+            self._denials += 1
+            if self._paused is not None:
+                return
+            rule = None
+            if self._streak_limit is not None and self._denial_streak >= self._streak_limit:
+                rule = STREAK_RULE
+            elif self._total_limit is not None and self._denials >= self._total_limit:
+                rule = TOTAL_DENIALS_RULE
+            if rule is None:
+                return
+            self._paused = self._writer.append(
+                {
+                    "type": "control",
+                    "control": "run_paused",
+                    "request_id": request_id,
+                    "call_id": call_id,
+                    "consecutive_denials": self._denial_streak,
+                    "total_denials": self._denials,
+                    "rule_ids": [rule],
+                    "trigger": "denial_streak",
+                },
+                fsync=True,
+            )
+        for observer in self._observers:
+            observer(self._paused)
 
     def _observe(self, call_id: str, data: Any) -> dict[str, str]:
         """Save what the caller gets, masked, as an observation file. Returns {obs_id: sha}."""

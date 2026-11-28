@@ -153,6 +153,7 @@ async def _walk(
     last_state: dict[str, str] = {}
     replies: dict[str, dict[str, Any]] = {}
     cost = 0.0
+    request_cost: dict[str, float] = {}
     stop_seq: int | None = None
 
     def snapshot(record: Record) -> RunSnapshot:
@@ -213,6 +214,8 @@ async def _walk(
                 snapshot=snapshot(first),
                 max_cost_usd=float(first.get("max_cost_usd") or 0.0),
                 stopped=stop_seq is not None,
+                request_cost_usd=request_cost.get(first.get("request_id", ""), 0.0),
+                repeat=int(first.get("repeat") or 1),
             )
             compare(call_id, record, decision, "when proposed")
         elif state == "denied" and previous == "queued":
@@ -220,6 +223,8 @@ async def _walk(
                 _proposal(first),
                 snapshot=snapshot(record),
                 max_cost_usd=float(first.get("max_cost_usd") or 0.0),
+                request_cost_usd=request_cost.get(first.get("request_id", ""), 0.0),
+                repeat=int(first.get("repeat") or 1),
             )
             compare(call_id, record, decision, "as it left the queue")
         elif state == "cancelled" and previous == "queued":
@@ -239,7 +244,10 @@ async def _walk(
             say(f"#{record['seq']} {call_id}: started after the stop; MISMATCH")
         elif state in ("completed", "failed", "cancelled", "unknown"):
             if first.get("kind") == "model":
-                cost += float(record.get("cost_usd") or 0.0)
+                spent = float(record.get("cost_usd") or 0.0)
+                cost += spent
+                rid = first.get("request_id", "")
+                request_cost[rid] = request_cost.get(rid, 0.0) + spent
                 if state == "completed" and "reply_redacted" in record:
                     reply = await model.complete(ModelRequest(messages=[]))
                     replies[call_id] = reply.content

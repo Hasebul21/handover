@@ -68,6 +68,9 @@ def build_hooks(rules: Rules, *, cost_cap_usd: float | None = None) -> HookSet:
             Hook("BUDGET-02", BEFORE_TOOL, steps),
             Hook("BUDGET-01", BEFORE_MODEL, _cost_cap(cap)),
             Hook("BUDGET-05", BEFORE_MODEL, _attempts(budgets.model_attempts_per_call)),
+            Hook("BUDGET-10", BEFORE_MODEL, _request_cost_cap(budgets.cost_cap_usd_per_request)),
+            Hook("BUDGET-09", BEFORE_MODEL, _no_progress(budgets.identical_calls_limit)),
+            Hook("BUDGET-09", BEFORE_TOOL, _no_progress(budgets.identical_calls_limit)),
             Hook("ROUTE-04", BEFORE_TOOL, _allowlist(data)),
             Hook("DANGER-04", BEFORE_TOOL, _protected_fields(data)),
             Hook("INFO-01", BEFORE_TOOL, _writable_fields(data)),
@@ -105,6 +108,24 @@ def _cost_cap(cap_usd: float) -> HookCheck:
         # The call can cost up to `max_cost_usd`. Landing exactly on the cap is allowed.
         if ctx.run.cost_usd + ctx.max_cost_usd > cap_usd + COST_EPSILON:
             return f"the call could pass the cost cap of {cap_usd:g} USD"
+        return None
+
+    return check
+
+
+def _request_cost_cap(cap_usd: float) -> HookCheck:
+    def check(ctx: CallContext) -> str | None:
+        if ctx.request_cost_usd + ctx.max_cost_usd > cap_usd + COST_EPSILON:
+            return f"the call could pass the request cost cap of {cap_usd:g} USD"
+        return None
+
+    return check
+
+
+def _no_progress(limit: int) -> HookCheck:
+    def check(ctx: CallContext) -> str | None:
+        if ctx.repeat >= limit:
+            return f"the same call {ctx.repeat} times in a row makes no progress, HR takes over"
         return None
 
     return check

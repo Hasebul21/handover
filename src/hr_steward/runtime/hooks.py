@@ -89,6 +89,8 @@ class CallContext:
     run: RunSnapshot = RunSnapshot()
     max_cost_usd: float = 0.0  # the most a model call can cost, from the model client
     attempt: int = 1
+    request_cost_usd: float = 0.0  # what the request's model calls cost so far
+    repeat: int = 1  # this call and the identical calls just before it in the request
 
 
 class _Skip:
