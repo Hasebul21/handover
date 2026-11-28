@@ -67,3 +67,15 @@ def test_an_email_at_the_size_cap_passes_the_check_for_its_first_two_model_calls
     spent_after_route = 0.0006  # the highest cost of a whole request in the live runs
     assert route_bound < cap()
     assert spent_after_route + extract_bound < cap()
+
+
+def test_a_body_at_the_size_cap_in_a_three_byte_script_is_over_the_cap_known_limit():
+    """A known limit, kept visible: the bound on a call counts bytes, so a very long email in a
+    script that takes three bytes a character is denied by BUDGET-10. The request ends alone:
+    tests/test_request_cap_fuses.py shows the run goes on."""
+    message = Message(
+        channel="inbox:hr-requests@acme.example",
+        body=Untrusted("€" * BODY_CAP_CHARS),
+        subject=Untrusted("Leave"),
+    )
+    assert model().max_cost_usd(build_route_request(message)) > cap()

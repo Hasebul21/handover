@@ -74,6 +74,10 @@ MODEL_EFFECT = Effect.READ.value
 DANGER_SIGNAL_RULES = frozenset({"DANGER-04", "DANGER-06"})
 # A denial by one of these run budgets ends the request with cause `budget`.
 BUDGET_STOP_RULES = frozenset({"BUDGET-01", "BUDGET-02", "BUDGET-04"})
+# A denial by one of these stops only its own request. It does not count toward the run
+# fuses (BUDGET-03, BUDGET-11): the cost cap per request is near the 99th percentile of the
+# live costs, so six very long emails must not be able to pause the whole run.
+REQUEST_SCOPED_RULES = frozenset({"BUDGET-10"})
 
 
 @dataclass(frozen=True)
@@ -1086,6 +1090,8 @@ class Dispatcher:
                 note="the same call was proposed again and again with no progress; "
                 "the request is handed to HR",
             )
+        if decision.policy_rule in REQUEST_SCOPED_RULES:
+            return
         with self._writer.lock:
             self._denial_streak += 1
             self._denials += 1
