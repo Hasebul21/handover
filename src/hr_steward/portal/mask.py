@@ -20,7 +20,7 @@ ABSOLUTE_PATH = re.compile(
     r"|[A-Za-z]:\\)[^\s\"'<>]*"
 )
 RELATIVE_PATH = re.compile(
-    r"(?<![\w/.-])(?:outputs|traces|mailbox|data|config|rules|\.private)/[^\s\"'<>]*"
+    r"(?<![\w/.-])(?:outputs|traces|mailbox|data|config|rules)/[^\s\"'<>]*"
 )
 NAME_FIELDS = frozenset({"full_name", "emergency_contact_name"})
 NUMBER_FIELDS = frozenset({"mobile_number", "emergency_contact_mobile_number"})
