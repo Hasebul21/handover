@@ -18,7 +18,14 @@ from pathlib import Path
 from typing import Any
 
 from hr_steward.policy.rules import Rules
-from hr_steward.report.render import read_back, render_csv, render_markdown, totals_from_markdown
+from hr_steward.report.render import (
+    leave_types_from_csv,
+    leave_types_from_markdown,
+    read_back,
+    render_csv,
+    render_markdown,
+    totals_from_markdown,
+)
 from hr_steward.runtime.tools import ToolError, ToolRegistry, ToolResult
 
 REPORT_TOOLS = ("generate_report", "read_report")
@@ -119,6 +126,8 @@ class ReportTools:
             "problems": problems,
             "csv_totals": csv_totals,
             "md_totals": md_totals,
+            "csv_leave_by_type": leave_types_from_csv(csv_raw.decode("utf-8")),
+            "md_leave_by_type": leave_types_from_markdown(md_raw.decode("utf-8")),
         }
         summary = "the report files match" if not problems else f"{len(problems)} problems found"
         return ToolResult(summary=summary, data=data)

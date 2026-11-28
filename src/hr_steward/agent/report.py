@@ -22,7 +22,10 @@ as written. Code does everything else:
    only to the listed IDs (REPORT-03) and only inside the month (REPORT-02). A read that
    still fails after its retries is skipped: that employee's days become data gaps, never
    invented. A progress record follows each batch of 5 reads.
-5. Each day gets one class and code computes the totals (REPORT-04, REPORT-05).
+5. Each day gets one class and code computes the totals (REPORT-04, REPORT-05). The
+   control totals list each source query's ID and rows, and count the approved leave days
+   by leave type, by employee row and in the summary. If the three differ, nothing is
+   written or sent and a case goes to HR.
 6. The report is written as Markdown and CSV under outputs/reports/ (REPORT-07), read back,
    and counted again from the files. Totals that do not match fail the report: a case goes
    to HR and no notice is sent.
@@ -279,6 +282,24 @@ async def _build(
         ]
     )
     flags = _flags(ctx, data, failed_ids)
+    queries = [{"query_id": listed.call_id, "source": "employee_list", "rows": len(people)}]
+    for n, person in enumerate(in_month, start=1):
+        rows = result.data[n]["rows"] if n in result.data else None
+        queries.append(
+            {
+                "query_id": result.last[n].call_id,
+                "source": "attendance",
+                "employee_id": person.employee_id,
+                "rows": None if rows is None else len(rows),
+            }
+        )
+    queries.append(
+        {
+            "query_id": result.last[reads + 1].call_id,
+            "source": "approved_leave_records",
+            "rows": len(result.data[reads + 1]["records"]),
+        }
+    )
     report = data.as_report(
         month=month,
         run_id=ctx.run.run_id,
@@ -286,7 +307,23 @@ async def _build(
         trigger=trigger,
         flags=[f"{name} ({count})" for name, count in sorted(flags.items())],
         skipped=skipped,
+        queries=queries,
     )
+    controls = report["controls"]
+    ctx.dispatcher.record_control(
+        "report_reconciled",
+        request_id=ctx.request_id,
+        month=month,
+        reconciles=controls["reconciles"],
+        leave_by_type=controls["leave_by_type"],
+        leave_days=controls["leave_days"],
+        queries=controls["queries"],
+        rows=controls["rows"],
+        problems=controls["problems"],
+        rule_ids=["REPORT-05"],
+    )
+    if not controls["reconciles"]:
+        return await _unreconciled(ctx, hr, month, controls, fields)
 
     # --- 6. write, read back, count again ---
     written = await ctx.tool(
@@ -324,6 +361,8 @@ async def _build(
         and bool(back.value.get("matches"))
         and back.value.get("csv_totals") == data.totals
         and all(data.totals.get(k) == v for k, v in md_totals.items())
+        and back.value.get("csv_leave_by_type") == controls["leave_by_type"]
+        and back.value.get("md_leave_by_type") == controls["leave_by_type"]
     )
     ctx.dispatcher.record_control(
         "report_checked",
@@ -450,6 +489,30 @@ async def _stopped_or_failed(
     outcome = await fail_tool(ctx, hr, route=ROUTE, rule=RULE, stage=stage, phrase="passed_to_hr")
     outcome.fields.update(fields)
     return outcome
+
+
+async def _unreconciled(
+    ctx: Ctx, hr: Identity, month: str, controls: dict[str, Any], fields: dict[str, Any]
+) -> Outcome:
+    """REPORT-05: the control totals do not reconcile. Nothing is written or sent; a case."""
+    case = await ctx.save_case(
+        purpose="report_check",
+        case_type="report_unreconciled",
+        outcome="failed",
+        rule_ids=["REPORT-05"],
+        route=ROUTE,
+        identity=hr,
+        writes_made=ctx.writes_made,
+        detail={
+            "month": month,
+            "leave_by_type": controls["leave_by_type"],
+            "leave_days": controls["leave_days"],
+            "problems": controls["problems"],
+        },
+    )
+    return Outcome(
+        "failed", ["REPORT-05"], cause="totals_unreconciled", case_file=case, fields=fields
+    )
 
 
 async def _mismatch(

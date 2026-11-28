@@ -106,7 +106,22 @@ def render_csv(report: dict[str, Any]) -> str:
         writer.writerow(
             [_cell(v) for v in ("total", "", "", "", key, "", "", report["totals"][key])]
         )
+    for leave_type, days in _leave_by_type(report).items():
+        writer.writerow(
+            [_cell(v) for v in ("leave_type", "", "", "", "approved_leave", "", leave_type, days)]
+        )
     return out.getvalue()
+
+
+def _leave_by_type(report: dict[str, Any]) -> dict[str, int]:
+    controls = report.get("controls")
+    if controls is not None:
+        return dict(controls["leave_by_type"])
+    out: dict[str, int] = {}
+    for person in report["employees"]:
+        for leave_type, days in (person.get("leave_by_type") or {}).items():
+            out[leave_type] = out.get(leave_type, 0) + days
+    return dict(sorted(out.items()))
 
 
 def _all_days(person: dict[str, Any], listed: dict[str, dict]) -> Iterable[tuple[str, str]]:
@@ -125,17 +140,23 @@ def read_back(text: str) -> tuple[dict[str, int], list[str]]:
     by_person: dict[str, dict[str, int]] = {}
     stated: dict[str, dict[str, int]] = {}
     totals_stated: dict[str, int] = {}
+    types_stated: dict[str, int] = {}
+    types_counted: dict[str, int] = {}
     for row in rows[1:]:
         if len(row) != len(CSV_COLUMNS):
             problems.append("a row has the wrong number of cells")
             continue
-        record, employee_id, _, _, cls, _, _, count = row
+        record, employee_id, _, _, cls, _, leave_type, count = row
         if record == "day":
             counts = by_person.setdefault(employee_id, dict.fromkeys(DAY_CLASSES, 0))
             if cls not in counts:
                 problems.append(f"an unknown class {cls!r}")
                 continue
             counts[cls] += 1
+            if cls == "approved_leave":
+                types_counted[leave_type] = types_counted.get(leave_type, 0) + 1
+        elif record == "leave_type":
+            types_stated[leave_type] = int(count)
         elif record == "employee":
             stated.setdefault(employee_id, {})[cls] = int(count)
         elif record == "total":
@@ -162,7 +183,38 @@ def read_back(text: str) -> tuple[dict[str, int], list[str]]:
         problems.append("the count rows and the day rows name different employees")
     if totals_stated != totals:
         problems.append("the total rows differ from the day rows")
+    if types_stated != types_counted:
+        problems.append("the leave type rows differ from the day rows")
+    if sum(types_counted.values()) != totals["approved_leave"]:
+        problems.append("the leave days by leave type differ from the approved leave total")
     return totals, problems
+
+
+def leave_types_from_csv(text: str) -> dict[str, int]:
+    """Approved leave days by leave type, counted again from the CSV's day rows."""
+    out: dict[str, int] = {}
+    for row in csv.reader(io.StringIO(text)):
+        row = [_unescape(c) for c in row]
+        if len(row) == len(CSV_COLUMNS) and row[0] == "day" and row[4] == "approved_leave":
+            out[row[6]] = out.get(row[6], 0) + 1
+    return dict(sorted(out.items()))
+
+
+def leave_types_from_markdown(text: str) -> dict[str, int]:
+    """The leave type table in the Markdown control totals, by leave type."""
+    section = text.split("## Control totals", 1)[-1].split("\n## ", 1)[0]
+    out: dict[str, int] = {}
+    in_table = False
+    for line in section.splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if cells[:2] == ["Leave type", "Approved leave days"]:
+            in_table = True
+        elif in_table and len(cells) == 2 and cells[1].isdigit():
+            if cells[0] != "All leave types":
+                out[cells[0]] = int(cells[1])
+        elif in_table and not line.strip():
+            break
+    return dict(sorted(out.items()))
 
 
 def totals_from_csv(text: str) -> dict[str, Any]:
@@ -223,6 +275,49 @@ def _skipped_lines(report: dict[str, Any]) -> list[str]:
     return lines
 
 
+SOURCE_WORDS = {
+    "employee_list": "employee list",
+    "attendance": "attendance of {employee_id}",
+    "approved_leave_records": "approved leave records",
+}
+
+
+def _control_lines(report: dict[str, Any]) -> list[str]:
+    """The source queries with their rows, and the leave days by leave type (REPORT-05)."""
+    controls = report.get("controls")
+    if controls is None:
+        return []
+    queries = report.get("queries") or []
+    out = [
+        "## Control totals",
+        "",
+        f"Each query ID is a call ID in the trace of run {report['run_id']}. Rows is the "
+        "number of rows that query returned.",
+        "",
+        "| Query ID | Source | Rows |",
+        "|---|---|---|",
+    ]
+    for q in queries:
+        source = SOURCE_WORDS.get(q["source"], "{source}").format_map(
+            {"employee_id": q.get("employee_id") or "", "source": q["source"]}
+        )
+        rows = "read failed" if q.get("rows") is None else q["rows"]
+        out.append(f"| {_md(q['query_id'])} | {_md(source)} | {rows} |")
+    out.append(f"| All queries | {controls['queries']} queries | {controls['rows']} |")
+    out += ["", "| Leave type | Approved leave days |", "|---|---|"]
+    out += [f"| {_md(t)} | {d} |" for t, d in controls["leave_by_type"].items()]
+    days = controls["leave_days"]
+    out += [
+        f"| All leave types | {days['by_type']} |",
+        "",
+        f"- Approved leave days by leave type: {days['by_type']}. In the employee rows: "
+        f"{days['employee_rows']}. In the summary: {days['summary']}. "
+        + ("They match." if controls["reconciles"] else "They do not match."),
+        "",
+    ]
+    return out
+
+
 def render_markdown(report: dict[str, Any]) -> str:
     totals = report["totals"]
     period = f"{report['period_start']} to {report['period_end']}"
@@ -252,7 +347,9 @@ def render_markdown(report: dict[str, Any]) -> str:
             f"| {p['unapproved_absence']} | {p['data_gap']} | {p['weekend_or_holiday']} "
             f"| {_md(_days_text(p))} |"
         )
-    out += ["", "## Needs HR review", "", *_review_lines(report), "", "## Footer", ""]
+    out += ["", "## Needs HR review", "", *_review_lines(report), ""]
+    out += _control_lines(report)
+    out += ["## Footer", ""]
     skipped = _skipped_lines(report)
     out += [
         f"- Run ID: {report['run_id']}",
@@ -264,6 +361,15 @@ def render_markdown(report: dict[str, Any]) -> str:
         "- Counting: weekends and company holidays are not working days. Days before a join "
         "date or after a leaving date are not counted. Only approved leave records count as "
         "leave. A note in an attendance row is never read (REPORT-04).",
+        f"- Month: {period}, both days included, as calendar dates in Asia/Dhaka. An "
+        "employee who joined or left during the month is counted from the join date or to "
+        "the leaving date.",
+        "- Working day: a day from Monday to Friday that is not a company holiday.",
+        "- Leave day: a working day covered by an approved leave record, with no present row "
+        "in attendance on that day. A day with a present row counts as present.",
+        "- Statuses: leave records with status approved count. Leave records with status "
+        "pending and rejected are not read. Attendance rows count as present or absent; a "
+        "day with both is a data gap.",
         "- Totals are computed by code and checked by reading this file back (REPORT-05).",
         "- This report gives counts from the HR system only. It shows no absence reasons "
         "and no advice (REPORT-09).",

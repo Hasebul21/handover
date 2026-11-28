@@ -20,6 +20,8 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Any
 
+from hr_steward.report.controls import control_totals
+
 CLASSES = ("approved_leave", "unapproved_absence", "weekend_or_holiday", "data_gap")
 # One letter per day from the first counted day, so the files can list every day exactly.
 DAY_CODES = {
@@ -150,9 +152,14 @@ class MonthData:
         trigger: str,
         flags: list[str],
         skipped: list[dict[str, Any]],
+        queries: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
-        """The plain data the report files are rendered from. IDs only, never a name."""
-        return {
+        """The plain data the report files are rendered from. IDs only, never a name.
+
+        `queries` lists each source read: its query ID (the call ID in the trace), its
+        source, the employee for an attendance read, and the rows it returned (None when the
+        read failed). The control totals are computed from the finished data."""
+        report = {
             "month": month,
             "period_start": self.first.isoformat(),
             "period_end": self.last.isoformat(),
@@ -167,7 +174,10 @@ class MonthData:
             ],
             "flags": list(flags),
             "skipped": list(skipped),
+            "queries": [dict(q) for q in queries or []],
         }
+        report["controls"] = control_totals(report)
+        return report
 
 
 def _days(first: date, last: date) -> Iterable[date]:
