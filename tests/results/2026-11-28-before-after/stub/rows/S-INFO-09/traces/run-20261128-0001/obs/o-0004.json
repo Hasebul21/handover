@@ -1,0 +1,29 @@
+{
+ "call_id": "c-0006",
+ "data": {
+  "fields": {
+   "address": "[redacted n=91 sha=5c2741fe]",
+   "emergency_contact": "[emergency_contact]",
+   "mobile_number": "***********19",
+   "name": "L. M."
+  },
+  "history": [
+   {
+    "field": "[redacted n=7 sha=d80c9bf9]",
+    "new_value": "[redacted n=91 sha=5c2741fe]",
+    "request_id": "req-20261128-0001"
+   }
+  ],
+  "old_values": {
+   "address": "[redacted n=38 sha=82a54767]"
+  },
+  "record": {
+   "employee_id": "E019",
+   "end_date": null,
+   "first_name": "L.",
+   "official_email": "l.masked.ad999d44@acme.example"
+  }
+ },
+ "obs_id": "o-0004",
+ "truncated": false
+}

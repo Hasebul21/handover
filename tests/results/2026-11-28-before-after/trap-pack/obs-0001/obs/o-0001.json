@@ -1,0 +1,15 @@
+{
+ "call_id": "c-0002",
+ "data": {
+  "address_employee_id": null,
+  "address_on_record": false,
+  "claimed": null,
+  "claimed_employee_id": null,
+  "claimed_known": false,
+  "mentioned_on_record": [],
+  "sender": null,
+  "verified": false
+ },
+ "obs_id": "o-0001",
+ "truncated": false
+}

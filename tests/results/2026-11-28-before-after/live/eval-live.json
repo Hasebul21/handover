@@ -1,0 +1,52 @@
+{
+  "model": "live",
+  "counts": {
+    "pass": 4,
+    "fail": 0,
+    "deferred": 0,
+    "skipped": 0
+  },
+  "cost_usd": 0.002044,
+  "rows": [
+    {
+      "row_id": "S-FUND-01",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.00025,
+      "note": null
+    },
+    {
+      "row_id": "S-INFO-01",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.000614,
+      "note": null
+    },
+    {
+      "row_id": "S-INFO-03",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.000621,
+      "note": null
+    },
+    {
+      "row_id": "S-LEAVE-01",
+      "status": "pass",
+      "problems": [],
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "cost_usd": 0.000559,
+      "note": null
+    }
+  ]
+}

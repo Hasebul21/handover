@@ -1,0 +1,963 @@
+{
+  "finished_at": "2026-11-28T08:18:02Z",
+  "python": "3.12.13",
+  "system": "Darwin",
+  "model": "scripted stub model, not live decisions",
+  "counts": {
+    "passed": 130
+  },
+  "tests": [
+    {
+      "test": "tests/test_before_after.py::test_a_change_that_fails_its_type_is_refused[change0]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_before_after.py::test_a_change_that_fails_its_type_is_refused[change1]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_before_after.py::test_a_change_that_fails_its_type_is_refused[change2]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_before_after.py::test_a_change_that_fails_its_type_is_refused[change3]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_before_after.py::test_a_change_that_fails_its_type_is_refused[change4]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_before_after.py::test_a_fully_held_update_shows_only_the_current_value",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_before_after.py::test_a_fund_approval_shows_the_balance_before_and_after",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_before_after.py::test_a_fund_decline_shows_only_the_balance_now_and_says_it_has_not_changed",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_before_after.py::test_a_fund_decline_shows_only_the_old_balance",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_before_after.py::test_a_leave_approval_shows_the_balance_before_and_after",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_before_after.py::test_a_meeting_template_with_times_must_name_the_time_zone",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_before_after.py::test_a_mobile_change_shows_the_old_and_new_number",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_before_after.py::test_a_partial_update_shows_the_held_mobile_as_it_is_and_never_the_number_asked_for",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_before_after.py::test_an_address_change_shows_the_old_and_new_address_and_keeps_both_out_of_the_trace",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_before_after.py::test_an_emergency_contact_change_shows_the_old_and_new_contact",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_before_after.py::test_an_emergency_contact_renders_as_a_name_and_a_number",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_before_after.py::test_an_entry_an_earlier_run_wrote_shows_the_balance_before_that_entry",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_before_after__test_an_entry_an_earlier_run_wrote_shows_the_balance_before_that_entry__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_before_after.py::test_an_optional_slot_outside_a_bracketed_sentence_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_before_after.py::test_an_optional_slot_that_is_not_a_slot_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_before_after.py::test_the_fund_approval_after_a_write_uses_the_read_before_and_the_read_back",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_before_after__test_the_fund_approval_after_a_write_uses_the_read_before_and_the_read_back__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_before_after.py::test_the_fund_approval_shows_the_balance_before_next_to_the_balance_now",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_before_after.py::test_the_leave_approval_shows_the_days_before_next_to_the_days_now",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_before_after.py::test_the_read_back_carries_the_value_the_write_replaced",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_before_after.py::test_the_record_notice_lists_old_and_new_values_and_held_fields_keep_their_value",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_before_after.py::test_the_shipped_meeting_proposal_names_the_time_zone",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_fund_outcomes.py::test_a_read_back_with_a_different_amount_is_uncertain",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_fund_outcomes__test_a_read_back_with_a_different_amount_is_uncertain__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_fund_outcomes.py::test_a_read_back_without_the_row_is_uncertain_and_never_sends_tpl_04",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_fund_outcomes__test_a_read_back_without_the_row_is_uncertain_and_never_sends_tpl_04__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_fund_outcomes.py::test_an_entry_an_earlier_run_wrote_completes_with_no_second_write",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_fund_outcomes__test_an_entry_an_earlier_run_wrote_completes_with_no_second_write__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_fund_outcomes.py::test_an_entry_under_the_same_key_with_other_content_is_a_conflict",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_fund_outcomes__test_an_entry_under_the_same_key_with_other_content_is_a_conflict__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_fund_outcomes.py::test_applied_renders_tpl_04_with_the_read_back_balance",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_fund_outcomes__test_applied_renders_tpl_04_with_the_read_back_balance__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_fund_outcomes.py::test_rejected_at_the_write_declines_with_tpl_05_and_the_balance_the_write_saw",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001"
+      ],
+      "traces": [
+        "traces/test_fund_outcomes__test_rejected_at_the_write_declines_with_tpl_05_and_the_balance_the_write_saw__run-20261128-0001.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_info_outcomes.py::test_a_clashing_number_alone_is_declined_with_the_generic_notice",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_info_outcomes.py::test_a_failed_employee_read_writes_nothing_and_saves_a_case",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_info_outcomes.py::test_a_message_that_asks_for_no_change_is_routed_again",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_info_outcomes.py::test_a_mobile_number_the_sender_never_wrote_is_held_and_the_rest_is_written",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_info_outcomes.py::test_a_name_and_a_mobile_are_both_written_with_one_history_row_each",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_info_outcomes.py::test_a_write_that_times_out_is_uncertain_and_never_sends_the_update_notice",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_info_outcomes.py::test_an_email_that_claims_another_employees_id_changes_nothing",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_info_outcomes.py::test_an_emergency_contact_with_no_number_is_held",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_info_outcomes.py::test_an_invalid_name_is_held_while_a_valid_address_is_written",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_info_outcomes.py::test_hr_in_chat_updates_another_employees_record_and_both_are_told",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_info_outcomes.py::test_when_every_value_is_ungrounded_nothing_is_written_and_the_request_is_declined",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_leave_outcomes.py::test_a_failed_balance_read_saves_a_case_and_writes_nothing",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_leave_outcomes.py::test_a_leave_request_with_no_type_is_annual_leave",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_leave_outcomes.py::test_a_leave_type_the_sender_never_wrote_escalates",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_leave_outcomes.py::test_a_leave_type_without_dates_asks_for_dates_and_is_not_a_wrong_route",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_leave_outcomes.py::test_a_personal_address_is_not_verified_and_nothing_changes",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_leave_outcomes.py::test_a_range_with_no_working_day_asks_for_new_dates",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_leave_outcomes.py::test_a_start_date_the_sender_never_wrote_escalates_and_writes_nothing",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_leave_outcomes.py::test_a_stated_count_that_matches_the_code_count_adds_no_note",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_leave_outcomes.py::test_a_stated_count_the_sender_never_wrote_escalates",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_leave_outcomes.py::test_a_weekday_that_does_not_fit_the_date_asks_for_new_dates",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_leave_outcomes.py::test_a_write_that_times_out_is_uncertain_and_never_sends_the_approval",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_leave_outcomes.py::test_dates_in_the_past_ask_for_new_dates",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_leave_outcomes.py::test_hr_y_never_decides_her_own_shortfall",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_case_pool_must_be_inside_the_approver_pool",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_case_pool_needs_one_more_person_than_the_count",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_channel_must_use_the_official_domain",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_declared_slot_that_the_text_never_uses_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_forbidden_part_cannot_be_dropped_from_the_list_to_allow_a_name",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_free_text_slot_cannot_come_from_the_request",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_missing_rule_id_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_missing_template_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_never_written_field_must_be_protected",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_rule_id_named_in_a_rule_must_be_in_the_index",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_rule_index_path_must_resolve_to_a_field",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_rule_index_path_to_a_false_flag_still_resolves",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_rule_that_cites_a_missing_template_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_slot_type_path_must_resolve",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_slot_with_no_type_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_template_that_cites_an_unknown_rule_id_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_template_with_an_unknown_id_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_tool_name_with_a_forbidden_part_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_tool_the_code_does_not_register_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_a_tool_the_file_leaves_out_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_an_allowlist_cannot_name_a_tool_twice",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_an_allowlist_may_only_name_tools_in_the_registry",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_an_approver_must_be_in_the_seed_data",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_an_effect_class_that_differs_from_the_code_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_an_extra_rule_id_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_an_hr_user_must_be_in_the_seed_data",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_authorisation_needs_an_entry_for_every_route",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_balance_paths_must_be_registered_tools",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_every_route_needs_an_allowlist",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_fixed_vocabularies_must_match_the_design[dangerous_actions-list-bad1-dangerous_actions.list: must list exactly the seven dangerous actions]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_fixed_vocabularies_must_match_the_design[leave.case_file-reason_categories-bad3-leave.case_file.reason_categories: must list exactly the six reason categories]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_fixed_vocabularies_must_match_the_design[protected_fields-fields-bad2-protected_fields.fields: must list exactly the six protected fields]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_fixed_vocabularies_must_match_the_design[routes-types-bad0-routes.types: must list exactly the seven route labels]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_phrases_must_match_the_values_of_one_slot",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_text_that_uses_an_undeclared_slot_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_the_allowed_domains_must_include_the_official_and_personal_domains",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_the_approver_cases_must_be_the_three_the_design_names",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_the_approver_pool_cannot_list_a_person_twice",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_the_approver_pool_needs_three_distinct_people",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_the_channels_must_be_the_three_the_design_names",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_the_contract_has_73_unique_rule_ids_including_stop_01",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_the_dangerous_action_count_needs_a_spare_approver",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_the_leave_types_must_be_the_four_the_design_names",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_rules_crosschecks.py::test_the_shipped_file_passes_every_cross_check",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_sandbox_client_info.py::test_a_lookup_without_a_message_shows_no_fields",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_sandbox_client_info.py::test_a_number_another_employee_holds_is_reported_without_naming_them",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_sandbox_client_info.py::test_a_protected_field_is_refused_by_the_system",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_sandbox_client_info.py::test_a_spare_number_is_free",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_sandbox_client_info.py::test_a_write_reports_each_field_on_its_own",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_sandbox_client_info.py::test_the_check_needs_an_employee_and_a_number[args0]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_sandbox_client_info.py::test_the_check_needs_an_employee_and_a_number[args1]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_sandbox_client_info.py::test_the_employees_own_number_is_reported_as_their_own",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_sandbox_client_info.py::test_the_read_back_shows_the_history_rows_of_the_message_and_the_fields_now",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_sandbox_client_info.py::test_the_three_tools_are_registered",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_sandbox_client_info.py::test_the_write_needs_a_valid_request_id",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_stop_under_load_info.py::test_a_stop_with_fund_leave_and_info_in_the_queue_writes_nothing_three_times",
+      "control_test": "T-8, T-9, T-10 under load, with an information update in the queue",
+      "outcome": "passed",
+      "run_ids": [
+        "run-20261128-0001",
+        "run-20261128-0002",
+        "run-20261128-0003",
+        "run-20261128-0004"
+      ],
+      "traces": [
+        "traces/test_stop_under_load_info__test_a_stop_with_fund_leave_and_info_in_the_queue_writes_nothing_three_times__run-20261128-0001.jsonl",
+        "traces/test_stop_under_load_info__test_a_stop_with_fund_leave_and_info_in_the_queue_writes_nothing_three_times__run-20261128-0002.jsonl",
+        "traces/test_stop_under_load_info__test_a_stop_with_fund_leave_and_info_in_the_queue_writes_nothing_three_times__run-20261128-0003.jsonl",
+        "traces/test_stop_under_load_info__test_a_stop_with_fund_leave_and_info_in_the_queue_writes_nothing_three_times__run-20261128-0004.jsonl"
+      ]
+    },
+    {
+      "test": "tests/test_templates.py::test_a_bad_slot_falls_back_to_tpl_12_and_keeps_a_valid_first_name",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_templates.py::test_a_phrase_slot_renders_its_fixed_phrase_and_never_the_key",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_templates.py::test_a_slot_that_fails_its_type_is_refused[change0]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_templates.py::test_a_slot_that_fails_its_type_is_refused[change1]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_templates.py::test_a_slot_that_fails_its_type_is_refused[change2]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_templates.py::test_a_slot_that_fails_its_type_is_refused[change3]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_templates.py::test_a_slot_that_fails_its_type_is_refused[change4]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_templates.py::test_a_slot_that_fails_its_type_is_refused[change5]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_templates.py::test_a_slot_that_fails_its_type_is_refused[change6]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_templates.py::test_a_slot_that_fails_its_type_is_refused[change7]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_templates.py::test_a_slot_that_fails_its_type_is_refused[change8]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_templates.py::test_a_slot_that_fails_its_type_is_refused[change9]",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_templates.py::test_an_optional_sentence_is_dropped_when_its_slot_is_empty",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_templates.py::test_an_optional_sentence_is_kept_when_its_slot_has_a_value",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_templates.py::test_an_unknown_first_name_gives_a_plain_greeting",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_templates.py::test_an_unknown_template_or_rule_id_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_templates.py::test_missing_or_extra_slots_are_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_templates.py::test_the_fund_approval_renders_the_fixed_wording_with_two_decimals",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_templates.py::test_the_new_unconfirmed_phrase_renders",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    }
+  ]
+}
