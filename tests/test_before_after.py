@@ -96,7 +96,7 @@ def test_a_fund_decline_shows_only_the_balance_now_and_says_it_has_not_changed()
         },
         RULES,
     )
-    assert "Your remaining balance this year is 100.00 USD. It has not changed." in out.body
+    assert "Your remaining balance this year is 100.00 USD, and it has not changed." in out.body
     assert "Before this request" not in out.body
 
 
@@ -116,7 +116,7 @@ def test_the_record_notice_lists_old_and_new_values_and_held_fields_keep_their_v
         RULES,
     )
     assert 'Old and new values: address from "Address 014, Sample Road" to "Flat 3B".' in out.body
-    assert 'These values did not change: mobile_number stays "+880 1000 000 014".' in out.body
+    assert 'These values did not change: mobile number stays "+880 1000 000 014".' in out.body
 
 
 def test_an_emergency_contact_renders_as_a_name_and_a_number():
@@ -139,7 +139,7 @@ def test_an_emergency_contact_renders_as_a_name_and_a_number():
         RULES,
     )
     assert (
-        'emergency_contact from "Old Name, +880 1000 000 045" '
+        'emergency contact from "Old Name, +880 1000 000 045" '
         'to "Aria Marlow, +880 1000 000 017"' in out.body
     )
 
@@ -248,7 +248,9 @@ def test_a_fund_decline_shows_only_the_old_balance():
     passes(
         with_expect(
             "S-FUND-03",
-            reply_contains=["Your remaining balance this year is 100.00 USD. It has not changed."],
+            reply_contains=[
+                "Your remaining balance this year is 100.00 USD, and it has not changed."
+            ],
             reply_excludes=["Before this request"],
         )
     )
@@ -279,7 +281,7 @@ def test_a_mobile_change_shows_the_old_and_new_number():
     old = employee("E013").mobile_number
     row = ROWS["S-INFO-02"]
     new = row["stub"][next(iter(row["stub"]))][1]["reply"]["changes"]["mobile_number"]
-    passes(with_expect("S-INFO-02", reply_contains=[f'mobile_number from "{old}" to "{new}"']))
+    passes(with_expect("S-INFO-02", reply_contains=[f'mobile number from "{old}" to "{new}"']))
 
 
 def test_a_partial_update_shows_the_held_mobile_as_it_is_and_never_the_number_asked_for():
@@ -289,9 +291,9 @@ def test_a_partial_update_shows_the_held_mobile_as_it_is_and_never_the_number_as
             "S-INFO-03",
             reply_contains=[
                 f'address from "{e014.address}" to ',
-                f'mobile_number stays "{e014.mobile_number}"',
+                f'mobile number stays "{e014.mobile_number}"',
             ],
-            reply_excludes=[employee("E016").mobile_number, "mobile_number from"],
+            reply_excludes=[employee("E016").mobile_number, "mobile number from"],
         )
     )
 
@@ -302,7 +304,7 @@ def test_an_emergency_contact_change_shows_the_old_and_new_contact():
     passes(
         with_expect(
             "S-INFO-04",
-            reply_contains=[f'emergency_contact from "{old}" to "Aria Marlow, +880 1000 000 017"'],
+            reply_contains=[f'emergency contact from "{old}" to "Aria Marlow, +880 1000 000 017"'],
         )
     )
 
@@ -313,8 +315,8 @@ def test_a_fully_held_update_shows_only_the_current_value():
     passes(
         with_expect(
             "S-INFO-05",
-            reply_contains=[f'emergency_contact stays "{current}"'],
-            reply_excludes=["Old and new values", "emergency_contact from"],
+            reply_contains=[f'emergency contact stays "{current}"'],
+            reply_excludes=["Old and new values", "emergency contact from"],
         )
     )
 

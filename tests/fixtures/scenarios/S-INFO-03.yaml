@@ -64,7 +64,7 @@ expect:
   - INFO-03
   - INFO-06
   reply_contains:
-  - mobile_number
+  - mobile number
   reply_excludes:
   - E016
   - 000 016

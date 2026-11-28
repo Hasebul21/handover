@@ -448,7 +448,7 @@ templates:
   TPL-05:
     when: "fund declined for insufficient funds, to a verified employee"
     slots: [first_name, amount, currency, remaining_balance, request_ref]
-    text: "Hello {first_name}. We cannot approve your request for {amount} {currency}. Your remaining balance this year is {remaining_balance} {currency}. It has not changed. Reference: {request_ref}. Rule: FUND-01."
+    text: "Hello {first_name}. We cannot approve your request for {amount} {currency}, because it is more than your remaining balance. Your remaining balance this year is {remaining_balance} {currency}, and it has not changed. Reference: {request_ref}. Rule: FUND-01."
   TPL-06:
     when: "field held notice, and the notice of a change, to the official address on record"
     slots: [first_name, updated_fields, changes, held_fields, kept, request_ref]
