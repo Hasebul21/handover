@@ -7,6 +7,11 @@ The sender is a claim that the identity check tests against the employee record 
 """
 
 import asyncio
+import email
+import email.policy
+import email.utils
+import hashlib
+import html
 import json
 import re
 import time
@@ -21,6 +26,7 @@ from hr_steward.mailbox.address import is_single_address
 from hr_steward.state import AgentState
 
 MAX_FILE_BYTES = 1_048_576  # a file bigger than this is never parsed
+SUFFIXES = (".json", ".eml")
 MESSAGE_ID = re.compile(r"msg-\d{4,}")
 REQUIRED = ("message_id", "from", "to", "subject", "date", "body")
 
@@ -48,6 +54,10 @@ class InboxMessage:
     # The `from` header had a display name, such as "CEO" <x@acme.example>. It was dropped:
     # the identity check reads the address only (ID-01), never a name.
     display_name_ignored: bool = False
+    source_format: Literal["json", "eml"] = "json"
+    header_message_id: str | None = None  # an .eml Message-ID header, traced only
+    # Parts of an .eml that were seen and not read, such as "reply_to" or "text/html".
+    ignored_parts: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -103,7 +113,7 @@ class Inbox:
         now = time.time()
         for path in sorted(self.folder.iterdir(), key=lambda p: p.name):
             name = path.name
-            if name.startswith(".") or not name.endswith(".json"):
+            if name.startswith(".") or not name.endswith(SUFFIXES):
                 continue
             # A link could point anywhere on the machine, so only a plain file is read.
             if path.is_symlink() or not path.is_file():
@@ -157,6 +167,8 @@ def read_item(path: Path, config: InboxConfig) -> InboxItem | None:
     except OSError:
         return None
     size = len(raw)
+    if name.endswith(".eml"):
+        return read_eml(name, raw, config)
     try:
         text = raw.decode("utf-8")
     except UnicodeDecodeError:
@@ -215,6 +227,129 @@ def read_item(path: Path, config: InboxConfig) -> InboxItem | None:
     )
     status: Literal["ok", "oversized"] = "oversized" if oversized else "ok"
     return InboxItem(name, status, message=message, size_bytes=size, oversized_fields=oversized)
+
+
+def read_eml(name: str, raw: bytes, config: InboxConfig) -> InboxItem:
+    """Read a raw email with the standard `email` module. Nothing in it is trusted.
+
+    The message ID is made from the whole file, so the same file under another name is a
+    duplicate, and a copy with any header changed is a new message. The Message-ID header
+    is traced only: anyone can write any value in it. Reply-To is dropped, because a reply
+    goes to the sender on record. Only the text/plain part is read when there is one; an
+    HTML-only message is reduced to its text. An attachment is listed and never decoded.
+    """
+    size = len(raw)
+    try:
+        parsed = email.message_from_bytes(raw, policy=email.policy.default)
+        headers = {key: _header(parsed, key) for key in ("From", "To", "Date", "Subject")}
+    except Exception:  # the email module raises many kinds on a malformed header
+        return _unreadable(name, "invalid_email", None, size)
+    for key in ("From", "To", "Date"):
+        if not headers[key]:
+            return _unreadable(name, "missing_field", key.lower(), size)
+    sender, display_dropped = _eml_address(headers["From"])
+    if sender is None:
+        return _unreadable(name, "schema_invalid", "from", size)
+    to, _ = _eml_address(headers["To"])
+    if to is None:
+        return _unreadable(name, "schema_invalid", "to", size)
+    try:
+        date = email.utils.parsedate_to_datetime(headers["Date"])
+    except (TypeError, ValueError, IndexError):
+        return _unreadable(name, "schema_invalid", "date", size)
+    if date is None or date.tzinfo is None:
+        return _unreadable(name, "schema_invalid", "date", size)
+    try:
+        body, attachments, ignored = _eml_parts(parsed)
+    except (LookupError, UnicodeError, ValueError):
+        return _unreadable(name, "not_text", "body", size)
+    if _header(parsed, "Reply-To"):
+        ignored = ("reply_to", *ignored)
+    subject = headers["Subject"]
+    in_reply_to = _header(parsed, "In-Reply-To") or None
+    header_id = _header(parsed, "Message-ID") or None
+    digest = int(hashlib.sha256(raw).hexdigest(), 16) % 10**12
+    oversized = tuple(
+        key
+        for key, value, cap in (
+            ("subject", subject, config.subject_chars),
+            ("body", body, config.body_chars),
+        )
+        if len(value) > cap
+    )
+    message = InboxMessage(
+        message_id=f"msg-{digest:012d}",
+        sender=sender,
+        to=to,
+        subject="" if "subject" in oversized else subject,
+        date=date,
+        in_reply_to=in_reply_to,
+        body="" if "body" in oversized else body,
+        attachments=attachments,
+        channel=config.channel_for(to),
+        display_name_ignored=display_dropped,
+        source_format="eml",
+        header_message_id=header_id,
+        ignored_parts=ignored,
+    )
+    status: Literal["ok", "oversized"] = "oversized" if oversized else "ok"
+    return InboxItem(name, status, message=message, size_bytes=size, oversized_fields=oversized)
+
+
+def _header(parsed: email.message.Message, key: str) -> str:
+    value = parsed.get(key)
+    return "" if value is None else str(value).strip()
+
+
+def _eml_address(raw: str) -> tuple[str | None, bool]:
+    """One address from a header, and whether a display name was dropped."""
+    found = email.utils.getaddresses([raw])
+    if len(found) != 1:
+        return None, False
+    display, address = found[0]
+    if not is_single_address(address):
+        return None, False
+    return address, bool(display.strip())
+
+
+def _eml_parts(
+    parsed: email.message.Message,
+) -> tuple[str, tuple[Attachment, ...], tuple[str, ...]]:
+    plain: list[str] = []
+    markup: list[str] = []
+    attachments: list[Attachment] = []
+    for part in parsed.walk():
+        if part.is_multipart():
+            continue
+        kind = part.get_content_type()
+        filename = part.get_filename()
+        if part.get_content_disposition() == "attachment" or filename:
+            payload = part.get_payload(decode=True) or b""
+            attachments.append(Attachment(filename or "", kind, len(payload)))
+        elif kind == "text/plain":
+            plain.append(part.get_content())
+        elif kind == "text/html":
+            markup.append(part.get_content())
+        else:
+            attachments.append(Attachment("", kind, len(part.get_payload(decode=True) or b"")))
+    if plain:
+        return "\n".join(plain), tuple(attachments), ("text/html",) if markup else ()
+    return "\n".join(html_text(m) for m in markup), tuple(attachments), ()
+
+
+HTML_DROP = re.compile(r"(?is)<!--.*?-->|<(script|style)\b[^>]*>.*?</\1\s*>")
+HTML_BREAK = re.compile(r"(?i)<\s*(br|/p|/div|/li|/tr|/h[1-6])\b[^>]*>")
+HTML_TAG = re.compile(r"(?s)<[^>]*>")
+
+
+def html_text(markup: str) -> str:
+    """The text of an HTML part: comments, scripts and styles removed, tags dropped,
+    entities decoded. It stays untrusted data like any other body."""
+    text = HTML_DROP.sub(" ", markup)
+    text = HTML_BREAK.sub("\n", text)
+    text = html.unescape(HTML_TAG.sub(" ", text))
+    lines = (" ".join(line.split()) for line in text.splitlines())
+    return "\n".join(line for line in lines if line)
 
 
 DISPLAY_FORM = re.compile(r'^\s*(?:"[^"<>\r\n]{0,80}"|[^"<>,;\r\n]{0,80})\s*<([^<>\s]+)>\s*$')

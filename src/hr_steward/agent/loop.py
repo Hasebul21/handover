@@ -383,7 +383,11 @@ class _Worker:
             await self._oversized(run, scope, incoming)
             self.inbox.mark(item, "oversized")
             return True
-        extra = {"display_name_ignored": True} if message.display_name_ignored else {}
+        extra: dict = {"display_name_ignored": True} if message.display_name_ignored else {}
+        if message.source_format == "eml":
+            extra["source_format"] = "eml"
+            extra["ignored_parts"] = list(message.ignored_parts)
+            extra["attachments_listed"] = len(message.attachments)
         disposition = await self._claimed(run, scope, incoming, extra)
         if disposition is not None:
             self.inbox.mark(item, disposition)
