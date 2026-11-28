@@ -39,7 +39,7 @@ from hr_steward.agent.stub_book import KeyedScriptedModel, load_book
 from hr_steward.mailbox.inbox import Inbox, InboxConfig, InboxItem
 from hr_steward.mailbox.outbox import Outbox
 from hr_steward.policy.startup import Startup, load_startup
-from hr_steward.report.month import previous_full_month
+from hr_steward.report.month import has_ended, month_before, next_month
 from hr_steward.router.router import RouteDecision
 from hr_steward.runtime.hooks import HookSet
 from hr_steward.runtime.model import ModelClient
@@ -65,6 +65,9 @@ DEFAULT_STUB_FOLDERS = (
 )
 
 
+CATCH_UP_MONTHS = 12  # scheduled reports one pass may build, oldest first
+
+
 @dataclass(frozen=True)
 class ReportItem:
     """A monthly report that code starts: `auto` when the sandbox date enters a new month,
@@ -74,6 +77,7 @@ class ReportItem:
     month: str | None
     key: str
     note: dict[str, Any] = field(default_factory=dict)
+    maybe_done: dict[str, Any] | None = None  # the run record a crash left behind
 
 
 class LoopRefused(Exception):
@@ -124,6 +128,8 @@ class LoopReport:
     requests: int = 0
     stopped: bool = False
     previous_runs: list[dict[str, Any]] = field(default_factory=list)
+    maybe_done: list[dict[str, Any]] = field(default_factory=list)  # crashed report runs
+    heartbeat: dict[str, Any] | None = None  # the scheduled report's heartbeat
 
 
 def check_startup(cfg: LoopConfig) -> Startup:
@@ -219,13 +225,20 @@ async def run_loop(cfg: LoopConfig, *, stop: asyncio.Event | None = None) -> Loo
             report.stopped = stop.is_set()
             return report
         while True:
-            due = worker.due_report() if cfg.auto_report else None
-            if due is not None and not stop.is_set():
-                # Nobody pressed anything: the date entered a new month (decision 31).
+            for _ in range(CATCH_UP_MONTHS):
+                due = worker.due_report() if cfg.auto_report else None
+                if due is None or stop.is_set():
+                    break
+                # Nobody pressed anything: a month after the cursor has ended (decision 31).
+                if due.maybe_done is not None:
+                    report.maybe_done.append(due.maybe_done)
                 run_id, count = await worker.run_batch([due], stop)
                 report.run_ids.append(run_id)
                 report.requests += count
-                worker.after_auto(due)
+                if not worker.after_auto(due):
+                    break  # cut short: the next run resumes it
+            if cfg.auto_report:
+                report.heartbeat = worker.reports.heartbeat()
             if stop.is_set():
                 break
             items = worker.scan()
@@ -396,40 +409,88 @@ class _Worker:
         return today.strftime("%Y-%m"), today
 
     def due_report(self) -> ReportItem | None:
-        """The automatic report, when the sandbox date has entered a new month since the
-        loop last looked and the previous month has no report. The first look only notes
-        the month, so a new workspace does not start a report on its own."""
+        """The scheduled report, read from the cursor: the last month the scheduled run
+        finished. The month after it is due once it has ended, so a month the loop missed
+        is built later, not skipped. A run record a crash left `running` becomes
+        `maybe_done`, and its month is due again with the same request.
+
+        The first look in a new workspace sets the cursor to the month before today, so a
+        fresh clone does not start a report on its own."""
         month_now, today = self._month_now()
+        self.reports.beat()
         seen = self.reports.month_seen()
-        if seen is None or seen > month_now:
-            self.reports.see_month(month_now)
-            return None
-        if seen == month_now:
-            return None
-        month = previous_full_month(today)
-        held = self.reports.active(month)
-        if held is not None and held["status"] == "ready":
-            self.reports.see_month(month_now)
-            return None
+        cursor = self.reports.cursor()
+        note = {"month_seen": seen, "month_now": month_now, "sandbox_today": today.isoformat()}
+        record = self.reports.run_record()
+        if record is not None and record["state"] in ("running", "maybe_done"):
+            crashed = self.reports.mark_maybe_done() or record
+            return ReportItem(
+                "auto",
+                crashed["month"],
+                key=crashed["key"],
+                note={**note, "cursor": cursor, "resumes_run_id": crashed["run_id"]},
+                maybe_done=crashed,
+            )
+        if cursor is None:
+            if seen is None or seen > month_now:
+                self.reports.see_month(month_now)
+                seen = month_now
+            cursor = month_before(seen)  # the month before the one last seen counts as done
+            self.reports.set_cursor(cursor)
+        elif cursor >= month_now:
+            cursor = month_before(month_now)  # the sandbox date moved back
+            self.reports.set_cursor(cursor)
+        while True:
+            month = next_month(cursor)
+            if not has_ended(month, today):
+                if seen != month_now:
+                    self.reports.see_month(month_now)
+                return None
+            held = self.reports.active(month)
+            if held is None or held["status"] != "ready":
+                break
+            cursor = month  # HR already has this month's report: nothing to build
+            self.reports.set_cursor(cursor)
         return ReportItem(
-            "auto",
-            month,
-            key=f"report-auto:{month}",
-            note={"month_seen": seen, "month_now": month_now, "sandbox_today": today.isoformat()},
+            "auto", month, key=f"report-auto:{month}", note={**note, "cursor": cursor}
         )
 
-    def after_auto(self, item: ReportItem) -> None:
-        """The new month is noted once its report request has ended. A request that a stop
-        or a crash cut short keeps the old month, so the next run resumes it."""
+    def after_auto(self, item: ReportItem) -> bool:
+        """Close the run record. A request that ended moves the cursor to its month and
+        notes the sandbox month; a ready report also updates the heartbeat. A request that
+        a stop cut short keeps the cursor, so the next run resumes it. True when the cursor
+        moved."""
         status = self.claims.status(item.key)
-        if status is not None and status[0] == "done":
-            self.reports.see_month(self._month_now()[0])
+        if status is None or status[0] != "done":
+            self.reports.finish_run("cancelled")
+            return False
+        record = self.reports.finish_run(str(status[1]))
+        self.reports.set_cursor(str(item.month))
+        held = self.reports.active(str(item.month))
+        if record is not None and status[1] == "completed" and held and held["status"] == "ready":
+            self.reports.succeeded(record)
+        self.reports.see_month(self._month_now()[0])
+        return True
 
     async def _report_item(self, run: Run, scope: RequestScope, item: ReportItem) -> bool:
         channel = SCHEDULE_CHANNEL if item.trigger == "auto" else COMMAND_CHANNEL
+        if item.maybe_done is not None:
+            crashed = item.maybe_done
+            run.dispatcher.record_control(
+                "report_run_maybe_done",
+                month=crashed["month"],
+                previous_run_id=crashed["run_id"],
+                request_id=crashed.get("request_id"),
+                started_at=crashed["started_at"],
+                note="a crash ended the last scheduled report run before its record was "
+                "closed; the same request resumes and a notice already written is not "
+                "written again",
+            )
         run.dispatcher.record_control(
             "report_trigger", trigger=item.trigger, month=item.month, **item.note
         )
+        if item.trigger == "auto":
+            self.reports.start_run(str(item.month), run.run_id, item.key, item.maybe_done)
         now = clock.now()
         payload = {"trigger": item.trigger, "month": item.month, "key": item.key}
         incoming = Incoming(
