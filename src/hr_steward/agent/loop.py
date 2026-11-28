@@ -89,6 +89,9 @@ class LoopConfig:
     model_client: ModelClient | None = None
     # The clock that ages queued requests (BUDGET-13). A test may move it forward.
     clock: Callable[[], float] = time.monotonic
+    # The eval harness only: calls proposed through the request's own dispatcher before
+    # its handler runs, standing in for a model that tries a tool. Every hook applies.
+    before_handler: Callable[[RequestContext], Awaitable[None]] | None = None
 
     def path(self, relative: Path | str) -> Path:
         relative = Path(relative)
@@ -518,6 +521,8 @@ class _Worker:
             if claim.kind in ("duplicate", "conflict"):
                 outcome = await _repeat(ctx, claim.kind)
             else:
+                if self.cfg.before_handler is not None:
+                    await self.cfg.before_handler(ctx)
                 outcome = await handle_request(ctx, decision)
             paused = run.dispatcher.paused
             if paused is not None and paused.get("request_id") == request_id:

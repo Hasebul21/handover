@@ -87,9 +87,46 @@ def _settings(setup: dict[str, Any]) -> SandboxSettings:
     groups = {g: {"latency_ms": 0} for g in GROUPS}
     for group, fault in (setup.get("faults") or {}).items():
         groups[group] = {"latency_ms": 0, "fault": fault}
-    return SandboxSettings().with_changes(
-        groups=groups, timeout_ms=int(setup.get("timeout_ms", 2000))
-    )
+    changes: dict[str, Any] = {"groups": groups, "timeout_ms": int(setup.get("timeout_ms", 2000))}
+    if "slow_ms" in setup:
+        changes["slow_ms"] = int(setup["slow_ms"])
+    return SandboxSettings().with_changes(**changes)
+
+
+def _rules_file(root: Path, repo_rules: Path, setup: dict[str, Any]) -> Path:
+    """The shipped rules, or a copy with the budgets a harness row sets (`setup.budgets`)."""
+    budgets = setup.get("budgets") or {}
+    if not budgets:
+        return repo_rules
+    data = yaml.safe_load(repo_rules.read_text(encoding="utf-8"))
+    unknown = sorted(set(budgets) - set(data["budgets"]))
+    if unknown:
+        raise ValueError(f"setup.budgets names unknown budgets: {unknown}")
+    data["budgets"].update(budgets)
+    path = root / "rules" / "rules.yaml"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+    return path
+
+
+def _injector(setup: dict[str, Any]):
+    """`setup.inject`: tool calls the harness proposes in each request before its handler,
+    as if the model had tried them. They go through the real dispatcher and every hook."""
+    calls = setup.get("inject") or []
+    if not calls:
+        return None
+
+    async def inject(ctx) -> None:
+        for call in calls:
+            for _ in range(int(call.get("times", 1))):
+                await ctx.tool(
+                    call["tool"],
+                    dict(call.get("args") or {}),
+                    "Harness: a call the model tried.",
+                    route=call.get("route", "other"),
+                )
+
+    return inject
 
 
 def run_row(
@@ -119,7 +156,7 @@ def run_row(
 
 def _run_in(root: Path, row: dict[str, Any], repo: Path, model: str) -> RowResult:
     repo = repo.resolve()
-    rules_path = repo / "rules" / "rules.yaml"
+    rules_path = _rules_file(root, repo / "rules" / "rules.yaml", row.get("setup") or {})
     rules = load_rules(rules_path)
     sandbox_db = root / "data" / "hr_sandbox.db"
     state_db = root / "data" / "agent_state.db"
@@ -163,6 +200,7 @@ def _run_in(root: Path, row: dict[str, Any], repo: Path, model: str) -> RowResul
         install_signals=False,
         read_timeout_s=float(setup.get("read_timeout_s", 5.0)),
         write_timeout_s=float(setup.get("write_timeout_s", 10.0)),
+        before_handler=_injector(setup),
     )
     report = asyncio.run(run_loop(config))
     records = []
