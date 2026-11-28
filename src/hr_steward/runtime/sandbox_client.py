@@ -715,14 +715,16 @@ class SandboxClient:
             raise ToolError("tool_error", "the booking key must name a proposal and a slot")
         if (
             not isinstance(members, list)
-            or not members
+            or not 1 <= len(members) <= MAX_LEAVE_IDS
             or not all(isinstance(m, str) and EMPLOYEE_ID.fullmatch(m) for m in members)
         ):
-            raise ToolError("tool_error", "the members must be a list of employee IDs")
+            raise ToolError("tool_error", "the members must be a list of 1 to 50 employee IDs")
         for name in ("start_at", "end_at"):
             value = args.get(name)
             if not isinstance(value, str) or not INSTANT.fullmatch(value):
                 raise ToolError("tool_error", f"{name} must be a time with its offset")
+        if datetime.fromisoformat(args["start_at"]) >= datetime.fromisoformat(args["end_at"]):
+            raise ToolError("tool_error", "the slot must end after it starts")
         request_id = args.get("request_id")
         if not isinstance(request_id, str) or not REQUEST_ID.fullmatch(request_id):
             raise ToolError("tool_error", "the call names no request")
