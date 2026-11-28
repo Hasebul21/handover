@@ -21,7 +21,7 @@ from hr_steward.agent.cases import CaseStore
 from hr_steward.agent.chat import CHANNEL as CHAT_CHANNEL
 from hr_steward.agent.chat import ChatItem, parse_paste, scan_chat
 from hr_steward.agent.claims import Claims, fingerprint
-from hr_steward.agent.pipeline import GENERIC, handle_request, route_first
+from hr_steward.agent.pipeline import GENERIC, handle_request, route_first, save_pause_case
 from hr_steward.agent.request import Identity, Incoming, Outcome, RequestContext
 from hr_steward.agent.scope import RequestScope
 from hr_steward.agent.status import StatusEvents
@@ -421,6 +421,10 @@ class _Worker:
                 outcome = await _repeat(ctx, claim.kind)
             else:
                 outcome = await handle_request(ctx, decision)
+            paused = run.dispatcher.paused
+            if paused is not None and paused.get("request_id") == request_id:
+                # This request's denials paused the run: one run-level case for HR.
+                await save_pause_case(ctx, paused)
         finally:
             scope.close(request_id)
         if run.dispatcher.stopped_calls(request_id):

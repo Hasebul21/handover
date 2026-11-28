@@ -157,6 +157,28 @@ async def escalate(ctx: Ctx, identity: Identity | None, rules: list[str], detail
     )
 
 
+async def save_pause_case(ctx: Ctx, paused: dict) -> str | None:
+    """BUDGET-03 and BUDGET-11: the run paused after too many denials. Save one run-level
+    case for the dangerous_action approvers (decision 25): no action class, and a trigger
+    that says why. The run takes no new request after this."""
+    return await ctx.save_case(
+        purpose="run_paused",
+        case_type="dangerous_action",
+        outcome="escalated",
+        rule_ids=list(paused.get("rule_ids") or []),
+        route=GENERIC,
+        identity=None,
+        writes_made=None,
+        detail={
+            "action_class": None,
+            "trigger": paused.get("trigger", "denial_streak"),
+            "consecutive_denials": paused.get("consecutive_denials"),
+            "total_denials": paused.get("total_denials"),
+            "run_paused_seq": paused.get("seq"),
+        },
+    )
+
+
 def _allowed(ctx: Ctx, route: str, identity: Identity) -> bool:
     """ROUTE-04: the route table says who may use each route."""
     principals = set(ctx.rules.data.routes.authorisation.get(route, []))
