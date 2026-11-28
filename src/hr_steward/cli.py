@@ -366,7 +366,7 @@ def trace_show_command(traces: Path, run_id: str) -> int:
 
 def trace_verify_command(traces: Path, run_id: str, state_path: Path) -> int:
     """Exit 0 when the chain and its anchors hold, 1 at the first break, 2 on bad input."""
-    from hr_steward.audit.verify import verify_command
+    from hr_steward.audit.verify import MISSING, verify_command
     from hr_steward.runtime.anchor import Head
 
     if not RUN_ID.match(run_id):
@@ -381,7 +381,7 @@ def trace_verify_command(traces: Path, run_id: str, state_path: Path) -> int:
             row = state.trace_head(wanted)
         finally:
             state.close()
-        return Head(wanted, row[0], row[1]) if row is not None else None
+        return Head(wanted, row[0], row[1]) if row is not None else MISSING
 
     return verify_command(traces, run_id, db_head=db_head)
 

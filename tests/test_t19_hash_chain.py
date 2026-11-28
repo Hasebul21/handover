@@ -290,3 +290,24 @@ def test_a_record_cannot_set_its_own_chain_fields(runtime):
     assert written["hash"] != "x" and written["prev_hash"] != "y"
     assert written["hash"] == record_hash(written)
     run.finish()
+
+
+def test_a_run_cut_short_with_its_anchor_deleted_fails(runtime):
+    """Deleting the end of a run, the summary and the .head file does not pass as live."""
+    run_id, path = finished_run(runtime)
+    rows = lines(path)
+    rewrite(path, rows[:-3])
+    path.with_suffix(".head").unlink()
+    verdict = verify_trace(path, run_id, live=False)
+    assert not verdict.ok
+    assert "not live and has no anchor" in verdict.reason
+    assert verify_trace(path, run_id, live=True).ok  # a live run has no anchor yet
+
+
+def test_a_finished_run_missing_from_the_database_fails(runtime):
+    from hr_steward.audit.verify import MISSING
+
+    run_id, path = finished_run(runtime)
+    verdict = verify_trace(path, run_id, db_head=MISSING)
+    assert not verdict.ok
+    assert "agent database has no anchor" in verdict.reason

@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from hr_steward.runtime.anchor import Head, read_head
+from hr_steward.runtime.runlock import RunLock, run_lock_path
 from hr_steward.runtime.trace import genesis_hash, record_hash
 
 
@@ -27,7 +28,20 @@ class Verdict:
     anchors: tuple[str, ...] = ()
 
 
-def verify_trace(path: Path, run_id: str, *, db_head: Head | None = None) -> Verdict:
+MISSING = Head("", -1, "")  # the database was checked and holds no anchor for the run
+
+
+def verify_trace(
+    path: Path,
+    run_id: str,
+    *,
+    db_head: Head | None = None,
+    live: bool | None = None,
+) -> Verdict:
+    """Check the chain and every anchor. `db_head` is the database's anchor, MISSING when
+    the database has none, or None when no database was checked. `live` says whether the
+    run still holds its run lock; a run that is not live must have an anchor, so a trace
+    cut short together with its anchor file does not pass."""
     data = path.read_bytes()
     end = data.rfind(b"\n") + 1
     torn = len(data) - end
@@ -71,7 +85,21 @@ def verify_trace(path: Path, run_id: str, *, db_head: Head | None = None) -> Ver
         anchors.append((path.with_suffix(".head").name, file_head))
     elif finished:
         return Verdict(False, count, previous, count, "the run ended but has no .head anchor", torn)
-    if db_head is not None:
+    elif live is not True:
+        return Verdict(
+            False,
+            count,
+            previous,
+            count,
+            "the run is not live and has no anchor: it may be cut short (recover it first)",
+            torn,
+        )
+    if db_head is MISSING:
+        if finished or file_head is not None:
+            return Verdict(
+                False, count, previous, count, "the agent database has no anchor for this run", torn
+            )
+    elif db_head is not None:
         anchors.append(("the agent database", db_head))
     for name, head in anchors:
         if head.run_id != run_id:
@@ -108,17 +136,26 @@ def verify_command(
     db_head: Callable[[str], Head | None] | None = None,
     out: Callable[[str], None] = print,
 ) -> int:
+    """`db_head` returns the database anchor, MISSING, or None when there is no database."""
     path = Path(traces) / f"{run_id}.jsonl"
     if not path.exists():
         out(f"no trace for {run_id} in {traces}")
         return 2
-    verdict = verify_trace(path, run_id, db_head=db_head(run_id) if db_head else None)
+    lock = RunLock(run_lock_path(Path(traces), run_id))
+    live = not lock.try_acquire()
+    if not live:
+        lock.release()
+    db = db_head(run_id) if db_head else None
+    verdict = verify_trace(path, run_id, db_head=db, live=live)
     torn = f", ignored a torn last line of {verdict.torn_bytes} bytes" if verdict.torn_bytes else ""
     if verdict.ok:
-        where = ", ".join(verdict.anchors) if verdict.anchors else "no anchor yet"
+        where = ", ".join(verdict.anchors) if verdict.anchors else "none yet, the run is live"
+        unchecked = (
+            "; the agent database was not found, so it was not checked" if db is None else ""
+        )
         out(
             f"OK {run_id}: {verdict.records} records, head {verdict.head_hash}, "
-            f"anchors: {where}{torn}"
+            f"anchors: {where}{torn}{unchecked}"
         )
         return 0
     out(f"BROKEN {run_id} at seq {verdict.broken_seq}: {verdict.reason}{torn}")
