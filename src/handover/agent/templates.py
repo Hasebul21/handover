@@ -14,6 +14,7 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
+from handover import hygiene
 from handover.policy.crosschecks import allowed_values
 from handover.policy.rules import Rules
 
@@ -262,6 +263,8 @@ def _text(name: str, value: Any) -> str:
         raise RenderError(f"slot {name} must be text")
     if UNSAFE.search(value):
         raise RenderError(f"slot {name} holds a character a template cannot carry")
+    if hygiene.problems(value):
+        raise RenderError(f"slot {name} holds a link, an image or markup")
     return value
 
 

@@ -47,14 +47,23 @@ def field_of_path(path: str) -> str | None:
 
 
 def check_changes(
-    changes: dict[str, Any], rules: Rules, *, ungrounded: set[str]
+    changes: dict[str, Any],
+    rules: Rules,
+    *,
+    ungrounded: set[str],
+    unsafe: set[str] = frozenset(),  # type: ignore[assignment]
 ) -> list[FieldCheck]:
     """One check per field the sender asked to change, in the order of the writable fields."""
     info = rules.data.info_update
     writable = [f for f in FIELDS if f in info.writable_fields]
     held_paths = {field_of_path(p) for p in ungrounded} - {None}
+    unsafe_fields = {field_of_path(p) for p in unsafe} - {None}
     checks = []
     for name in writable:
+        if name in unsafe_fields:
+            # The value held a link, an image or markup and was dropped (output hygiene).
+            checks.append(FieldCheck(name, "held", "INFO-05", "unsafe_text"))
+            continue
         if name in held_paths:
             # The extraction dropped the ungrounded value; the field is still asked for.
             checks.append(FieldCheck(name, "held", "INFO-05", "ungrounded"))

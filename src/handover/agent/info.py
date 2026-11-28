@@ -62,7 +62,11 @@ async def handle_info(ctx: Ctx) -> Outcome:
     fields = extraction.fields or {}
     changes = fields.get("changes") or {}
     protected = [p for p in fields.get("out_of_scope_requests") or [] if p in ACTION_CLASS]
-    asked = any(changes.get(f) is not None for f in FIELDS) or bool(extraction.ungrounded)
+    asked = (
+        any(changes.get(f) is not None for f in FIELDS)
+        or bool(extraction.ungrounded)
+        or bool(extraction.unsafe)
+    )
     if not asked and not protected:
         # Nothing in it is a change of personal information: route it once more (ROUTE-05).
         ctx.dispatcher.record_control(
@@ -89,7 +93,12 @@ async def handle_info(ctx: Ctx) -> Outcome:
         return outcome
 
     # --- INFO-01, INFO-05 and INFO-07: each field on its own, in code ---
-    checks = check_changes(changes, ctx.rules, ungrounded=set(extraction.ungrounded))
+    checks = check_changes(
+        changes,
+        ctx.rules,
+        ungrounded=set(extraction.ungrounded),
+        unsafe=set(extraction.unsafe),
+    )
     rules_hit: list[str] = []
     checked: list[FieldCheck] = []
     for check in checks:

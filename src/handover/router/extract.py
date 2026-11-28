@@ -13,7 +13,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from handover.router.grounding import SPECS, ungrounded_paths
+from handover import hygiene
+from handover.router.grounding import CURRENCY, PHONE, SPAN, SPECS, ungrounded_paths
 from handover.router.prompts import (
     EXTRACTION_TASKS,
     Message,
@@ -32,6 +33,11 @@ UNGROUNDED_RULE = "ROUTE-02"
 # written, and the other fields go on (INFO-05). Its value is dropped here.
 HELD_WHEN_UNGROUNDED = {"info_update": "changes."}
 HELD_RULE = "INFO-05"
+# Output hygiene: a text value that carries a link, an image or markup is dropped, and a
+# control character is stripped. The record cites PRIV-02, because only fixed templates may
+# put words in front of a person.
+HYGIENE_RULE = "PRIV-02"
+TEXT_KINDS = frozenset({SPAN, PHONE, CURRENCY})
 
 
 @dataclass(frozen=True)
@@ -41,6 +47,7 @@ class Extraction:
     fields: dict[str, Any] | None = None
     null_fields: tuple[str, ...] = ()
     ungrounded: tuple[str, ...] = ()
+    unsafe: tuple[str, ...] = ()  # paths dropped for a link, an image or markup
     injection_suspected: bool = False
     request_outcome: str | None = None
     cause: str | None = None
@@ -110,6 +117,9 @@ async def extract(
     held = bool(missing) and prefix is not None and all(p.startswith(prefix) for p in missing)
     if held:
         fields = _without(fields, missing)
+    unsafe: list[str] = []
+    if not missing or held:
+        fields, unsafe = _hygiene(dispatcher, route, fields, request_id, outcome.call_ids[-1])
     nulls = tuple(sorted(p for p in SPECS[route] if value_at(fields, p) is None))
     dispatcher.record_control(
         "extraction",
@@ -130,6 +140,7 @@ async def extract(
             fields=fields,
             null_fields=nulls,
             ungrounded=tuple(missing),
+            unsafe=tuple(unsafe),
             injection_suspected=injected,
             call_ids=outcome.call_ids,
         )
@@ -149,9 +160,57 @@ async def extract(
         route=route,
         fields=fields,
         null_fields=nulls,
+        unsafe=tuple(unsafe),
         injection_suspected=injected,
         call_ids=outcome.call_ids,
     )
+
+
+def _hygiene(
+    dispatcher: Dispatcher, route: str, fields: dict[str, Any], request_id: str, call_id: str
+) -> tuple[dict[str, Any], list[str]]:
+    """Clean every extracted text value. Returns the fields and the paths that were dropped.
+
+    A control character is stripped. A link, an image or markup makes the value unusable, so
+    it becomes null and its path is returned. One control record names the paths and the
+    kinds of problem and never holds a value.
+    """
+    out = copy.deepcopy(fields)
+    rejected: dict[str, list[str]] = {}
+    stripped: list[str] = []
+    for path, kind in SPECS[route].items():
+        value = value_at(out, path)
+        if kind not in TEXT_KINDS or not isinstance(value, str):
+            continue
+        cleaned = hygiene.clean(value)
+        if cleaned.text is None:
+            rejected[path] = cleaned.rejected
+        elif cleaned.stripped:
+            stripped.append(path)
+        else:
+            continue
+        _set(out, path, cleaned.text)
+    if rejected or stripped:
+        dispatcher.record_control(
+            "text_hygiene",
+            request_id=request_id,
+            route=route,
+            call_id=call_id,
+            rejected_paths=sorted(rejected) or None,
+            stripped_paths=sorted(stripped) or None,
+            problems=rejected or None,  # kinds only, never the text
+            rule_ids=[HYGIENE_RULE],
+        )
+    return out, sorted(rejected)
+
+
+def _set(fields: dict[str, Any], path: str, value: Any) -> None:
+    *parents, last = path.split(".")
+    node: Any = fields
+    for part in parents:
+        node = node.get(part) if isinstance(node, dict) else None
+    if isinstance(node, dict):
+        node[last] = value
 
 
 def _without(fields: dict[str, Any], paths: list[str]) -> dict[str, Any]:

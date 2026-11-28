@@ -17,6 +17,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from handover import hygiene
 from handover.policy.rules import Rules
 from handover.report.render import (
     leave_types_from_csv,
@@ -32,6 +33,13 @@ REPORT_TOOLS = ("generate_report", "read_report")
 MONTH = re.compile(r"(\d{4})-(\d{2})")
 REQUEST_ID = re.compile(r"req-\d{8}-\d{4}")
 FILE_NAME = re.compile(r"leave-report-\d{4}-\d{2}-run-\d{8}-\d{4}\.(md|csv)")
+
+
+def unsafe_report_text(files: dict[str, str]) -> list[str]:
+    """The kinds of file (`md`, `csv`) whose text holds a link, an image, markup or a control
+    character. A report holds IDs, dates and counts only, so none is expected. Line breaks
+    stay allowed, because both files are tables."""
+    return [kind for kind, text in files.items() if hygiene.problems(text, allow_controls="\r\n")]
 
 
 def _sha(data: bytes) -> str:
@@ -70,6 +78,8 @@ class ReportTools:
             files = {"md": render_markdown(report), "csv": render_csv(report)}
         except (KeyError, TypeError, ValueError) as exc:
             raise ToolError("tool_error", "the report data is not complete") from exc
+        if unsafe := unsafe_report_text(files):
+            raise ToolError("tool_error", f"the report text is not clean: {', '.join(unsafe)}")
         stem = self._pattern.format(year=match.group(1), month=match.group(2), run_id=run_id)
         self._folder.mkdir(parents=True, exist_ok=True)
         if self._folder.is_symlink():

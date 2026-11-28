@@ -14,7 +14,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from handover import clock
+from handover import clock, hygiene
 from handover.mailbox.address import domain_of
 from handover.runtime.trace import utc_now
 
@@ -34,6 +34,17 @@ class RecipientDenied(ValueError):
 
     def __init__(self) -> None:
         super().__init__("the recipient is not at a sandbox domain")
+
+
+class UnsafeNotice(ValueError):
+    """A notice holds a link, an image, markup or a control character. It was not written."""
+
+    rule = "PRIV-02"
+
+    def __init__(self, field: str, kinds: list[str]) -> None:
+        super().__init__(f"the {field} holds text a notice cannot carry: {', '.join(kinds)}")
+        self.field = field
+        self.kinds = kinds
 
 
 class Outbox:
@@ -179,6 +190,12 @@ class Outbox:
                 raise ValueError(f"{name} must be text")
         if in_reply_to is not None and not isinstance(in_reply_to, str):
             raise ValueError("in_reply_to must be a message ID or None")
+        # The last check before a notice becomes a file: a body may hold line breaks, nothing
+        # else may hold a link, an image, markup or a control character.
+        for name, value, allow in (("subject", subject, ""), ("body", body, "\n")):
+            kinds = hygiene.problems(value, allow_controls=allow)
+            if kinds:
+                raise UnsafeNotice(name, kinds)
 
     def _next_number(self) -> int:
         used = [int(m.group(1)) for name in os.listdir(self.folder) if (m := NUMBERED.match(name))]

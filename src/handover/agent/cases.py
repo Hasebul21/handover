@@ -14,6 +14,8 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+from handover import hygiene
+
 CASE_ID = re.compile(r"CASE-\d{8}-\d{4}")
 EMPLOYEE_ID = re.compile(r"E\d{3}")
 UNKNOWN = "unknown"
@@ -30,6 +32,19 @@ def owner_folder(employee_id: str | None) -> str:
     if not EMPLOYEE_ID.fullmatch(employee_id):
         raise CaseError("the employee ID is not valid")
     return employee_id
+
+
+def _strings(value: Any):
+    """Every string in a case, keys and values, at any depth."""
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            yield from _strings(key)
+            yield from _strings(item)
+    elif isinstance(value, list | tuple):
+        for item in value:
+            yield from _strings(item)
 
 
 class CaseStore:
@@ -50,6 +65,9 @@ class CaseStore:
         anything else is refused.
         """
         path = self.path_for(owner, case.get("case_id"))
+        found = sorted({k for s in _strings(case) for k in hygiene.problems(s)})
+        if found:
+            raise CaseError(f"the case holds text a case file cannot carry: {', '.join(found)}")
         text = json.dumps(case, indent=2, ensure_ascii=False, sort_keys=True) + "\n"
         data = text.encode("utf-8")
         digest = hashlib.sha256(data).hexdigest()

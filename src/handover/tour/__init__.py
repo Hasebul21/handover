@@ -50,6 +50,7 @@ import json
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -62,6 +63,9 @@ from handover.runtime.trace import format_ts, utc_now
 
 SETS = Path("tour") / "sets"
 SETTINGS = Path("tour") / "sandbox.yaml"
+# The tour moves the sandbox date into January, so its sandbox has attendance for December
+# too: the same generator and rules as October and November, one more month.
+TOUR_ATTENDANCE_LAST = date(2026, 12, 31)
 SCENARIOS = Path("tests") / "fixtures" / "scenarios"
 KINDS = frozenset(
     {
@@ -291,8 +295,11 @@ class Tour:
         if loop_active(ws):
             raise TourError("an `handover run` is active here; stop it before the tour")
         if self.reset:
-            done = reset(ws)
+            done = reset(ws, attendance_last=TOUR_ATTENDANCE_LAST)
             self.out(f"reset the sandbox ({done['archived'] or 'nothing to archive'})")
+            self.out(
+                f"sandbox seed digest {done['seed_digest']} (attendance to {TOUR_ATTENDANCE_LAST})"
+            )
         for scene in scenes:
             scenario = scene.get("scenario_id")
             if scenario in self.ran:

@@ -11,7 +11,7 @@ import json
 import re
 import secrets
 import shutil
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -223,7 +223,7 @@ def _move_run_time_files(source: Path, target: Path, root: Path, tracked: frozen
     return moved
 
 
-def reset(ws: Workspace) -> dict[str, Any]:
+def reset(ws: Workspace, *, attendance_last: date | None = None) -> dict[str, Any]:
     """Move the run-time folders into archive/reset-<stamp>/ and seed both databases
     again from the rules file, so every take starts the same. Refused while a
     `handover run` loop is active."""
@@ -251,7 +251,12 @@ def reset(ws: Workspace) -> dict[str, Any]:
             target = archive / "data" / db.name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(db, target)
-    result = seed_database(ws.sandbox_db, SeedPolicy.from_rules(rules))
+    policy = (
+        SeedPolicy.from_rules(rules)
+        if attendance_last is None
+        else SeedPolicy.from_rules(rules, attendance_last=attendance_last)
+    )
+    result = seed_database(ws.sandbox_db, policy)
     AgentState.create(ws.state_db, replace=True).close()
     return {
         "archived": f"archive/reset-{stamp}" if moved else None,
