@@ -1,6 +1,6 @@
 # Step 2a results: dated rules and rule-hit counts
 
-Saved by `uv run pytest --results-dir tests/results/2026-11-28-step2a` over the rule-date, rule-hit, run summary, monitor and rules file tests. 128 passed. Each test's run IDs and traces are in `results.json` and `traces/`. The model is the scripted stub model.
+Saved by `uv run pytest --results-dir tests/results/2026-11-28-step2a` over the rule-date, rule-hit, run summary, monitor and rules cross-check tests. 73 passed. Each test's run IDs and traces are in `results.json` and `traces/`. The model is the scripted stub model.
 
 | Control | Tests | Outcome | Where to look |
 |---|---|---|---|
