@@ -75,17 +75,77 @@ CREATE TABLE IF NOT EXISTS cases (
     created_at TEXT NOT NULL
 );
 
+-- MEET-07: a proposal waits here for HR's confirm in the chat. The confirm is bound to the
+-- proposal, the session and the HR user who asked, is used once and expires. `payload`
+-- holds member IDs and the slots, no names. `request_id` is the proposal's request; the
+-- `requests` table is never filled, so there is no foreign key to it.
 CREATE TABLE IF NOT EXISTS pending_approvals (
     approval_id TEXT PRIMARY KEY,
-    request_id TEXT NOT NULL REFERENCES requests (request_id),
+    request_id TEXT NOT NULL,
     kind TEXT NOT NULL CHECK (kind IN ('meeting_booking')),
     requested_by TEXT NOT NULL,
+    session_id TEXT NOT NULL,
     payload TEXT NOT NULL,
     status TEXT NOT NULL CHECK (status IN
         ('pending', 'confirmed', 'declined', 'expired', 'cancelled')),
     created_at TEXT NOT NULL,
-    decided_at TEXT
+    expires_at TEXT NOT NULL,
+    decided_at TEXT,
+    decided_by_request TEXT
 );
+
+-- Decision 31: what the Meetings page shows. Slots and flags are JSON with IDs and times only.
+CREATE TABLE IF NOT EXISTS meeting_proposals (
+    proposal_id TEXT PRIMARY KEY,
+    request_id TEXT NOT NULL,
+    run_id TEXT NOT NULL,
+    session_id TEXT,
+    hr_user TEXT NOT NULL,
+    team_id TEXT NOT NULL,
+    team_name TEXT NOT NULL,
+    window_start TEXT NOT NULL,
+    window_end TEXT NOT NULL,
+    duration_minutes INTEGER NOT NULL,
+    members TEXT NOT NULL,
+    slots TEXT NOT NULL,
+    flags TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN
+        ('waiting', 'booked', 'declined', 'cancelled', 'expired', 'no_slot')),
+    case_id TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+-- Decision 31: one row per booked meeting, for the week calendar.
+CREATE TABLE IF NOT EXISTS meeting_events (
+    event_id TEXT PRIMARY KEY,
+    proposal_id TEXT NOT NULL,
+    request_id TEXT NOT NULL,
+    team_id TEXT NOT NULL,
+    start_at TEXT NOT NULL,
+    end_at TEXT NOT NULL,
+    attendees TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('booked')),
+    created_at TEXT NOT NULL
+);
+
+-- A needs_info request kept per chat session: HR's next message in the session is merged
+-- into it. One open follow-up per session; it expires after a fixed time.
+CREATE TABLE IF NOT EXISTS chat_followups (
+    request_id TEXT PRIMARY KEY,
+    session_id TEXT NOT NULL,
+    hr_user TEXT NOT NULL,
+    route TEXT NOT NULL,
+    fields TEXT NOT NULL,
+    need TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('open', 'merged', 'expired', 'superseded')),
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    closed_at TEXT,
+    closed_by TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS chat_followups_one_open ON chat_followups (session_id)
+    WHERE status = 'open';
 
 -- A message claim with the fingerprint of its payload. The same message ID with other
 -- content is a conflict (FUND-04). A claim left `in_progress` by a crash is resumed. A claim
@@ -198,6 +258,17 @@ CREATE TABLE IF NOT EXISTS inbox_files (
 """
 
 
+def _rebuild_old_approvals(conn: sqlite3.Connection) -> None:
+    """An older `pending_approvals` pointed at the `requests` table, which is never filled,
+    so no row could ever be written to it. An empty old table is dropped and built again.
+    A table that holds rows is left alone."""
+    columns = {row[1] for row in conn.execute("PRAGMA table_info(pending_approvals)")}
+    if not columns or "session_id" in columns:
+        return
+    if conn.execute("SELECT count(*) FROM pending_approvals").fetchone()[0] == 0:
+        conn.execute("DROP TABLE pending_approvals")
+
+
 class AgentState:
     """One open connection to the agent state file."""
 
@@ -228,6 +299,7 @@ class AgentState:
     def _build(path: Path) -> sqlite3.Connection:
         conn = sqlite3.connect(path)
         conn.execute("PRAGMA foreign_keys = ON")
+        _rebuild_old_approvals(conn)
         conn.executescript(SCHEMA)
         conn.commit()
         return conn

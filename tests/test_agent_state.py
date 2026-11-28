@@ -32,6 +32,10 @@ TABLES = {
     # Step 8: one row per monthly report run (decision 31), and the month the loop last saw.
     "reports",
     "loop_marks",
+    # Step 9: meeting proposals and booked meetings (decision 31), and chat follow-ups.
+    "meeting_proposals",
+    "meeting_events",
+    "chat_followups",
 }
 
 
