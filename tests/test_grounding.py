@@ -163,6 +163,15 @@ def test_a_phone_number_with_a_changed_digit_is_ungrounded():
     assert ungrounded_paths("info_update", reply, INFO_TEXT) == ["changes.mobile_number"]
 
 
+def test_a_malformed_number_copied_as_written_is_grounded_so_code_can_refuse_its_format():
+    # INFO-07 then declines it as a format failure, instead of holding it as invented.
+    text = "I am E013. Please change my mobile to 01x-abc."
+    assert ungrounded_paths("info_update", info(mobile_number="01x-abc"), text) == []
+    assert ungrounded_paths("info_update", info(mobile_number="01x-abd"), text) == [
+        "changes.mobile_number"
+    ]
+
+
 def test_nested_values_are_checked_by_path():
     reply = info(emergency_contact={"name": "Other Person", "mobile_number": None})
     assert ungrounded_paths("info_update", reply, INFO_TEXT) == ["changes.emergency_contact.name"]

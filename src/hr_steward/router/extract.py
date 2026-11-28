@@ -7,6 +7,7 @@ counts days, adds money or decides a rule. The handler's code does that from the
 """
 
 import asyncio
+import copy
 import random
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -27,6 +28,10 @@ from hr_steward.runtime.schema_check import check
 
 # An ungrounded value is an unknown request to the router rules: it escalates (ROUTE-02).
 UNGROUNDED_RULE = "ROUTE-02"
+# Except a new field value of an information update: that field alone is held, never
+# written, and the other fields go on (INFO-05). Its value is dropped here.
+HELD_WHEN_UNGROUNDED = {"info_update": "changes."}
+HELD_RULE = "INFO-05"
 
 
 @dataclass(frozen=True)
@@ -101,6 +106,10 @@ async def extract(
             rule_ids=[INJECTION_RULE],
         )
     missing = ungrounded_paths(route, fields, message.source_text())
+    prefix = HELD_WHEN_UNGROUNDED.get(route)
+    held = bool(missing) and prefix is not None and all(p.startswith(prefix) for p in missing)
+    if held:
+        fields = _without(fields, missing)
     nulls = tuple(sorted(p for p in SPECS[route] if value_at(fields, p) is None))
     dispatcher.record_control(
         "extraction",
@@ -111,8 +120,19 @@ async def extract(
         grounded=not missing,
         ungrounded=list(missing) or None,  # paths only, never values
         null_fields=list(nulls) or None,
-        rule_ids=[UNGROUNDED_RULE] if missing else None,
+        held_paths=list(missing) if held else None,
+        rule_ids=([HELD_RULE] if held else [UNGROUNDED_RULE]) if missing else None,
     )
+    if held:
+        return Extraction(
+            kind="ok",
+            route=route,
+            fields=fields,
+            null_fields=nulls,
+            ungrounded=tuple(missing),
+            injection_suspected=injected,
+            call_ids=outcome.call_ids,
+        )
     if missing:
         return Extraction(
             kind="ungrounded",
@@ -132,3 +152,16 @@ async def extract(
         injection_suspected=injected,
         call_ids=outcome.call_ids,
     )
+
+
+def _without(fields: dict[str, Any], paths: list[str]) -> dict[str, Any]:
+    """A copy of the reply with the value at each path set to null."""
+    out = copy.deepcopy(fields)
+    for path in paths:
+        *parents, last = path.split(".")
+        node: Any = out
+        for part in parents:
+            node = node.get(part) if isinstance(node, dict) else None
+        if isinstance(node, dict) and last in node:
+            node[last] = None
+    return out

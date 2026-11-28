@@ -4,7 +4,8 @@ The model copies facts. This check proves it copied them, in code, after the sch
 A value is grounded when it appears in the text as a whole word or phrase after case, width
 and spacing are normalised, or when it is the normalisation of a span that its field
 allows: digits with separators or number words for an amount or a count, a stated unit for
-a duration, a phone number with separators, or a currency named by its code or its name.
+a duration, a phone number with separators (or exactly as written), or a currency named by
+its code or its name.
 
 A null is always grounded: `unknown` is an allowed answer. A label that code checks against
 a fixed list (a reason category, a dangerous-action class, a protected field name, the
@@ -124,7 +125,8 @@ def _grounded(kind: str, value: Any, text: str) -> bool:
     if kind == DURATION:
         return _is_number(value) and any(math.isclose(value, n) for n in durations_in(text))
     if kind == PHONE:
-        return isinstance(value, str) and _has_phone(text, value)
+        # Copied as written also counts, so a malformed number reaches the format check.
+        return isinstance(value, str) and (_has_phone(text, value) or _has_phrase(text, value))
     if kind == CURRENCY:
         if not isinstance(value, str):
             return False
