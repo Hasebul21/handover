@@ -149,6 +149,19 @@ def test_a_stop_under_load_cancels_the_active_read_and_the_queue_three_times(tmp
             recs = trace_of(ws, run_id)
             result = {"run": number, "run_id": run_id, **check_stopped_run(recs)}
             result["stop_output"] = stopped.stdout.strip().splitlines()
+            # The independent transport counter agrees with the dispatcher.
+            assert recs[-1]["reconciled"] is True, recs[-1].get("transport")
+            result["transport"] = recs[-1]["transport"]
+            # `trace show` and the replay work on the stopped run.
+            shown = run_cli(ws, "trace", "show", run_id)
+            assert shown.returncode == 0, shown.stdout + shown.stderr
+            assert run_id in shown.stdout
+            replayed = run_cli(ws, "replay", run_id)
+            assert replayed.returncode == 0, replayed.stdout + replayed.stderr
+            lines = replayed.stdout.strip().splitlines()
+            assert lines and all(line.startswith("REPLAY, not live:") for line in lines)
+            assert " 0 differ" in lines[-1] and "0 adapter calls" in lines[-1]
+            result["replay_summary"] = lines[-1]
             found.append(result)
             # Nothing was written, and every message waits for the next run.
             assert ledger(ws) == seeded
@@ -156,6 +169,8 @@ def test_a_stop_under_load_cancels_the_active_read_and_the_queue_three_times(tmp
                 out_dir = results_dir / "stop-under-load" / f"run-{number}"
                 out_dir.mkdir(parents=True, exist_ok=True)
                 (out_dir / "stop.txt").write_text(stopped.stdout)
+                (out_dir / "trace-show.txt").write_text(shown.stdout)
+                (out_dir / "replay.txt").write_text(replayed.stdout)
                 (out_dir / f"{run_id}.jsonl").write_text(
                     (ws / "traces" / f"{run_id}.jsonl").read_text()
                 )
