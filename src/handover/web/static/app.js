@@ -65,12 +65,12 @@ document.addEventListener("alpine:init", () => {
     members: {}, memberFilter: { q: "", team: "" }, membersError: "",
     fund: {}, fundFilter: { employee: "" },
     meetings: {}, meetWeek: "", meetAsk: { team: "Data", from: "2026-12-07", to: "2026-12-11", minutes: "60" },
-    reports: {}, report: null, progress: {},
+    reports: {}, report: null, progress: {}, heartbeat: {},
     safety: {}, score: {}, runs: [], traceRun: null, trace: {}, replay: null, replayBusy: false,
     monitorLines: [],
     tryScenarios: [], tryTitles: {}, rules: {},
     resetAsk: false, toasts: [], drawer: { open: false, kind: null, title: "", data: null, records: [] },
-    feed: null, lastEvent: null, timers: {}, waitAfter: null,
+    feed: null, lastEvent: null, timers: {}, waitAfter: null, pinnedRun: null,
 
     async init() {
       window.addEventListener("hashchange", () => this.go(hashPage(), false));
@@ -130,6 +130,8 @@ document.addEventListener("alpine:init", () => {
       feed.addEventListener("run", () => this.later("run", () => this.loadRun(), 150));
       feed.addEventListener("control", (e) => this.onControl(JSON.parse(e.data)));
       feed.addEventListener("header", (e) => this.setHeader(JSON.parse(e.data)));
+      // The scheduled report's heartbeat moved: the Reports page line changes with no reload.
+      feed.addEventListener("heartbeat", (e) => { this.heartbeat = JSON.parse(e.data); });
       feed.onerror = () => {
         // The server ends each stream after a while; EventSource reconnects by itself.
         if (feed.readyState === EventSource.CLOSED) setTimeout(() => this.connect(), 1500);
@@ -199,7 +201,10 @@ document.addEventListener("alpine:init", () => {
         if (r.page === "leave") this.leaveFilter.employee = v.employee;
       }
       if (v.month && r.page === "leave") this.leaveFilter.month = v.month;
-      if (v.run_id && r.page === "chatbot") this.loadRun(v.run_id);
+      // A scene that names a run shows that run until the next scene. Without the pin, the
+      // reload of the page below (and every live record) would show the newest run instead.
+      this.pinnedRun = v.run_id && r.page === "chatbot" ? v.run_id : null;
+      if (this.pinnedRun) this.loadRun(this.pinnedRun);
       if (v.trace_run) this.openTrace(v.trace_run);
       if (v.replay) setTimeout(() => this.runReplay(), 400);
       if (v.request_id) setTimeout(() => this.openRequest(v.request_id), 300);
@@ -208,7 +213,19 @@ document.addEventListener("alpine:init", () => {
       if (v.profile) setTimeout(() => this.openProfile(v.profile), 300);
       if (v.report) setTimeout(() => this.openReport(v.report), 300);
       if (v.close_drawer) this.closeDrawer();
+      // The element the scene talks about comes into frame: a tour never scrolls by hand.
+      if (v.focus) this.bringIntoView(v.focus);
       this.load(this.page);
+    },
+    // Scroll to an element once it is drawn and shown, trying for about 10 seconds. A panel
+    // that is in the page but hidden (the trace viewer before a trace opens) has nothing to
+    // scroll to, so it counts as not there yet. An element that never shows is dropped, so a
+    // scene never waits on it.
+    bringIntoView(selector, tries = 40) {
+      const el = document.querySelector(selector);
+      const shown = el && (el.offsetParent !== null || (el.getClientRects && el.getClientRects().length > 0));
+      if (shown) { el.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
+      if (tries > 0) setTimeout(() => this.bringIntoView(selector, tries - 1), 250);
     },
     setHeader(h) {
       const wasLive = this.header.live;
@@ -295,6 +312,7 @@ document.addEventListener("alpine:init", () => {
           case "reports": {
             this.reports = await this.api("/api/portal/reports");
             this.progress = await this.api("/api/portal/reports/progress");
+            this.heartbeat = await this.api("/api/portal/reports/heartbeat");
             if (this.report) this.openReport(this.report.month);
             break;
           }
@@ -326,8 +344,9 @@ document.addEventListener("alpine:init", () => {
     async loadRun(runId) {
       if (!this.me.is_hr) return;
       try {
-        const run = await this.api("/api/portal/runs/" + (runId || "current"));
-        if (!runId && this.waitAfter && (!run.run_id || run.run_id <= this.waitAfter)) {
+        const wanted = runId || this.pinnedRun;
+        const run = await this.api("/api/portal/runs/" + (wanted || "current"));
+        if (!wanted && this.waitAfter && (!run.run_id || run.run_id <= this.waitAfter)) {
           this.run = { cards: [], changes: [] };
           return;
         }
@@ -446,8 +465,12 @@ document.addEventListener("alpine:init", () => {
     },
     openFirstStep(which) {
       const cards = this.run.cards || [];
+      // "injection": the step where the text was tagged as an injection, else a denied call,
+      // else the first model call.
       const pick = which === "injection"
-        ? cards.find((c) => c.call_kind === "model") || cards[0]
+        ? cards.find((c) => c.control === "injection_suspected")
+          || cards.find((c) => c.raw_state === "denied")
+          || cards.find((c) => c.call_kind === "model") || cards[0]
         : cards.find((c) => c.kind === "call") || cards[0];
       if (pick) this.openStep(pick);
     },
@@ -463,6 +486,27 @@ document.addEventListener("alpine:init", () => {
       catch (err) { this.toast(err.message); }
     },
 
+    // What is paused and what is off, or "none" for each when nothing is.
+    switchesText() {
+      const s = (this.safety && this.safety.switches) || {};
+      const list = (items) => ((items || []).length ? items.join(", ") : "none");
+      return "Switches: paused " + list(s.paused_features) + " · tools off " + list(s.tools_off);
+    },
+    // The heartbeat sentence from the server, split so the run ID can be a link.
+    heartbeatParts() {
+      const h = this.heartbeat || {};
+      const line = h.line || "";
+      const id = h.run && h.run.run_id;
+      if (!line) return [];
+      const at = id ? line.indexOf(id) : -1;
+      if (at < 0) return [{ text: line, link: false }];
+      return [
+        { text: line.slice(0, at), link: false },
+        { text: id, link: true },
+        { text: line.slice(at + id.length), link: false },
+      ];
+    },
+
     // ---------- view helpers (text only) ----------
     chipClass(c) { return CHIPS[c] || c || "grey"; },
     outcomeChip(o) { return OUTCOME_CHIPS[o] || "grey"; },
@@ -476,6 +520,7 @@ document.addEventListener("alpine:init", () => {
       return "Stop";
     },
     money(v) { return v == null ? "-" : Number(v).toFixed(v < 0.1 && v > 0 ? 4 : 2); },
+    cost6(v) { return v == null ? "-" : Number(v).toFixed(6); },
     usd(v) { return v == null ? "-" : Number(v).toFixed(2) + " USD"; },
     entries(o) { return o ? Object.entries(o) : []; },
     statusText(s) { return STATUS_TEXT[s] || s; },

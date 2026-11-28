@@ -12,6 +12,7 @@ import re
 import secrets
 import shutil
 from datetime import datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 from handover import clock
@@ -19,6 +20,7 @@ from handover.agent.chat import DECISIONS, MONTH, PROPOSAL_ID, SLOT_ID
 from handover.portal.live import live_run, loop_active
 from handover.portal.viewer import BadQuery, NotFound
 from handover.portal.workspace import Workspace, rows
+from handover.runtime import launch
 from handover.runtime.stopfile import write_stop_request
 
 MAX_CHAT_CHARS = 20_000
@@ -200,6 +202,27 @@ def stop_run(ws: Workspace, source: str = "portal") -> dict[str, Any]:
     return {"run_id": run_id, "requested_at": requested_at.isoformat().replace("+00:00", "Z")}
 
 
+def _move_run_time_files(source: Path, target: Path, root: Path, tracked: frozenset[str]) -> bool:
+    """Move what a run made out of `source`, and leave every tracked file where it is. A
+    folder that holds a tracked file stays, and only its other entries move. True when
+    anything moved."""
+    moved = False
+    for item in sorted(source.iterdir()):
+        if item.name == ".gitkeep":
+            continue
+        relative = item.relative_to(root).as_posix()
+        if item.is_dir() and not item.is_symlink():
+            if any(path.startswith(relative + "/") for path in tracked):
+                moved |= _move_run_time_files(item, target / item.name, root, tracked)
+                continue
+        elif relative in tracked:
+            continue
+        target.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(item), str(target / item.name))
+        moved = True
+    return moved
+
+
 def reset(ws: Workspace) -> dict[str, Any]:
     """Move the run-time folders into archive/reset-<stamp>/ and seed both databases
     again from the rules file, so every take starts the same. Refused while a
@@ -212,17 +235,14 @@ def reset(ws: Workspace) -> dict[str, Any]:
     stamp = clock.utc_now().strftime("%Y%m%dT%H%M%S%fZ")
     archive = ws.root / "archive" / f"reset-{stamp}"
     moved = []
+    tracked = launch.tracked_paths(ws.root)
     for name in MOVED_ON_RESET:
         source = ws.root / name
-        if not source.is_dir() or not any(p.name != ".gitkeep" for p in source.iterdir()):
+        if not source.is_dir():
             continue
         target = archive / name
-        target.mkdir(parents=True, exist_ok=True)
-        for item in sorted(source.iterdir()):
-            if item.name == ".gitkeep":
-                continue
-            shutil.move(str(item), str(target / item.name))
-        moved.append(name.replace("/", " "))
+        if _move_run_time_files(source, target, ws.root, tracked):
+            moved.append(name.replace("/", " "))
     for name in MOVED_ON_RESET:
         (ws.root / name).mkdir(parents=True, exist_ok=True)
     rules = ws.rules()

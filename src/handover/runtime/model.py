@@ -47,6 +47,9 @@ class ModelReply:
     tokens_in: int
     tokens_out: int
     cost_usd: float
+    # Tokens the provider served from its prompt cache. None when its response has no such
+    # field: a count is never guessed.
+    cached_tokens: int | None = None
 
 
 class ModelError(Exception):

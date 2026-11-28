@@ -45,6 +45,8 @@ select = ["E", "F", "I", "UP", "B"]
 
 [tool.ruff.lint.per-file-ignores]
 # Long SQL strings are clearer on one line.
+# The ablation tables are long lines of prose and rows.
+"src/handover/evals/ablation.py" = ["E501"]
 "tests/test_sandbox_seed.py" = ["E501"]
 "tests/test_sandbox_service.py" = ["E501"]
 # A table of router outcomes reads better one row per line.

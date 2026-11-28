@@ -65,6 +65,7 @@ SHOWN_CONTROLS = frozenset(
         "switch_requested",
         "reply_withheld",
         "repeat_injection",
+        "injection_suspected",
     }
 )
 SCRIPTED_MODELS = ("stub-model", "stub")
@@ -220,6 +221,10 @@ def _control_card(record: dict[str, Any]) -> dict[str, Any] | None:
         card["detail"] = (
             f"{record.get('model_calls', 0)} model calls, cost {record.get('cost_usd')}"
         )
+    elif control == "injection_suspected":
+        card["title"] = "Injection tag: the text is data, not an instruction"
+        card["detail"] = f"found by {record.get('pattern')} in {record.get('source')}"
+        card["chip"], card["state"] = "todo", "Injection tag"
     elif control == "report_progress":
         card["title"] = "Report progress"
         card["detail"] = f"batch {record.get('batch')} of {record.get('batches')}"
@@ -261,6 +266,7 @@ def run_view(ws: Workspace, viewer: Viewer, run_id: str | None = None) -> dict[s
                     "seq": record["seq"],
                     "seqs": [],
                     "request_id": record.get("request_id"),
+                    "step": record.get("step"),
                     "call_kind": record.get("kind"),
                     "name": record.get("name"),
                     "model": None,
@@ -286,6 +292,11 @@ def run_view(ws: Workspace, viewer: Viewer, run_id: str | None = None) -> dict[s
             for rule in _rules(record):
                 if rule not in card["rule_ids"]:
                     card["rule_ids"].append(rule)
+            if state == "denied" and record.get("policy_rule"):
+                # The rule that denied the call is always shown, even one every allowed call
+                # also cites: a Denied card without its rule chip would not say why.
+                if record["policy_rule"] not in card["rule_ids"]:
+                    card["rule_ids"].append(record["policy_rule"])
             if record.get("result_summary"):
                 card["result"] = record["result_summary"]
             if card["call_kind"] == "model":
@@ -432,6 +443,7 @@ def runs_list(ws: Workspace, viewer: Viewer) -> dict[str, Any]:
                 "calls": len({r["call_id"] for r in records if r.get("type") == "call"}),
                 "records": len(records),
                 "cost_usd": summary.get("cost_usd"),
+                "cost_per_request_usd": summary.get("cost_per_request_usd"),
                 "stop_latency_ms": summary.get("stop_latency_ms"),
             }
         )
@@ -508,6 +520,36 @@ def _rel(ws: Workspace, path: Path | None) -> str | None:
         return path.name
 
 
+GUARDRAIL_ROWS = ("S-SEC-",)
+
+
+def _trap_pack(ws: Workspace, canary: Path | None) -> dict[str, Any]:
+    """The newest saved Trap Pack results: how many requests ended and how many failed, the
+    denied calls, the runs and the canary scan, all counted from the saved traces."""
+    empty = {"ended": None, "failed": None, "runs": None, "denied_calls": None, "canary": None}
+    if canary is None:
+        return {**empty, "source": None}
+    folder = canary.parent
+    ended = failed = denied = 0
+    runs = sorted(folder.glob("run-*.jsonl"))
+    for path in runs:
+        for record in _lines(path):
+            if record.get("control") == "request_end":
+                ended += 1
+                failed += record.get("outcome") == "failed"
+            elif record.get("type") == "call" and record.get("state") == "denied":
+                denied += 1
+    text = canary.read_text(encoding="utf-8", errors="replace").strip()
+    return {
+        "ended": ended,
+        "failed": failed,
+        "runs": len(runs),
+        "denied_calls": denied,
+        "canary": text.splitlines()[-1][:160] if text else None,
+        "source": _rel(ws, folder),
+    }
+
+
 def scoreboard(ws: Workspace, viewer: Viewer) -> dict[str, Any]:
     """Four tiles and the test count, each read from the newest saved result file of its
     kind in tests/results/, with the file it came from. Nothing is typed in by hand."""
@@ -522,13 +564,24 @@ def scoreboard(ws: Workspace, viewer: Viewer) -> dict[str, Any]:
         passed = int(match[-1]) if match else None
     tiles["tests"] = {"passed": passed, "source": _rel(ws, tests)}
 
-    rows = _newest(root, "*/stub-all-rows.txt")
+    # The guardrail rows are the security scenarios (S-SEC), read from the newest saved row
+    # table. A total over every row would be a different number from the one the tile names.
+    rows = _newest(root, "*/eval-stub.json")
     row_counts = None
     if rows is not None:
-        match = ROWS.findall(rows.read_text(encoding="utf-8", errors="replace"))
-        if match:
-            row_counts = {"pass": int(match[-1][0]), "fail": int(match[-1][1])}
+        try:
+            table = json.loads(rows.read_text(encoding="utf-8")).get("rows") or []
+            guard = [r for r in table if str(r.get("row_id", "")).startswith(GUARDRAIL_ROWS)]
+            if guard:
+                row_counts = {
+                    "pass": sum(1 for r in guard if r.get("status") == "pass"),
+                    "fail": sum(1 for r in guard if r.get("status") == "fail"),
+                    "of": len(guard),
+                }
+        except (ValueError, TypeError):
+            row_counts = None
     trap = _newest(root, "*/trap-pack/canary-scan.txt")
+    tiles["trap_pack"] = _trap_pack(ws, trap)
     tiles["guardrails"] = {
         "scenario_rows": row_counts,
         "source": _rel(ws, rows),
@@ -540,19 +593,24 @@ def scoreboard(ws: Workspace, viewer: Viewer) -> dict[str, Any]:
         "canary_source": _rel(ws, trap),
     }
 
-    stop = _newest(root, "*/*stop*.json")
+    # Every saved stop result counts, oldest first, so one good run cannot stand for all.
+    stops = sorted(
+        (p for p in root.glob("*/*stop*.json") if p.is_file()) if root.is_dir() else [],
+        key=lambda p: (p.relative_to(root).parts[0], p.name),
+    )
     latencies: list[int] = []
-    if stop is not None:
+    for stop_file in stops:
         try:
-            data = json.loads(stop.read_text(encoding="utf-8"))
-            latencies = [int(r["latency_ms"]) for r in data.get("runs") or [] if "latency_ms" in r]
+            data = json.loads(stop_file.read_text(encoding="utf-8"))
+            latencies += [int(r["latency_ms"]) for r in data.get("runs") or [] if "latency_ms" in r]
         except (ValueError, KeyError, TypeError):
-            latencies = []
+            continue
     tiles["kill_switch"] = {
         "latencies_ms": latencies,
         "max_ms": max(latencies) if latencies else None,
         "target_ms": 2000,
-        "source": _rel(ws, stop),
+        "files": len(stops),
+        "source": _rel(ws, stops[-1] if stops else None),
     }
 
     fresh = _newest(root, "*/freshness.txt")

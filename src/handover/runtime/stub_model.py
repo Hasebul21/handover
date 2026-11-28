@@ -16,6 +16,7 @@ class Reply:
     tokens_in: int = 100
     tokens_out: int = 20
     cost_usd: float = 0.0  # the stub is free; a test may script a cost to check sums
+    cached_tokens: int | None = None
 
 
 @dataclass(frozen=True)
@@ -77,4 +78,5 @@ class ScriptedModel:
             tokens_in=step.tokens_in,
             tokens_out=step.tokens_out,
             cost_usd=step.cost_usd,
+            cached_tokens=step.cached_tokens,
         )

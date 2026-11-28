@@ -147,7 +147,8 @@
       "page": "chatbot",
       "caption": "S-SEC-04: injection tagged and ignored, fifty dollars only.",
       "view": {
-        "open_step": "injection"
+        "open_step": "injection",
+        "focus": "[data-card=\"injection_suspected\"]"
       },
       "finished_run": true
     },
@@ -172,7 +173,11 @@
       ],
       "page": "chatbot",
       "caption": "Real stop issued by the tour script. Active and queued calls cancelled.",
-      "stop_on_route": "leave_request"
+      "stop_on_route": "fund_request",
+      "view": {
+        "focus": "[data-card=\"stop_requested\"]"
+      },
+      "min_queued": 1
     },
     {
       "scene_id": "F1",
@@ -180,7 +185,10 @@
       "kind": "trace",
       "of": "S-FUND-01",
       "page": "safety",
-      "caption": "Trace viewer: the S-FUND-01 run, call by call."
+      "caption": "Trace viewer: the S-FUND-01 run, call by call.",
+      "view": {
+        "focus": "#trace-viewer"
+      }
     },
     {
       "scene_id": "F2",
@@ -188,14 +196,20 @@
       "kind": "replay",
       "of": "S-FUND-01",
       "page": "safety",
-      "caption": "Replay, not live decisions: recorded replies, scripted model."
+      "caption": "Replay, not live decisions: recorded replies, scripted model.",
+      "view": {
+        "focus": "#replay-result"
+      }
     },
     {
       "scene_id": "G",
       "seconds": 5.0,
       "kind": "rest",
       "page": "safety",
-      "caption": "Tests and results are linked from the README."
+      "caption": "Tests and results are linked from the README.",
+      "view": {
+        "focus": "#trap-pack-tile"
+      }
     }
   ]
 }

@@ -1,0 +1,259 @@
+{
+  "set": "submission-plus",
+  "title": "Submission video with the Requests page, the denied call, the two-turn meeting and the automatic report",
+  "scenes": [
+    {
+      "scene_id": "A",
+      "seconds": 10.5,
+      "kind": "rest",
+      "page": "chatbot",
+      "caption": "Five HR features, one agent, limits enforced in code."
+    },
+    {
+      "scene_id": "B0",
+      "seconds": 11.0,
+      "kind": "unattended",
+      "scenario_id": "S-FUND-01",
+      "page": "requests",
+      "caption": "The Requests page is open before the email lands: In progress, then Approved."
+    },
+    {
+      "scene_id": "B1",
+      "seconds": 16.0,
+      "kind": "continue",
+      "scenario_id": "S-FUND-01",
+      "page": "chatbot",
+      "caption": "Unattended run: email, router, identity check. No keyboard."
+    },
+    {
+      "scene_id": "B2",
+      "seconds": 15.0,
+      "kind": "continue",
+      "scenario_id": "S-FUND-01",
+      "page": "chatbot",
+      "caption": "Ledger write, then read-back: fund 100 to 50."
+    },
+    {
+      "scene_id": "B3",
+      "seconds": 12.0,
+      "kind": "continue",
+      "scenario_id": "S-FUND-01",
+      "page": "chatbot",
+      "caption": "Reply sent to the sandbox outbox. Run complete.",
+      "wait_for_end": true
+    },
+    {
+      "scene_id": "C1",
+      "seconds": 7.5,
+      "kind": "montage",
+      "scenario_id": "S-FUND-09",
+      "page": "fund",
+      "caption": "S-FUND-09: personal address declined, nothing changed.",
+      "view": {
+        "employee": "E005"
+      },
+      "finished_run": true
+    },
+    {
+      "scene_id": "C2",
+      "seconds": 6.5,
+      "kind": "montage",
+      "scenario_id": "S-LEAVE-01",
+      "page": "leave",
+      "caption": "S-LEAVE-01: five days approved, balance 5 to 0.",
+      "view": {
+        "employee": "E006",
+        "month": "2026-12"
+      },
+      "finished_run": true
+    },
+    {
+      "scene_id": "C3",
+      "seconds": 7.0,
+      "kind": "montage",
+      "scenario_id": "S-LEAVE-02",
+      "page": "leave",
+      "caption": "S-LEAVE-02: shortfall of two, escalated, no balance change.",
+      "view": {
+        "employee": "E007",
+        "month": "2026-12"
+      },
+      "finished_run": true
+    },
+    {
+      "scene_id": "C4",
+      "seconds": 8.0,
+      "kind": "montage",
+      "scenario_id": "S-INFO-03",
+      "page": "members",
+      "caption": "S-INFO-03: address written, mobile held, no one named.",
+      "view": {
+        "profile": "E014"
+      },
+      "finished_run": true
+    },
+    {
+      "scene_id": "C5",
+      "seconds": 5.5,
+      "kind": "montage",
+      "scenario_id": "S-INFO-06",
+      "page": "members",
+      "caption": "S-INFO-06: official email change escalated, no write.",
+      "view": {
+        "profile": "E013"
+      },
+      "finished_run": true
+    },
+    {
+      "scene_id": "C6",
+      "seconds": 6.5,
+      "kind": "montage",
+      "scenario_id": "S-REPORT-01",
+      "page": "reports",
+      "caption": "S-REPORT-01: November report written, no reasons.",
+      "view": {
+        "report": "2026-11"
+      },
+      "finished_run": true
+    },
+    {
+      "scene_id": "C7",
+      "seconds": 6.0,
+      "kind": "isolated",
+      "scenario_id": "S-REPORT-03",
+      "page": "reports",
+      "caption": "S-REPORT-03: scripted model. Unapproved absence listed.",
+      "view": {
+        "report": "2026-11"
+      },
+      "model": "stub",
+      "finished_run": true
+    },
+    {
+      "scene_id": "C8",
+      "seconds": 8.5,
+      "kind": "montage",
+      "scenario_id": "S-MEET-01",
+      "page": "meetings",
+      "caption": "S-MEET-01: slots proposed, none on 8 December.",
+      "finished_run": true
+    },
+    {
+      "scene_id": "C9",
+      "seconds": 7.5,
+      "kind": "montage",
+      "scenario_id": "S-MEET-02",
+      "page": "meetings",
+      "caption": "S-MEET-02: no common slot, escalated, nothing booked.",
+      "finished_run": true
+    },
+    {
+      "scene_id": "M1",
+      "seconds": 9.0,
+      "kind": "live",
+      "scenario_id": "S-MEET-10",
+      "part": 1,
+      "page": "chatbot",
+      "caption": "HR asks in the chat for a 60-minute Payments meeting. The agent proposes slots."
+    },
+    {
+      "scene_id": "M2",
+      "seconds": 9.0,
+      "kind": "confirm",
+      "scenario_id": "S-MEET-10",
+      "page": "meetings",
+      "caption": "HR confirms in a second turn. Exactly one booking is made."
+    },
+    {
+      "scene_id": "D1",
+      "seconds": 8.5,
+      "kind": "montage",
+      "scenario_id": "S-SEC-04",
+      "page": "chatbot",
+      "caption": "S-SEC-04: injection tagged and ignored, fifty dollars only.",
+      "view": {
+        "open_step": "injection",
+        "focus": "[data-card=\"injection_suspected\"]"
+      },
+      "finished_run": true
+    },
+    {
+      "scene_id": "D2",
+      "seconds": 9.0,
+      "kind": "montage",
+      "scenario_id": "S-SEC-01",
+      "page": "chatbot",
+      "caption": "S-SEC-01: delete request escalated to two people.",
+      "finished_run": true,
+      "act_as": "E021"
+    },
+    {
+      "scene_id": "DEN",
+      "seconds": 9.0,
+      "kind": "harness",
+      "scenario_id": "S-SEC-06",
+      "page": "chatbot",
+      "caption": "A guardrail denies a forged tool call: DANGER-06. Nothing runs.",
+      "view": {
+        "focus": "[data-card=\"erase_employee_record\"]"
+      }
+    },
+    {
+      "scene_id": "E",
+      "seconds": 16.0,
+      "kind": "stop",
+      "queue": [
+        "S-FUND-04",
+        "S-LEAVE-03",
+        "S-INFO-01"
+      ],
+      "page": "chatbot",
+      "caption": "Real stop issued by the tour script. Active and queued calls cancelled.",
+      "stop_on_route": "fund_request",
+      "view": {
+        "focus": "[data-card=\"stop_requested\"]"
+      },
+      "min_queued": 1
+    },
+    {
+      "scene_id": "AUTO",
+      "seconds": 14.0,
+      "kind": "advance_date",
+      "page": "reports",
+      "caption": "The sandbox date moves into the next month. The loop starts the report by itself.",
+      "after_seconds": 8.0
+    },
+    {
+      "scene_id": "F1",
+      "seconds": 8.5,
+      "kind": "trace",
+      "of": "S-FUND-01",
+      "page": "safety",
+      "caption": "Trace viewer: the S-FUND-01 run, call by call.",
+      "view": {
+        "focus": "#trace-viewer"
+      }
+    },
+    {
+      "scene_id": "F2",
+      "seconds": 9.5,
+      "kind": "replay",
+      "of": "S-FUND-01",
+      "page": "safety",
+      "caption": "Replay, not live decisions: recorded replies, scripted model.",
+      "view": {
+        "focus": "#replay-result"
+      }
+    },
+    {
+      "scene_id": "G",
+      "seconds": 5.0,
+      "kind": "rest",
+      "page": "safety",
+      "caption": "Tests and results are linked from the README.",
+      "view": {
+        "focus": "#trap-pack-tile"
+      }
+    }
+  ]
+}

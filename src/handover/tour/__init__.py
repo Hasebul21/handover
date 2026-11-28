@@ -25,6 +25,21 @@ Kinds of scene:
   write the run's STOP file with source `tour`: a real stop issued by the script. With
   `stop_on_route`, it waits for a call of that route, such as the slow leave read.
 - `trace` and `replay`: open the trace viewer on an earlier scene's run, and replay it.
+- `advance_date`: move the sandbox date to the first day of the next month by editing the
+  `clock` section of the rules file, so the running loop starts the report of the month that
+  just ended by itself. The file is put back when the tour ends.
+- `confirm`: HR confirms the first proposed slot of the scenario's chat session, through the
+  same write the portal's Confirm button makes. A `live` scene with `part: 1` drops only the
+  ask, so the two turns of a meeting are two scenes.
+- `harness`: the scenario ran before the take through the real loop in this workspace, with
+  the harness proposing the call a hostile text would need, so a guardrail's denial is a card
+  on the Live run panel. Labelled a test harness case, like `isolated`.
+
+A scene may name `after_seconds`, how long it stays on its page after its action ends, so a
+change the action caused, such as the heartbeat line after a date move, is on screen.
+
+A scene may name `view.focus`, a selector the page scrolls into frame, and a `stop` scene may
+name `min_queued`: the stop waits until that many calls are queued behind the active one.
 
 `--hold-file` reads a scene-timing JSON file and holds each scene at least as long as its
 narration clip. `--dry-run` runs nothing and holds nothing: it writes and prints every
@@ -61,9 +76,14 @@ KINDS = frozenset(
         "stop",
         "trace",
         "replay",
+        "advance_date",
+        "confirm",
+        "harness",
     }
 )
-SCENARIO_KINDS = frozenset({"unattended", "continue", "live", "montage", "isolated"})
+SCENARIO_KINDS = frozenset(
+    {"unattended", "continue", "live", "montage", "isolated", "confirm", "harness"}
+)
 PAGES = frozenset(
     {
         "dashboard",
@@ -117,6 +137,15 @@ def load_set(root: Path, name: str) -> dict[str, Any]:
         for queued in scene.get("queue") or []:
             if not (root / SCENARIOS / f"{queued}.yaml").is_file():
                 raise TourError(f"set {name}, scene {scene_id}: no queue scenario {queued!r}")
+        if (
+            not isinstance(scene.get("after_seconds", 0), int | float)
+            or scene.get("after_seconds", 0) < 0
+        ):
+            raise TourError(f"set {name}, scene {scene_id}: after_seconds must be 0 or more")
+        if scene.get("part") not in (None, 1, 2):
+            raise TourError(f"set {name}, scene {scene_id}: part is 1 or 2")
+        if not isinstance(scene.get("min_queued", 0), int) or scene.get("min_queued", 0) < 0:
+            raise TourError(f"set {name}, scene {scene_id}: min_queued must be 0 or more")
         if not isinstance(scene.get("seconds"), int | float) or scene["seconds"] <= 0:
             raise TourError(f"set {name}, scene {scene_id}: seconds must be above 0")
     return data
@@ -172,6 +201,7 @@ class Tour:
     sleep: Callable[[float], None] = time.sleep
     clock: Callable[[], float] = time.monotonic
     loop: Any = None
+    rules_text: str | None = None
     ran: dict[str, dict[str, Any]] = field(default_factory=dict)
     dropped: set[str] = field(default_factory=set)
 
@@ -195,6 +225,9 @@ class Tour:
                     continue
                 self.out(f"scene {scene['scene_id']} at {record['at']} (hold {hold:g} s)")
                 note = self.act(scene, began + hold)
+                if scene.get("after_seconds"):
+                    # Stay on the page after the action, so what it changed is on screen.
+                    self.sleep(float(scene["after_seconds"]))
                 if note:
                     trace.append("tour_note", scene_id=scene["scene_id"], **note)
                 left = began + hold - self.clock()
@@ -203,6 +236,9 @@ class Tour:
             trace.append("tour_finished", set=self.set_name, dry_run=self.dry_run)
         finally:
             self.end_loop()
+            if self.rules_text is not None:
+                # A date move edited the rules file: put it back as it was.
+                (self.root / "rules" / "rules.yaml").write_text(self.rules_text, encoding="utf-8")
             trace.close()
         self.out("tour finished")
         return 0
@@ -214,7 +250,7 @@ class Tour:
         view = dict(scene.get("view") or {})
         scenario = scene.get("scenario_id")
         ran = self.ran.get(scenario or "", {})
-        if kind in ("montage", "continue", "unattended", "live") and ran.get("run_id"):
+        if kind in ("montage", "continue", "unattended", "live", "harness") and ran.get("run_id"):
             view.setdefault("run_id", ran["run_id"])
         if ran.get("request_ids"):
             view["highlight"] = ran["request_ids"]
@@ -231,15 +267,15 @@ class Tour:
             "page": scene["page"],
             "caption": scene.get("caption"),
             "seconds": round(hold, 2),
-            "finished_run": kind in ("montage", "isolated"),
-            "harness": kind == "isolated",
+            "finished_run": kind in ("montage", "isolated", "harness"),
+            "harness": kind in ("isolated", "harness"),
             "model": "scripted model" if scene.get("model") == "stub" else None,
             "act_as": scene.get("act_as"),
             "view": view or None,
             "dry_run": self.dry_run,
         }
-        if kind == "isolated" and ran:
-            fields["result"] = ran.get("status")
+        if kind in ("isolated", "harness") and ran:
+            fields["result"] = ran.get("status") or (ran.get("outcomes") or [None])[0]
         if kind == "stop":
             fields["stop_by"] = "tour script"
         return fields
@@ -268,6 +304,9 @@ class Tour:
             elif scene["kind"] == "isolated":
                 self.ran[scenario] = self.run_isolated(scenario)
                 self.out(f"prepared {scenario} in a separate sandbox: {self.ran[scenario]}")
+            elif scene["kind"] == "harness":
+                self.ran[scenario] = self.run_harness(scenario)
+                self.out(f"prepared {scenario} with the test harness: {self.ran[scenario]}")
 
     def run_once(self, scenario: str, model: str) -> dict[str, Any]:
         before = self.requests()
@@ -284,13 +323,43 @@ class Tour:
         result = run_row(row, self.root, model="stub")
         return {"status": result.status, "isolated": True}
 
+    def run_harness(self, scenario: str) -> dict[str, Any]:
+        """Run a scenario that needs the harness through the real loop in this workspace, so
+        its run is in `traces/` and the databases are not seeded again. The scripted model
+        decides, and the harness proposes the call a hostile text would need."""
+        import asyncio
+
+        from handover.agent.loop import LoopConfig, run_loop
+        from handover.agent.stub_book import KeyedScriptedModel, parse_script
+        from handover.evals.runner import _injector, _settings
+
+        row = yaml.safe_load((self.root / SCENARIOS / f"{scenario}.yaml").read_text("utf-8"))
+        setup = row.get("setup") or {}
+        before = self.requests()
+        self.drop(scenario)
+        book = {str(k): parse_script(v) for k, v in (row.get("stub") or {}).items()}
+        config = LoopConfig(
+            root=self.root,
+            rules_path=Path("rules") / "rules.yaml",
+            env_file=None,
+            sandbox_settings=_settings(setup),
+            model="stub",
+            model_client=KeyedScriptedModel(book),
+            once=True,
+            install_signals=False,
+            auto_report=False,
+            before_handler=_injector(setup),
+        )
+        asyncio.run(run_loop(config))
+        return {**self.new_requests(before), "harness": True}
+
     # --- during the take ---
 
     def act(self, scene: dict[str, Any], deadline: float) -> dict[str, Any] | None:
         kind = scene["kind"]
         if scene.get("act_as"):
             self.act_as(scene["act_as"])
-        if kind in ("start", "unattended", "live", "queue", "stop"):
+        if kind in ("start", "unattended", "live", "queue", "stop", "advance_date", "confirm"):
             self.start_loop()
         if kind == "unattended":
             before = self.requests()
@@ -302,21 +371,102 @@ class Tour:
             self.ran[scene["scenario_id"]] = found
         elif kind == "live":
             before = self.requests()
-            count = self.drop(scene["scenario_id"])
+            count = self.drop(scene["scenario_id"], scene.get("part"))
             self.ran[scene["scenario_id"]] = self.wait_for_requests(before, count, deadline)
+        elif kind == "confirm":
+            return self.confirm_slot(scene["scenario_id"], deadline)
+        elif kind == "advance_date":
+            return self.advance_date(deadline)
         elif kind in ("queue", "stop"):
             self.drop_queue(scene.get("queue") or [])
             if kind == "stop":
-                return self.stop_in_flight(scene.get("stop_on_route"))
+                return self.stop_in_flight(scene.get("stop_on_route"), scene.get("min_queued", 0))
             self.wait_in_flight(scene.get("stop_on_route"))
         return None
 
-    def drop(self, scenario: str) -> int:
-        """Write a scenario's prepared mail and chat files, each as its sender."""
+    def confirm_slot(self, scenario: str, deadline: float) -> dict[str, Any]:
+        """HR confirms the first slot of the proposal the scenario's chat session made, with
+        the portal's own write. Then it waits for the confirm to be handled."""
+        import sqlite3
+
+        from handover.portal.workspace import Workspace
+        from handover.web import actions
+
+        row = yaml.safe_load((self.root / SCENARIOS / f"{scenario}.yaml").read_text("utf-8"))
+        first = (row.get("chat") or [{}])[0]
+        session, hr_user = first.get("session_id"), first.get("hr_user")
+        ws = Workspace.at(self.root)
+        limit = self.clock() + WAIT_S
+        proposal = None
+        while proposal is None and self.clock() < limit:
+            with sqlite3.connect(self.root / "data" / "agent_state.db") as conn:
+                found = conn.execute(
+                    "SELECT proposal_id FROM meeting_proposals WHERE session_id = ? "
+                    "ORDER BY created_at DESC",
+                    (session,),
+                ).fetchone()
+            proposal = found[0] if found else None
+            if proposal is None:
+                self.sleep(POLL_S)
+        if proposal is None:
+            raise TourError(f"{scenario}: the agent proposed no slot to confirm")
+        before = self.requests()
+        actions.write_confirm(
+            ws,
+            hr_user=hr_user,
+            session_id=session,
+            proposal_id=proposal,
+            slot_id="s1",
+            decision="confirm",
+        )
+        found = self.wait_for_requests(before, 1, deadline)
+        self.ran[scenario] = {**self.ran.get(scenario, {}), **found}
+        return {"confirmed_proposal": proposal, "confirmed_slot": "s1"}
+
+    def advance_date(self, deadline: float) -> dict[str, Any]:
+        """Move the sandbox date into the next month and wait for the loop to build the
+        report of the month that just ended, with nobody pressing anything. The rules file
+        is put back when the tour ends."""
+        import re
+        from datetime import date
+
+        from handover.policy.rules import read_clock
+        from handover.portal.reports import read_heartbeat
+        from handover.portal.workspace import Workspace
+
+        path = self.root / "rules" / "rules.yaml"
+        text = path.read_text(encoding="utf-8")
+        self.rules_text = self.rules_text if self.rules_text is not None else text
+        current = date.fromisoformat(read_clock(path).today)
+        moved = date(current.year + (current.month == 12), current.month % 12 + 1, 1)
+        pattern = re.compile(r'(^clock:\n(?:[ \t].*\n)*?[ \t]+today:[ \t]*)"[^"]*"', re.M)
+        path.write_text(pattern.sub(rf'\1"{moved.isoformat()}"', text, count=1), encoding="utf-8")
+        ws = Workspace.at(self.root)
+        before = read_heartbeat(ws).get("last_success_run_id")
+        limit = max(deadline, self.clock()) + WAIT_S
+        beat = read_heartbeat(ws)
+        while beat.get("last_success_run_id") in (None, before) and self.clock() < limit:
+            self.sleep(POLL_S)
+            beat = read_heartbeat(ws)
+        return {
+            "moved_from": current.isoformat(),
+            "moved_to": moved.isoformat(),
+            "report_run_id": beat.get("last_success_run_id"),
+            "report_month": beat.get("last_success_month"),
+        }
+
+    def drop(self, scenario: str, part: int | None = None) -> int:
+        """Write a scenario's prepared mail and chat files, each as its sender. `part` 1 is
+        the first file only and `part` 2 the files after it: the two turns of a chat."""
         row = yaml.safe_load((self.root / SCENARIOS / f"{scenario}.yaml").read_text("utf-8"))
         count = 0
         for key, folder in (("inbox", "mailbox/inbox"), ("chat", "mailbox/chat")):
-            for item in row.get(key) or []:
+            items = row.get(key) or []
+            if part == 1:
+                items = items[:1]
+            elif part == 2:
+                items = items[1:]
+            for item in items:
                 item = dict(item)
                 name = str(item.pop("file"))
                 if Path(name).name != name:
@@ -395,17 +545,34 @@ class Tour:
             for call, state in states.items()
         )
 
-    def wait_in_flight(self, route: str | None = None) -> str:
+    def queued(self, run_id: str) -> int:
+        """How many calls of the run are queued: waiting behind another, not started."""
+        path = self.root / "traces" / f"{run_id}.jsonl"
+        states: dict[str, str] = {}
+        data = path.read_bytes() if path.is_file() else b""
+        for raw in data[: data.rfind(b"\n") + 1].split(b"\n"):
+            if b'"type":"call"' not in raw:
+                continue
+            record = json.loads(raw)
+            if record.get("state"):
+                states[record["call_id"]] = record["state"]
+        return sum(1 for state in states.values() if state == "queued")
+
+    def wait_in_flight(self, route: str | None = None, min_queued: int = 0) -> str:
         limit = self.clock() + WAIT_S
         while self.clock() < limit:
             run_id = self.live_run()
-            if run_id is not None and self.in_flight(run_id, route):
+            if (
+                run_id is not None
+                and self.in_flight(run_id, route)
+                and self.queued(run_id) >= min_queued
+            ):
                 return run_id
             self.sleep(0.05)
         raise TourError("the mixed queue never had a call in flight")
 
-    def stop_in_flight(self, route: str | None = None) -> dict[str, Any]:
-        run_id = self.wait_in_flight(route)
+    def stop_in_flight(self, route: str | None = None, min_queued: int = 0) -> dict[str, Any]:
+        run_id = self.wait_in_flight(route, min_queued)
         requested = write_stop_request(self.root / "traces", run_id, source="tour")
         self.ran[QUEUE]["run_id"] = run_id
         latency = self.wait_for_ack(run_id)

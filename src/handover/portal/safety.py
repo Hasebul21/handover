@@ -19,6 +19,7 @@ SUMMARY_FIELDS = (
     "model_calls",
     "injection_suspected",
     "cost_usd",
+    "cost_per_request_usd",
 )
 
 

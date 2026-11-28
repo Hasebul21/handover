@@ -64,6 +64,12 @@ def summarize(
     else:
         begun = parse_ts(records[0]["ts"]) if records else ended_at
 
+    cost_by_request: dict[str, float] = {}
+    for r in model_finals:
+        request_id = r.get("request_id")
+        if request_id:
+            cost_by_request[request_id] = cost_by_request.get(request_id, 0.0) + r["cost_usd"]
+    handled = sum(1 for r in controls if r["control"] == "request_end")
     hits = count_rule_hits(records)
     previous = next((r for r in controls if r["control"] == "previous_run"), None)
     summary: dict[str, Any] = {
@@ -82,6 +88,12 @@ def summarize(
         "top_rules": top_rules(hits),
         "injection_suspected": sum(1 for r in controls if r["control"] == "injection_suspected"),
         "cost_usd": round(sum(r["cost_usd"] for r in model_finals), 6),
+        # The cost of each request that made a model call, and the model cost of the run
+        # divided by the requests it handled. None when it handled none.
+        "cost_by_request": {k: round(v, 6) for k, v in cost_by_request.items()},
+        "cost_per_request_usd": (
+            round(sum(r["cost_usd"] for r in model_finals) / handled, 6) if handled else None
+        ),
         "cost_estimated_usd": round(
             sum(r["cost_usd"] for r in model_finals if r.get("cost_estimated")), 6
         ),

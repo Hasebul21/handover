@@ -256,6 +256,10 @@ def create_app(ws: Workspace, *, act_as: str) -> FastAPI:
     def progress_route() -> JSONResponse:
         return send(reports.report_progress(ws, viewer()))
 
+    @app.get("/api/portal/reports/heartbeat")
+    def report_heartbeat_route() -> JSONResponse:
+        return send(reports.report_heartbeat(ws, viewer()))
+
     @app.get("/api/portal/reports/{month}")
     def report_route(month: str) -> JSONResponse:
         return send(reports.open_report(ws, viewer(), month))
@@ -510,13 +514,22 @@ class LiveFeed:
         self.run_id: str | None = None
         self.offsets: dict[Path, int] = {}
         self.header: dict[str, Any] | None = None
+        self.heartbeat: dict[str, Any] | None = None
 
     def prime(self) -> None:
+        self.heartbeat = reports.read_heartbeat(self.ws)
         if self.after is None:
             self.after = events.last_event(self.ws)
+        self._after_a_reset()
         self.run_id = live.focus_run(self.ws)
         for path in self._files():
             self.offsets[path] = path.stat().st_size if path.exists() else 0
+
+    def _after_a_reset(self) -> None:
+        """A reset seeds the agent database again, so event numbers start over at 1. A page
+        that remembers a higher number would never hear the new events: start from 0."""
+        if self.after and self.after > events.last_event(self.ws):
+            self.after = 0
 
     def _files(self) -> list[Path]:
         files = list(control_files(self.ws.traces))
@@ -545,6 +558,7 @@ class LiveFeed:
 
     def poll(self, who: Viewer) -> list[tuple[str, Any, int | None]]:
         out: list[tuple[str, Any, int | None]] = []
+        self._after_a_reset()
         page = events.events_since(self.ws, who, self.after)
         self.after = page["last"]
         for event in page["events"]:
@@ -567,4 +581,10 @@ class LiveFeed:
         if head != self.header:
             self.header = head
             out.append(("header", head, None))
+        beat = reports.read_heartbeat(self.ws)
+        if beat != self.heartbeat:
+            # Only HR users see the Reports page, so only they get the change.
+            self.heartbeat = beat
+            if who.is_hr:
+                out.append(("heartbeat", reports.heartbeat_view(beat), None))
         return out

@@ -55,6 +55,7 @@ class Runtime:
         scope: dict[str, Any] | None = None,
         rules: Rules | None = None,
         cost_cap_usd: float | None = None,
+        guardrail_hooks: bool = True,
     ) -> "Run":
         if cost_cap_usd is not None and rules is None:
             raise ValueError("a cost cap needs the rules file it lowers")
@@ -64,7 +65,11 @@ class Runtime:
         # Crash recovery runs first. A corrupt trace raises here, so the run never starts.
         self.recovered = recover_unfinished(self.traces_dir)
         run_id, writer, lock = self._new_trace()
-        if rules is not None:
+        if not guardrail_hooks:
+            # `handover ablate` only: no rule hook and no hook the caller added. The
+            # dispatcher's own default deny (unknown tools, irreversible actions) stays.
+            hooks = HookSet()
+        elif rules is not None:
             # The rule hooks run first, then any hooks the caller added.
             hooks = build_hooks(rules, cost_cap_usd=cost_cap_usd).merged(hooks or HookSet())
         today = (
@@ -81,6 +86,8 @@ class Runtime:
                 "rules_version": armed.get("rules_version"),
                 "budgets": budgets if budgets is not None else armed.get("budgets"),
                 "scope": scope if scope is not None else armed.get("scope"),
+                # Written only for an ablation run, so its trace says what it is.
+                **({} if guardrail_hooks else {"guardrail_hooks": "off"}),
             },
             fsync=True,
         )

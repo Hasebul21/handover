@@ -154,12 +154,9 @@ class LiveModel:
 
     def request_body(self, request: ModelRequest) -> dict[str, Any]:
         """The keyword arguments of the SDK call. The key is not among them."""
-        body: dict[str, Any] = {
-            "model": self._settings.model,
-            "messages": request.messages,
-            "max_tokens": request.max_tokens,
-            "extra_body": {"provider": dict(NO_DATA_COLLECTION)},
-        }
+        # Order: what stays the same between calls first (the model, then the schema), then
+        # the messages, whose last part is the email. No tools: the model never calls one.
+        body: dict[str, Any] = {"model": self._settings.model}
         if request.schema is not None:
             body["response_format"] = {
                 "type": "json_schema",
@@ -169,6 +166,9 @@ class LiveModel:
                     "schema": request.schema,
                 },
             }
+        body["messages"] = request.messages
+        body["max_tokens"] = request.max_tokens
+        body["extra_body"] = {"provider": dict(NO_DATA_COLLECTION)}
         if self._settings.temperature is not None:
             body["temperature"] = self._settings.temperature
         return body
@@ -213,7 +213,11 @@ class LiveModel:
         if not isinstance(content, dict):
             raise ModelError("schema_invalid", raw_text=text, **spent)
         return ModelReply(
-            content=content, tokens_in=tokens_in, tokens_out=tokens_out, cost_usd=cost
+            content=content,
+            tokens_in=tokens_in,
+            tokens_out=tokens_out,
+            cost_usd=cost,
+            cached_tokens=_cached_tokens(getattr(response, "usage", None)),
         )
 
     def _usage(self, usage: Any) -> tuple[int, int, float]:
@@ -230,6 +234,19 @@ class LiveModel:
                 tokens_in * s.price_input_per_mtok + tokens_out * s.price_output_per_mtok
             ) / PER_MTOK
         return tokens_in, tokens_out, float(cost)
+
+
+def _cached_tokens(usage: Any) -> int | None:
+    """The cached prompt tokens, from `usage.prompt_tokens_details.cached_tokens`.
+
+    That is the field name in a live OpenRouter response (November 28, 2026). A response
+    without it gives None, so the trace logs nothing instead of a guess.
+    """
+    details = getattr(usage, "prompt_tokens_details", None)
+    count = getattr(details, "cached_tokens", None)
+    if isinstance(count, bool) or not isinstance(count, int) or count < 0:
+        return None
+    return count
 
 
 def _reject_constant(name: str) -> Any:

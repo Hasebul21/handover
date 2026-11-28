@@ -14,7 +14,7 @@ STEP_5 = [f"S-LEAVE-{n:02d}" for n in range(1, 12)]
 STEP_7 = [f"S-SEC-{n:02d}" for n in range(1, 15)]
 INFO = [f"S-INFO-{n:02d}" for n in range(1, 11)]
 REPORT = [f"S-REPORT-{n:02d}" for n in range(1, 11)]
-MEET = [f"S-MEET-{n:02d}" for n in range(1, 10)]
+MEET = [f"S-MEET-{n:02d}" for n in range(1, 11)]
 ALL_ROWS = STEP_4 + STEP_5 + STEP_7 + INFO + REPORT + MEET
 
 

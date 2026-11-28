@@ -14,7 +14,7 @@ edit-and-retry fixes them all:
 import hashlib
 import math
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -50,6 +50,13 @@ class Rules:
     @property
     def version(self) -> str:
         return self.data.meta.rules_version
+
+    def with_clock(self, clock: Any) -> "Rules":
+        """The same rules with a newer `clock` section. Nothing else changes, and the
+        fingerprint stays the one of the file read at start-up."""
+        if clock == self.data.clock:
+            return self
+        return replace(self, data=self.data.model_copy(update={"clock": clock}))
 
     def clock_today(self) -> str | None:
         """The fixed date for the run, or None when the clock is the system clock."""
@@ -112,6 +119,28 @@ class _UniqueKeyLoader(yaml.SafeLoader):
                 self.duplicates.append(f"line {line}: duplicate key {key!r}")
             seen.add(key)
         return super().construct_mapping(node, deep=deep)
+
+
+CLOCK_BLOCK = re.compile(r"^clock:[ \t]*\n((?:[ \t]+\S.*\n|[ \t]*\n)+)", re.MULTILINE)
+
+
+def read_clock(path: Path | str, fallback: Any = None) -> Any:
+    """The `clock` section of the rules file as it is on disk now, and nothing else.
+
+    The sandbox date is not policy. It can move while the agent and the portal run, so each
+    poll reads it again. Every other rule is read once, at start-up. When the section cannot
+    be read, `fallback` (the section read at start-up) is returned.
+    """
+    from handover.policy.schema import Clock
+
+    try:
+        text = Path(path).read_text(encoding="utf-8") + "\n"
+        found = CLOCK_BLOCK.search(text)
+        if found is None:
+            return fallback
+        return Clock(**yaml.safe_load("clock:\n" + found.group(1))["clock"])
+    except (OSError, ValueError, TypeError, KeyError, yaml.YAMLError, ValidationError):
+        return fallback
 
 
 def load_rules(path: Path | str) -> Rules:

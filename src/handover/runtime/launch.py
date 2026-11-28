@@ -73,3 +73,15 @@ def portal_act_as(portal: str, employee_id: str) -> str | None:
     except httpx.HTTPError as exc:
         return type(exc).__name__
     return None
+
+
+def tracked_paths(root: Path) -> frozenset[str]:
+    """Every path git tracks under `root`, relative to it. Empty when `root` is not a git
+    checkout, so a plain copy of the folders resets everything it holds."""
+    try:
+        done = subprocess.run(
+            ["git", "ls-files", "-z"], cwd=root, capture_output=True, check=True, timeout=30
+        )
+    except (OSError, subprocess.SubprocessError):
+        return frozenset()
+    return frozenset(p for p in done.stdout.decode("utf-8", "replace").split("\0") if p)

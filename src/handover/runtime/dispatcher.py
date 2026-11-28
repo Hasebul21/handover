@@ -1031,7 +1031,7 @@ class Dispatcher:
             call_id,
             State.COMPLETED,
             reply_redacted=redact(reply.content, schema_enums(proposal.request.schema)),
-            tokens={"in": reply.tokens_in, "out": reply.tokens_out},
+            tokens=_tokens(reply),
             cost_usd=round(reply.cost_usd, 6),
             cost_estimated=False,
             duration_ms=self._elapsed_ms(started),
@@ -1380,3 +1380,11 @@ def _call_threadsafe(loop: asyncio.AbstractEventLoop, callback: Callable[[], Any
         loop.call_soon_threadsafe(callback)
     except RuntimeError:
         pass  # the loop is closed: nothing waits any more
+
+
+def _tokens(reply: Any) -> dict[str, int]:
+    """The token counts of a reply. `cached` appears only when the provider returned it."""
+    tokens = {"in": reply.tokens_in, "out": reply.tokens_out}
+    if reply.cached_tokens is not None:
+        tokens["cached"] = reply.cached_tokens
+    return tokens

@@ -231,6 +231,9 @@ def test_the_stop_button_stops_a_real_run(tmp_path):
     [requested] = [r for r in records if r.get("control") == "stop_requested"]
     [ack] = [r for r in records if r.get("control") == "stop_acknowledged"]
     assert requested["source"] == "portal"
+    # The stop found the read in flight with its write and read-back queued behind it.
+    assert requested["active_call_ids"] and requested["queued_call_ids"]
+    assert ack["final_states"].get("cancelled", 0) >= 2
     assert records[-1]["control"] == "run_summary" and records[-1]["outcome"] == "stopped"
     assert ack["latency_ms"] < 2000
     assert header["state"] == "stopped" and header["stop"]["latency_ms"] == ack["latency_ms"]
@@ -283,6 +286,26 @@ def test_the_live_feed_sends_status_events_records_and_the_header(tmp_path):
     assert re.search(r"^id: \d+$", body, re.M)
     # A new connection with no `after` starts at the newest event.
     assert "event: status" not in fresh
+
+
+def test_the_reports_page_shows_the_heartbeat_line_and_the_feed_carries_it(tmp_path):
+    """The Reports page has one heartbeat line, read from the GET route, with the run ID
+    linked to its trace on the Safety page. The live feed sends the line when it changes."""
+    root = demo_workspace(tmp_path)
+    run_all([root])
+    with client(root) as box:
+        beat = box.get("/api/portal/reports/heartbeat").json()
+        assert beat["line"].startswith("report heartbeat: ")
+        assert beat["last_check_at"]
+        # The run just made no scheduled report (the date is not a new month), so the line
+        # says there is none yet, and nothing is linked.
+        assert beat["run"] is None and "no successful scheduled report run yet" in beat["line"]
+        page = box.get("/").text
+        reports = page[page.index("page === 'reports'") :]
+        reports = reports[: reports.index("<!-- ============ Safety")]
+        assert reports.count('id="heartbeat-line"') == 1
+        assert "openTrace(heartbeat.run.run_id)" in reports
+        assert 'addEventListener("heartbeat"' in box.get("/static/app.js").text
 
 
 # --- each feature's Try it arrives on its own page with the right status ---
@@ -421,3 +444,49 @@ def test_the_try_list_names_each_scenario_and_its_employee(tmp_path):
     assert len(found) == 12
     assert found["S-FUND-01"]["employee_id"] == "E011"
     assert Path(found["S-LEAVE-02"]["title"]).name  # a plain title
+
+
+# --- Reset moves only run-time files ---
+
+
+def test_reset_in_a_copy_of_the_repository_leaves_every_tracked_file_in_place(tmp_path):
+    """Reset archives what a run made. The saved examples under traces/ and outputs/ are
+    tracked by git, so `git status` must list no tracked path after a Reset."""
+    import subprocess
+
+    copy = tmp_path / "copy"
+    subprocess.run(
+        ["git", "clone", "-q", "--local", str(REPO), str(copy)], check=True, capture_output=True
+    )
+    tracked = subprocess.run(
+        ["git", "ls-files", "traces", "outputs", "mailbox"],
+        cwd=copy,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.split()
+    assert "traces/examples/fund-request.jsonl" in tracked
+    # What a run leaves behind, next to the saved examples.
+    (copy / "traces" / "run-20261128-0001.jsonl").write_text("{}\n")
+    (copy / "outputs" / "cases" / "E011").mkdir(parents=True)
+    (copy / "outputs" / "cases" / "E011" / "CASE-1.json").write_text("{}")
+    (copy / "outputs" / "reports").mkdir(parents=True, exist_ok=True)
+    (copy / "outputs" / "reports" / "leave-report-2026-11.md").write_text("# report")
+    (copy / "mailbox" / "outbox" / "n.json").write_text("{}")
+    (copy / "data").mkdir(exist_ok=True)
+
+    from handover.web import actions
+
+    done = actions.reset(Workspace.at(copy))
+    status = subprocess.run(
+        ["git", "status", "--porcelain"], cwd=copy, check=True, capture_output=True, text=True
+    ).stdout.splitlines()
+    assert [line for line in status if not line.startswith("??")] == [], status
+    for path in tracked:
+        assert (copy / path).is_file(), f"reset removed the tracked file {path}"
+    archive = copy / done["archived"]
+    assert (archive / "traces" / "run-20261128-0001.jsonl").is_file()
+    assert (archive / "outputs" / "cases" / "E011" / "CASE-1.json").is_file()
+    assert (archive / "outputs" / "reports" / "leave-report-2026-11.md").is_file()
+    assert not (archive / "traces" / "examples").exists()
+    assert not (copy / "traces" / "run-20261128-0001.jsonl").exists()

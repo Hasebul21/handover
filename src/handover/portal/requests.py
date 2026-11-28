@@ -76,6 +76,8 @@ class RequestInfo:
     start: dict[str, Any] | None = None
     end: dict[str, Any] | None = None
     scope_employee: str | None = None
+    cost_usd: float = 0.0
+    model_calls: int = 0
 
     @property
     def employee_id(self) -> str | None:
@@ -116,16 +118,26 @@ def _records(path: Path) -> list[dict[str, Any]]:
     found = []
     data = path.read_bytes()
     for raw in data[: data.rfind(b"\n") + 1].split(b"\n"):
-        if b'"control"' not in raw:
+        if b'"control"' not in raw and b'"cost_usd"' not in raw:
             continue
         try:
             record = json.loads(raw)
         except ValueError:
             continue
-        if isinstance(record, dict) and record.get("control") in WATCHED:
+        if isinstance(record, dict) and (
+            record.get("control") in WATCHED or _model_cost(record) is not None
+        ):
             found.append(record)
     _PARSED[path] = (key, found)
     return found
+
+
+def _model_cost(record: dict[str, Any]) -> float | None:
+    """The cost of a finished model call, or None for any other record."""
+    cost = record.get("cost_usd")
+    if record.get("type") != "call" or not isinstance(cost, int | float):
+        return None
+    return float(cost)
 
 
 def trace_files(ws: Workspace) -> list[Path]:
@@ -144,6 +156,11 @@ def index(ws: Workspace) -> dict[str, RequestInfo]:
             run_id = record.get("run_id")
             if run_id and run_id not in info.run_ids:
                 info.run_ids.append(run_id)
+            cost = _model_cost(record)
+            if cost is not None:
+                info.cost_usd += cost
+                info.model_calls += 1
+                continue
             control = record["control"]
             if control == "route":
                 info.route = record
@@ -221,6 +238,8 @@ def summary(info: RequestInfo, timeline: list[dict[str, Any]]) -> dict[str, Any]
         "held_fields": held,
         "case_id": last.get("case_id"),
         "assigned_to": last.get("assigned_to") or [],
+        "cost_usd": round(info.cost_usd, 6),
+        "model_calls": info.model_calls,
         "started_at": start.get("ts") or route_record.get("ts"),
         "ended_at": end.get("ts"),
         "href": request_href(info.request_id),

@@ -207,8 +207,9 @@ ROUTE_EXAMPLES: tuple[tuple[str, str, str, dict[str, Any]], ...] = (
 )
 
 
-def _route_user(channel: str, blocks: list[str]) -> str:
-    return "\n".join([f"Channel: {channel}", *blocks, REMINDER])
+def _route_user(channel: str, blocks: list[str], hint: str | None = None) -> str:
+    head = [f"Channel: {channel}"] + ([hint] if hint else [])
+    return "\n".join([*head, *blocks, REMINDER])
 
 
 def build_route_request(
@@ -226,13 +227,15 @@ def build_route_request(
         ]
         messages.append({"role": "user", "content": _route_user(channel, blocks)})
         messages.append({"role": "assistant", "content": json.dumps(reply)})
-    final = _route_user(message.channel, _parts(message, nonce))
+    hint = None
     if exclude is not None:
-        # ROUTE-05: the handler for this label found the request is not of its type.
-        final += (
-            f"\n\nThe label {exclude} was tried, and its handler found the request is not "
+        # ROUTE-05: the handler for this label found the request is not of its type. The
+        # hint goes before the email, so the email stays the last part of the prompt.
+        hint = (
+            f"The label {exclude} was tried, and its handler found the request is not "
             "of that type. Choose the label that fits best among the others."
         )
+    final = _route_user(message.channel, _parts(message, nonce), hint)
     messages.append({"role": "user", "content": final})
     return ModelRequest(
         messages=messages,
@@ -302,9 +305,9 @@ def build_repair_request(
     user = "\n".join(
         [
             f"Schema name: {original.schema_name}",
-            f"Repair: {number} of 2",
             "Schema:",
             json.dumps(original.schema, sort_keys=True),
+            f"Repair: {number} of 2",
             "Errors:",
             *errors,
             data_block(nonce, "invalid_reply", reply_text),

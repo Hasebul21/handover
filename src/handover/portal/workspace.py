@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from handover import clock
-from handover.policy.rules import Rules, load_rules
+from handover.policy.rules import Rules, load_rules, read_clock
 
 
 @dataclass(frozen=True)
@@ -60,7 +60,8 @@ class Workspace:
         return self._rules[0]
 
     def today(self) -> date:
-        return clock.today(self.rules().data.clock)
+        # The sandbox date is read from the file each time: it can move while the portal runs.
+        return clock.today(read_clock(self.rules_path, self.rules().data.clock))
 
     @contextmanager
     def hr(self) -> Iterator[sqlite3.Connection]:

@@ -14,6 +14,7 @@ from handover.dbfile import holds_something_else
 from handover.env import DEFAULT_ENV_FILE
 from handover.policy.rules import RulesError, load_rules
 from handover.policy.startup import StartupError, load_startup
+from handover.report.heartbeat import heartbeat_line
 from handover.runtime.stopfile import RUN_ID
 from handover.sandbox.schema import TABLES
 from handover.sandbox.seed import SeedError, SeedPolicy, seed_database
@@ -173,6 +174,36 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="DIR",
         help="write eval-<model>.json and each row's trace and outbox here",
     )
+
+    ablate = sub.add_parser(
+        "ablate",
+        help="replay the Trap Pack with the guardrail hooks off, then on, in a temporary copy",
+    )
+    ablate.add_argument("--out", default=None, metavar="DIR", help="where to save both tables")
+    ablate.add_argument("--run-id", default=None, metavar="ID", help="the ID saved in the tables")
+
+    demo = sub.add_parser(
+        "demo-check",
+        help="reset the sandbox, run the demo task end to end, check its outputs, several times",
+    )
+    demo.add_argument("--runs", type=int, default=5, help="how many runs (default 5)")
+    demo.add_argument(
+        "--model",
+        default="live",
+        choices=["stub", "live"],
+        help="live (needs the key in .env, the default) or stub (scripted replies, no key)",
+    )
+    demo.add_argument(
+        "--cassette", default=None, metavar="FILE", help="replay a recorded live run, no network"
+    )
+    demo.add_argument(
+        "--record-cassette",
+        default=None,
+        metavar="FILE",
+        help="with --model live: save the replies of the first good run as a cassette",
+    )
+    demo.add_argument("--out", default=None, metavar="DIR", help="where to save the result")
+    demo.add_argument("--run-id", default=None, metavar="ID", help="the ID saved in the result")
 
     rules = sub.add_parser("rules", help="work with the rules file")
     rules_sub = rules.add_subparsers(dest="rules_command", metavar="ACTION", required=True)
@@ -499,20 +530,6 @@ def tour_command(args: argparse.Namespace) -> int:
         return 2
 
 
-def heartbeat_line(beat: dict) -> str:
-    """The scheduled report's heartbeat: the last successful run, or that there is none."""
-    if beat.get("last_success_at") is None:
-        return (
-            "report heartbeat: no successful scheduled report run yet "
-            f"(last check {beat.get('last_check_at')})"
-        )
-    return (
-        f"report heartbeat: last successful scheduled run {beat['last_success_run_id']} for "
-        f"{beat['last_success_month']} at {beat['last_success_at']} "
-        f"(last check {beat.get('last_check_at')})"
-    )
-
-
 def eval_command(args: argparse.Namespace) -> int:
     """Run each scenario row through the real loop and report which pass. Exit 1 on a fail."""
     import json
@@ -654,6 +671,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         return report_command(args)
     if args.command == "eval":
         return eval_command(args)
+    if args.command == "demo-check":
+        from handover.evals.demo_check import demo_check_command
+
+        return demo_check_command(args)
+    if args.command == "ablate":
+        from handover.evals.ablation import ablate_command
+
+        return ablate_command(args)
     if args.command == "trace":
         if args.trace_command == "verify":
             return trace_verify_command(Path(args.traces), args.run_id, Path(args.state))

@@ -152,7 +152,8 @@ def test_a_real_tour_runs_the_unattended_scene_and_issues_a_real_stop(tmp_path):
                         "seconds": 0.2,
                         "kind": "stop",
                         "queue": ["S-FUND-04", "S-LEAVE-03", "S-INFO-01"],
-                        "stop_on_route": "leave_request",
+                        "stop_on_route": "fund_request",
+                        "min_queued": 1,
                         "page": "chatbot",
                         "caption": "Real stop issued by the tour script.",
                     },
@@ -192,7 +193,11 @@ def test_a_real_tour_runs_the_unattended_scene_and_issues_a_real_stop(tmp_path):
     stopped = read_trace(root / "traces" / f"{note['stopped_run_id']}.jsonl").records
     [requested] = [r for r in stopped if r.get("control") == "stop_requested"]
     assert requested["source"] == "tour" and requested["active_call_ids"]
+    # The stop always has queued calls behind the active one, and cancels them.
+    assert requested["queued_call_ids"], "the stop found nothing queued"
+    [acknowledged] = [r for r in stopped if r.get("control") == "stop_acknowledged"]
+    assert acknowledged["final_states"].get("cancelled", 0) >= 2
     assert stopped[-1]["control"] == "run_summary" and stopped[-1]["outcome"] == "stopped"
     assert note["stop_latency_ms"] is not None and note["stop_latency_ms"] < 2000
-    # The leave read was in flight; the information update behind it never started.
+    # The fund read was in flight; the information update behind it never started.
     assert list((root / "mailbox" / "inbox").glob("*-1301.json"))

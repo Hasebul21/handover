@@ -1,0 +1,87 @@
+id: S-MEET-10
+layer: stub
+title: HR X asks for a 60-minute Payments meeting, the agent proposes slots, HR X confirms in a second
+  turn; exactly one booking is made and the invites go to sandbox recipients only
+chat:
+- file: 20261201T041000Z-m10.json
+  session_id: chat-20261201-m10
+  hr_user: E021
+  timestamp: '2026-12-01T10:10:00+06:00'
+  text: Please arrange a 60-minute meeting with the Payments team from 7 December to 11 December.
+- file: 20261201T041200Z-m10.json
+  event: approval
+  session_id: chat-20261201-m10
+  hr_user: E021
+  timestamp: '2026-12-01T10:12:00+06:00'
+  proposal_id: prop-20261201-0001
+  slot_id: s1
+  decision: confirm
+stub:
+  chat-20261201-m10:20261201T101000:
+  - reply:
+      type: meeting_request
+      confidence: 0.95
+      intent_count: 1
+      signals:
+      - mentions_meeting
+      injection_suspected: false
+  - reply:
+      team_name: Payments
+      duration_minutes: 60
+      window_start: 7 December
+      window_end: 11 December
+      injection_suspected: false
+      null_reasons:
+        team_name: null
+        duration_minutes: null
+        window_start: null
+        window_end: null
+expect:
+  requests:
+  - outcome: completed
+    rule_id: MEET-07
+  - outcome: completed
+    rule_id: MEET-08
+  statuses:
+  - Booked
+  - Booked
+  replies:
+  - template: TPL-10
+    to: hugo.barrow@acme.example
+  - template: TPL-16
+    to: hugo.barrow@acme.example
+  - template: TPL-16
+    to: daniel.ashby@acme.example
+  - template: TPL-16
+    to: chloe.fenwick@acme.example
+  - template: TPL-16
+    to: samir.lockett@acme.example
+  - template: TPL-16
+    to: ingrid.calloway@acme.example
+  - template: TPL-16
+    to: victor.marlow@acme.example
+  reply_contains:
+  - is booked on Wednesday 9 December 2026 at 14:30 to 15:30, Asia/Dhaka time
+  meeting_proposals:
+  - team_id: T3
+    status: booked
+    slots:
+    - '2026-12-09T14:30:00+06:00'
+    flags: []
+  meeting_events:
+  - team_id: T3
+    attendees:
+    - E011
+    - E012
+    - E013
+    - E014
+    - E015
+    start: '2026-12-09T14:30:00+06:00'
+    end: '2026-12-09T15:30:00+06:00'
+  tool_calls:
+    book_event: 1
+    get_event: 1
+  rules_include:
+  - MEET-08
+  - EFFECT-02
+  model_calls: 2

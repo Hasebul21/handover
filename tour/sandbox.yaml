@@ -1,6 +1,9 @@
 # Sandbox settings for `handover tour`. The same as config/sandbox.yaml, except that the
-# leave endpoints answer slowly, so the mixed-queue scene's stop finds a read in flight
-# and queued work behind it. The fund, info, report and meeting scenes are not slowed.
+# leave and fund endpoints answer slowly. The simulated latency of the leave reads makes
+# the mixed-queue scene's stop find a read in flight, and the fund reads' makes a fund request
+# last long enough for the Requests page to show In progress, then Approved, and for a stop to
+# find a read in flight with its write and read-back queued behind it. The info, report and
+# meeting scenes are not slowed.
 today: "2026-12-01"          # the sandbox clock. A Tuesday
 port: 8731                   # the service listens on 127.0.0.1 only
 slow_ms: 5000                # extra delay for a group with the fault "slow"
@@ -11,5 +14,5 @@ groups:
   leave: { latency_ms: 3000, fault: none }     # slow, so the tour's stop finds a read in flight
   attendance: { latency_ms: 400, fault: none }
   calendar: { latency_ms: 400, fault: none }
-  fund: { latency_ms: 50, fault: none }
+  fund: { latency_ms: 1500, fault: none }      # simulated latency, so the Requests page shows In progress before Approved
   writes: { latency_ms: 150, fault: none }

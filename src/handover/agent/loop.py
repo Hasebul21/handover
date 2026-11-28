@@ -39,6 +39,7 @@ from handover.agent.status import StatusEvents
 from handover.agent.stub_book import KeyedScriptedModel, load_book
 from handover.mailbox.inbox import Inbox, InboxConfig, InboxItem
 from handover.mailbox.outbox import Outbox
+from handover.policy.rules import read_clock
 from handover.policy.startup import Startup, load_startup
 from handover.report.month import has_ended, month_before, next_month
 from handover.router.router import RouteDecision
@@ -114,6 +115,9 @@ class LoopConfig:
     # The eval harness only: calls proposed through the request's own dispatcher before
     # its handler runs, standing in for a model that tries a tool. Every hook applies.
     before_handler: Callable[[RequestContext], Awaitable[None]] | None = None
+    # `handover ablate` only, on a temporary copy: run with every guardrail hook off. No
+    # command line flag sets this.
+    guardrail_hooks: bool = True
     # Start the monthly report when the sandbox date enters a new month (decision 31).
     auto_report: bool = True
     # `handover report`: run this one report request, then exit.
@@ -318,6 +322,7 @@ class _Worker:
             hooks=HookSet.of(scope.hooks()),
             rules=self.rules,
             cost_cap_usd=self.startup.cost_cap_usd,
+            guardrail_hooks=self.cfg.guardrail_hooks,
         )
         holder["run_id"] = run.run_id
         for recovered in self.runtime.recovered:
@@ -409,7 +414,11 @@ class _Worker:
     # --- the monthly report that starts by itself ---
 
     def _month_now(self) -> tuple[str, Any]:
-        today = clock.today(self.rules.data.clock)
+        # The date is read again on every poll, so it can move while the loop runs. Every
+        # handler asks `ctx.rules` for it, so the rules the worker holds take the new clock.
+        rule = read_clock(self.cfg.path(self.cfg.rules_path), self.rules.data.clock)
+        self.rules = self.rules.with_clock(rule)
+        today = clock.today(rule)
         return today.strftime("%Y-%m"), today
 
     def due_report(self) -> ReportItem | None:

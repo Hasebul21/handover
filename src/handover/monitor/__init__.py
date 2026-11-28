@@ -182,7 +182,15 @@ def _control_line(state: MonitorState, record: dict[str, Any], seq: Any) -> str 
             extra += f" rules {escape(', '.join(rules))}"
         return f"#{seq} {escape(str(record.get('request_id')))} {control}{extra}  | {_tail(state)}"
     if control == "run_summary":
-        return f"#{seq} run ended {record.get('outcome')}{_top_rules(state)}  | {_tail(state)}"
+        per_request = record.get("cost_per_request_usd")
+        cost = (
+            f" | cost per request {per_request:.6f} USD"
+            if isinstance(per_request, int | float)
+            else ""
+        )
+        return (
+            f"#{seq} run ended {record.get('outcome')}{_top_rules(state)}{cost}  | {_tail(state)}"
+        )
     return None
 
 

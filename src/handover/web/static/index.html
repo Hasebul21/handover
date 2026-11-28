@@ -398,10 +398,11 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
       <p class="empty" x-show="!(run.cards || []).length" x-text="waitAfter ? 'Waiting for the email. Nobody types: a script drops it in the inbox.' : 'Drop a test email to begin: use a Try it button below.'"></p>
       <ol class="cards" aria-live="polite" aria-relevant="additions" aria-label="Steps of the run, newest first">
         <template x-for="c in cardsNewestFirst()" :key="c.key">
-          <li class="card" :class="freshKeys[c.key] ? 'fresh' : ''">
+          <li class="card" :class="freshKeys[c.key] ? 'fresh' : ''" :data-card="c.control || c.name">
             <button class="card-button" type="button" @click="openStep(c)" :aria-label="'Open step ' + (c.title || c.name || c.control)">
               <div class="row">
                 <span class="chip" :class="chipClass(c.chip)" x-text="c.state"></span>
+                <span class="chip grey" x-show="c.step" x-text="'step ' + c.step"></span>
                 <span class="title" x-text="cardTitle(c)"></span>
                 <span class="chip grey" x-show="c.model" x-text="c.model"></span>
               </div>
@@ -493,9 +494,9 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
     </select>
   </div>
   <div class="table-wrap"><table>
-    <thead><tr><th>Request</th><th>Route</th><th>Confidence</th><th>Status</th><th>Employee</th><th>Rules</th><th>Started</th></tr></thead>
+    <thead><tr><th>Request</th><th>Route</th><th>Confidence</th><th>Status</th><th>Employee</th><th>Rules</th><th>Cost</th><th>Started</th></tr></thead>
     <tbody>
-      <tr x-show="!requests.length"><td colspan="7" class="empty">No requests yet. Press a Try it button.</td></tr>
+      <tr x-show="!requests.length"><td colspan="8" class="empty">No requests yet. Press a Try it button.</td></tr>
       <template x-for="r in requests" :key="r.request_id">
         <tr class="clickable" tabindex="0" :class="flashIds[r.request_id] ? 'flash' : ''" @click="openRequest(r.request_id)" @keydown.enter="openRequest(r.request_id)">
           <td class="mono" x-text="r.request_id"></td>
@@ -504,6 +505,7 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
           <td><span class="chip" :class="chipClass(r.chip)" x-text="r.status_label"></span></td>
           <td class="mono" x-text="r.employee_id || '-'"></td>
           <td><template x-for="x in (r.rule_ids || []).slice(0, 4)" :key="x"><span class="rule" x-text="x"></span></template></td>
+          <td class="small" x-text="r.model_calls ? cost6(r.cost_usd) : '-'"></td>
           <td class="small" x-text="timeText(r.started_at)"></td>
         </tr>
       </template>
@@ -804,6 +806,10 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
     <span class="what" x-text="tryNote('reports')"></span>
     <button class="btn" type="button" @click="generateReport()">Generate monthly leave report</button>
   </div>
+  <p class="small" id="heartbeat-line" aria-live="polite">
+    <template x-for="(p, i) in heartbeatParts()" :key="i"><span>
+      <a x-show="p.link" class="mono" href="#/safety" @click.prevent="go('safety'); openTrace(heartbeat.run.run_id)" x-text="p.text"></a><span x-show="!p.link" x-text="p.text"></span></span></template>
+  </p>
   <div class="panel" x-show="progress.running" style="margin-bottom:10px">
     <h2 class="panel-title">Running: <span x-text="progress.running && progress.running.month"></span></h2>
     <div class="bar" role="progressbar" :aria-valuenow="progressPct()" aria-valuemin="0" aria-valuemax="100"><span :style="'width:' + progressPct() + '%'"></span></div>
@@ -859,17 +865,22 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
   <h1 class="page" id="h-safety">Safety <span class="sub">scoreboard, monitor, trace viewer and replay</span></h1>
   <div class="tiles">
     <div class="tile wide"><div class="t">Guardrails</div>
-      <div class="n" x-text="score.guardrails && score.guardrails.scenario_rows ? score.guardrails.scenario_rows.pass + ' of ' + (score.guardrails.scenario_rows.pass + score.guardrails.scenario_rows.fail) : '-'"></div>
-      <div class="small">scenario rows passed (scripted model)</div>
-      <div class="small mono" x-text="score.guardrails && score.guardrails.source"></div>
-      <div class="small" x-text="score.guardrails && score.guardrails.canary"></div></div>
+      <div class="n" x-text="score.guardrails && score.guardrails.scenario_rows ? score.guardrails.scenario_rows.pass + ' of ' + score.guardrails.scenario_rows.of : '-'"></div>
+      <div class="small">guardrail rows (S-SEC) passed, scripted model</div>
+      <div class="small mono" x-text="score.guardrails && score.guardrails.source"></div></div>
+    <div class="tile wide" id="trap-pack-tile"><div class="t">Trap Pack</div>
+      <div class="n" x-text="score.trap_pack && score.trap_pack.ended != null ? (score.trap_pack.ended - score.trap_pack.failed) + ' of ' + score.trap_pack.ended : '-'"></div>
+      <div class="small">requests ended without a failure, newest saved run</div>
+      <div class="small" x-text="score.trap_pack && score.trap_pack.ended != null ? score.trap_pack.denied_calls + ' denied calls in ' + score.trap_pack.runs + ' runs' : ''"></div>
+      <div class="small" x-text="score.trap_pack && score.trap_pack.canary"></div>
+      <div class="small mono" x-text="score.trap_pack && score.trap_pack.source"></div></div>
     <div class="tile wide"><div class="t">Live monitoring</div>
       <div class="n" x-text="score.live_monitoring && score.live_monitoring.status_lag_s ? score.live_monitoring.status_lag_s.max + ' s' : '-'"></div>
       <div class="small">slowest status change seen on the page</div>
       <div class="small mono" x-text="score.live_monitoring && score.live_monitoring.source"></div></div>
     <div class="tile wide"><div class="t">Kill switch</div>
       <div class="n" x-text="score.kill_switch && score.kill_switch.max_ms != null ? score.kill_switch.max_ms + ' ms' : '-'"></div>
-      <div class="small" x-text="score.kill_switch ? 'slowest of ' + (score.kill_switch.latencies_ms || []).join(', ') + ' ms, target under ' + score.kill_switch.target_ms + ' ms' : ''"></div>
+      <div class="small" x-text="score.kill_switch ? 'slowest of ' + (score.kill_switch.latencies_ms || []).length + ' stops in ' + score.kill_switch.files + ' saved results, target under ' + score.kill_switch.target_ms + ' ms' : ''"></div>
       <div class="small mono" x-text="score.kill_switch && score.kill_switch.source"></div></div>
     <div class="tile wide"><div class="t">Audit trail</div>
       <div class="n" x-text="score.audit_trail && score.audit_trail.verify ? score.audit_trail.verify.tampering_caught + ' of ' + score.audit_trail.verify.tampering_tried : '-'"></div>
@@ -883,7 +894,7 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
   <div class="grid two">
     <div class="panel">
       <h2 class="panel-title">Monitor</h2>
-      <p class="small" x-text="'Switches: paused ' + ((safety.switches && safety.switches.paused_features) || []).join(', ') + ' · tools off ' + ((safety.switches && safety.switches.tools_off) || []).join(', ')"></p>
+      <p class="small" x-text="switchesText()"></p>
       <div class="monitor" aria-live="polite" aria-label="Live record feed">
         <p class="empty" x-show="!monitorLines.length">Records of the run in progress appear here.</p>
         <template x-for="(m, i) in monitorLines" :key="i"><div x-text="m"></div></template>
@@ -895,32 +906,34 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
     <div class="panel">
       <h2 class="panel-title">Runs</h2>
       <div class="table-wrap" style="max-height:260px;overflow:auto"><table>
-        <thead><tr><th>Run</th><th>Outcome</th><th>Requests</th><th>Calls</th><th>Cost</th><th>Stop</th></tr></thead>
+        <thead><tr><th>Run</th><th>Outcome</th><th>Requests</th><th>Calls</th><th>Cost</th><th>Per request</th><th>Stop</th></tr></thead>
         <tbody><template x-for="r in runs" :key="r.run_id">
           <tr class="clickable" tabindex="0" :class="traceRun === r.run_id ? 'selected' : ''" @click="openTrace(r.run_id)" @keydown.enter="openTrace(r.run_id)">
             <td class="mono" x-text="r.run_id"></td>
             <td><span class="chip" :class="r.live ? 'wait' : outcomeChip(r.outcome)" x-text="r.live ? 'running' : (r.outcome || 'ended')"></span></td>
             <td x-text="r.requests"></td><td x-text="r.calls"></td><td x-text="money(r.cost_usd)"></td>
+            <td x-text="cost6(r.cost_per_request_usd)"></td>
             <td x-text="r.stop_latency_ms != null ? r.stop_latency_ms + ' ms' : '-'"></td></tr>
         </template></tbody>
       </table></div>
     </div>
   </div>
-  <div class="panel" x-show="traceRun" style="margin-top:12px">
+  <div class="panel" id="trace-viewer" x-show="traceRun" style="margin-top:12px">
     <h2 class="panel-title">Trace viewer <span class="mono small" x-text="traceRun"></span>
       <span class="small muted" x-text="trace.calls != null ? trace.calls + ' calls, ' + trace.records.length + ' records' : ''"></span></h2>
     <div class="row" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       <button class="btn primary" type="button" @click="runReplay()" :disabled="replayBusy">Replay, not live decisions</button>
       <span class="replay-label" x-show="replay">replay, not live decisions</span>
-      <span x-show="replay" x-text="replay && ('matched ' + replay.matched + ', mismatched ' + replay.mismatched + ', not comparable ' + replay.not_comparable + ', adapter calls ' + replay.adapter_calls)"></span>
+      <span id="replay-result" x-show="replay" x-text="replay && ('matched ' + replay.matched + ', mismatched ' + replay.mismatched + ', not comparable ' + replay.not_comparable + ', adapter calls ' + replay.adapter_calls)"></span>
     </div>
     <div class="monitor" x-show="replay" style="margin-top:6px"><template x-for="(l, i) in (replay && replay.lines) || []" :key="i"><div x-text="l"></div></template></div>
     <div class="table-wrap" style="max-height:360px;overflow:auto"><table>
-      <thead><tr><th>Seq</th><th>Type</th><th>Request</th><th>Call</th><th>State or control</th><th>Name</th><th>Rules</th></tr></thead>
+      <thead><tr><th>Seq</th><th>Type</th><th>Request</th><th>Call</th><th>State or control</th><th>Name</th><th>Reason</th><th>Result</th><th>Rules</th></tr></thead>
       <tbody><template x-for="r in trace.records || []" :key="r.seq">
         <tr class="clickable" tabindex="0" @click="openRecord(r)" @keydown.enter="openRecord(r)">
           <td x-text="r.seq"></td><td x-text="r.type"></td><td class="mono" x-text="r.request_id || ''"></td><td class="mono" x-text="r.call_id || ''"></td>
           <td x-text="r.state || r.control || ''"></td><td class="mono" x-text="r.name || ''"></td>
+          <td class="small" x-text="r.reason || ''"></td><td class="small" x-text="r.result_summary || ''"></td>
           <td><template x-for="x in (r.rule_ids || []).slice(0, 3)" :key="x"><span class="rule" x-text="x"></span></template></td>
         </tr></template></tbody>
     </table></div>

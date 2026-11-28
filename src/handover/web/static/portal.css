@@ -15,9 +15,9 @@ select:focus-visible, input:focus-visible, textarea:focus-visible,
   position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px;
   padding: 6px 16px; background: var(--panel); border-bottom: 1px solid var(--rule);
 }
-.topbar { flex-wrap: nowrap; }
+/* The header wraps onto a second line when it is full. Every item keeps its whole text: after a
+   stop the header holds the state, the cost, the model, the elapsed time and the stop time. */
 .topbar > * { flex-shrink: 0; }
-.topbar .meta-item { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .brand { font-weight: 800; font-size: 1.05rem; letter-spacing: -0.01em; margin-right: 4px; }
 .meta-item { font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
 .meta-item b { color: var(--ink); }

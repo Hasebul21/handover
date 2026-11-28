@@ -4,12 +4,15 @@ list and the footer), the Markdown and CSV downloads, and the progress of a runn
 """
 
 import json
+import sqlite3
 from pathlib import Path
 from typing import Any
 
+from handover.agent.report_store import HEARTBEAT_MARK
 from handover.portal.requests import request_href
 from handover.portal.viewer import NotFound, Viewer, check_month
 from handover.portal.workspace import Workspace, rows
+from handover.report.heartbeat import heartbeat_line
 
 STATUS = {
     "running": ("In progress", "amber"),
@@ -144,4 +147,39 @@ def report_progress(ws: Workspace, viewer: Viewer) -> dict[str, Any]:
             "stop": {"run_id": running["run_id"]},
         },
         "last": None,
+    }
+
+
+def report_heartbeat(ws: Workspace, viewer: Viewer) -> dict[str, Any]:
+    """The scheduled report's heartbeat, as `handover run` prints it: the time of the last
+    check, and the run ID and month of the last successful scheduled run. `line` is the
+    terminal's own sentence, so the page and the terminal say the same thing. `run` links
+    the run ID to its trace on the Safety page, or is None before a successful run."""
+    viewer.require_hr()
+    return heartbeat_view(read_heartbeat(ws))
+
+
+def read_heartbeat(ws: Workspace) -> dict[str, Any]:
+    """The heartbeat mark from the agent database, read-only. Empty when there is none."""
+    try:
+        with ws.state() as conn:
+            found = rows(conn, "SELECT value FROM loop_marks WHERE name = ?", HEARTBEAT_MARK)
+    except sqlite3.OperationalError:
+        return {}
+    return json.loads(found[0]["value"]) if found else {}
+
+
+def heartbeat_view(beat: dict[str, Any]) -> dict[str, Any]:
+    run_id = beat.get("last_success_run_id") if beat.get("last_success_at") else None
+    return {
+        "last_check_at": beat.get("last_check_at"),
+        "last_success_at": beat.get("last_success_at"),
+        "last_success_run_id": run_id,
+        "last_success_month": beat.get("last_success_month"),
+        "line": heartbeat_line(beat),
+        "run": (
+            {"run_id": run_id, "trace": f"/api/portal/runs/{run_id}/trace", "page": "safety"}
+            if run_id
+            else None
+        ),
     }
