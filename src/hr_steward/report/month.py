@@ -8,7 +8,7 @@ not ended yet, or text that is not one month, is refused, and HR is asked again.
 
 import calendar
 import re
-from datetime import date
+from datetime import date, timedelta
 
 MONTHS = {name.lower(): n for n, name in enumerate(calendar.month_name) if name}
 MONTHS.update({name.lower(): n for n, name in enumerate(calendar.month_abbr) if name})
@@ -34,6 +34,16 @@ def month_bounds(month: str) -> tuple[date, date]:
         raise MonthError("not a month written YYYY-MM")
     year, number = int(match.group(1)), int(match.group(2))
     return date(year, number, 1), date(year, number, calendar.monthrange(year, number)[1])
+
+
+def next_month(month: str) -> str:
+    first, last = month_bounds(month)
+    return (last + timedelta(days=1)).strftime("%Y-%m")
+
+
+def month_before(month: str) -> str:
+    first, _ = month_bounds(month)
+    return previous_full_month(first)
 
 
 def has_ended(month: str, today: date) -> bool:
