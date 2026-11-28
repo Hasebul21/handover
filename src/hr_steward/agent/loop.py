@@ -297,6 +297,10 @@ class _Worker:
                     rule_ids=["BUDGET-12"],
                 )
                 for item in overflow:
+                    if stop.is_set() or run.dispatcher.stop is not None:
+                        break
+                    if not run.accepting_requests:
+                        break
                     if isinstance(item, ChatItem) and item.status == "ok":
                         await self._busy(run, scope, item)
             for item in taken:
@@ -454,7 +458,9 @@ class _Worker:
         request_id = claim.request_id
         _bind_principal(run, request_id, incoming)
         ctx = self._context(run, scope, incoming, request_id)
-        if self._expired_wait is not None and claim.kind in ("new", "resume"):
+        # Only a new claim expires. A resumed one may have writes from the run that crashed,
+        # so it runs again to finish them.
+        if self._expired_wait is not None and claim.kind == "new":
             return await self._expire(run, scope, ctx, incoming, claim, self._expired_wait)
         decision = None
         try:
@@ -562,9 +568,13 @@ class _Worker:
         name = f"chat/{item.file_name}"
         if self.state.told_busy(name) or not item.hr_user:
             return
+        # ID-04: only a listed HR user gets an answer in the chat. Anyone else's message
+        # waits too, and its own request declines it later.
+        if item.hr_user not in {u.employee_id for u in self.rules.data.hr_users.users}:
+            return
         request_id = self.claims.next_id("req", self._day())
         run.dispatcher.bind_principal(request_id, item.hr_user)
-        run.start_request(
+        started = run.start_request(
             request_id,
             channel=CHAT_CHANNEL,
             submitted_by=item.hr_user,
@@ -572,6 +582,8 @@ class _Worker:
             file_name=name,
             busy=True,
         )
+        if not started:
+            return
         incoming = Incoming(
             key=item.key,
             message_id=None,

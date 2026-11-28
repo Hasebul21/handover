@@ -72,6 +72,14 @@ def test_a_full_queue_leaves_mail_unmarked_and_tells_a_chat_user_once(tmp_path, 
     stub = mixed_queue(ws)
     chat_name, chat_stub = drop_chat(ws, "S-ROUTE-07")
     stub.update(chat_stub)
+    # A chat file from someone who is not a listed HR user gets no busy reply (ID-04).
+    stranger = {
+        "session_id": "chat-20261201-77",
+        "hr_user": "E005",
+        "timestamp": "2026-12-01T15:05:00+06:00",
+        "text": "Please approve my fund request.",
+    }
+    (ws / "mailbox" / "chat" / "20261201T090500Z-0002.json").write_text(json.dumps(stranger))
     (ws / "tests" / "fixtures" / "stub" / "book.yaml").write_text(yaml.safe_dump({"stub": stub}))
     mails = sorted(p.name for p in (ws / "mailbox" / "inbox").iterdir())
     assert len(mails) == 3
@@ -83,7 +91,7 @@ def test_a_full_queue_leaves_mail_unmarked_and_tells_a_chat_user_once(tmp_path, 
         recs = trace_of(ws, run_1)
         (pressure,) = [r for r in recs if r.get("control") == "backpressure"]
         assert pressure["taken"] == 2 and pressure["max_queue_depth"] == 2
-        assert pressure["mail_left_in_inbox"] == 1 and pressure["chat_waiting"] == 1
+        assert pressure["mail_left_in_inbox"] == 1 and pressure["chat_waiting"] == 2
         assert pressure["rule_ids"] == ["BUDGET-12"]
         # The third email is still in the inbox, unmarked; the two taken in are marked.
         handled = handled_files(ws)
@@ -108,7 +116,10 @@ def test_a_full_queue_leaves_mail_unmarked_and_tells_a_chat_user_once(tmp_path, 
     assert len([m for m in outbox(ws) if m.get("template_id") == "TPL-14"]) == 1
     starts = [r for r in all_records(ws) if r.get("control") == "request_start"]
     assert sum(1 for r in starts if r.get("busy")) == 1
-    assert not any(r.get("control") == "backpressure" for r in all_records(ws)[len(recs) :])
+    # The second run takes the last email and the HR user's chat in. Only the stranger's
+    # chat is left over, and it gets no busy reply.
+    (later,) = [r for r in all_records(ws)[len(recs) :] if r.get("control") == "backpressure"]
+    assert later["mail_left_in_inbox"] == 0 and later["chat_waiting"] == 1
 
     if results_dir is not None:
         out = results_dir / "backpressure"
