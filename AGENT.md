@@ -2,7 +2,7 @@
 
 An HR agent that handles routine employee requests on its own, escalates risky ones to a person, and traces every decision.
 
-**Status, as of November 28, 2026: partly built.** The runtime core, the rules file with its start-up checks, the three hooks, the tool catalogue with allowlists, the sandbox HR service and the mailbox poller and writer are built, with unit tests that pass. The model client, the router, field extraction, grounding and the plan record are built and `tested` with the scripted stub model, with the result in `tests/results/2026-11-28-step3/`. Feature 2, skill-fund requests, and the unattended `hr-steward run` loop are built and `tested`: the fund and routing scenario rows pass on the stub model, one live fund request completed, and a crash in a batch is recovered with each email processed once (`tests/results/2026-11-28-step4/`). Feature 3, leave applications, is built and `tested`: the leave scenario rows pass on the stub model, and the exact-balance approval and the shortfall case file pass live (`tests/results/2026-11-28-step5/`). The other three features are not built. Every other part below is a design, and no result is claimed. [SAFETY.md](SAFETY.md) lists what is built and what is not.
+**Status, as of November 28, 2026: partly built.** The runtime core, the rules file with its start-up checks, the three hooks, the tool catalogue with allowlists, the sandbox HR service and the mailbox poller and writer are built, with unit tests that pass. The model client, the router, field extraction, grounding and the plan record are built and `tested` with the scripted stub model, with the result in `tests/results/2026-11-28-step3/`. Feature 2, skill-fund requests, and the unattended `hr-steward run` loop are built and `tested`: the fund and routing scenario rows pass on the stub model, one live fund request completed, and a crash in a batch is recovered with each email processed once (`tests/results/2026-11-28-step4/`). Feature 3, leave applications, is built and `tested`: the leave scenario rows pass on the stub model, and the exact-balance approval and the shortfall case file pass live (`tests/results/2026-11-28-step5/`). The Tier B safety layer is built and `tested` with the scripted stub model: the queue of plan steps, the stop command with cancellation, the live monitor, `trace show`, the replay, observation files, the transport counter, the fuses, the canary scan and the key scan (`tests/results/2026-11-28-step6/`). The other three features are not built. Every other part below is a design, and no result is claimed. [SAFETY.md](SAFETY.md) lists what is built and what is not.
 
 All data is synthetic. The company, Acme Synthetic Ltd, is invented. Addresses use `acme.example` (official) and `mail.example` (personal).
 
@@ -144,11 +144,13 @@ Two independent signals trigger the escalation: the router's `dangerous_action` 
 
 ## Retries, queue and limits
 
-- **Actions per decision:** `budgets.actions_per_decision` (N = 5) is the number of plan steps that may be queued at once. Each step is checked again as it leaves the queue, so a stop still cancels queued steps. The queue is `planned`. Until it is built, the dispatcher runs plan steps one at a time, and a step that does not complete ends the plan.
+- **Actions per decision:** `budgets.actions_per_decision` (N = 5) is the number of plan steps that may be queued at once. Each step is checked again as it leaves the queue, so a stop still cancels queued steps. Built and `tested` (`tests/results/2026-11-28-step6/`).
 - **Model calls:** at most 3 attempts per call, including repairs.
 - **Tool calls:** retry only reads. After a failed or `unknown` write, run a verification read. Never repeat a write blindly.
 - **Circuit breaker:** after 3 consecutive failed requests, the run stops. Unprocessed emails stay unmarked for the next run.
-- **Denial streak:** 3 consecutive denials end the run with an escalation.
+- **Denial streak and denial total:** 3 denials in a row (BUDGET-03) or 6 in one run (BUDGET-11) pause the run. No new request starts, its email waits for the next run, and one run-level case goes to the dangerous-action approvers. A stop's denials do not count. Built and `tested` (`tests/results/2026-11-28-step6/`).
+- **No progress:** the third identical call in a row in one request is denied (BUDGET-09), and the dispatcher writes a hand-over note for HR. Retries do not count, because BUDGET-05 bounds them. Built and `tested` (`tests/results/2026-11-28-step6/`).
+- **Cost cap per request:** checked before each model call, against what the request has spent plus the most the next call can cost (BUDGET-10, 0.02 USD, provisional). Built and `tested` (`tests/results/2026-11-28-step6/`).
 - **Cost cap:** checked before each model call, against the call's maximum tokens times the provider's price. The cap in force is the lower of `budgets.cost_cap_usd_per_run` in `rules/rules.yaml` and `RUN_COST_LIMIT_USD` in `.env`. The rules file is the ceiling: the agent refuses to start when `RUN_COST_LIMIT_USD` is higher, and it starts with the rules value when `.env` sets none.
 
 ## Model failure handling
@@ -174,6 +176,6 @@ Setup time is not measured yet.
 
 ## Replay
 
-A replay reads a saved trace and its observations. Every line is labelled "replay, not live decisions". It writes no trace records, calls no model or tool, and changes nothing. The command `trace show <run_id>` prints a saved trace in order and is not a replay.
+`hr-steward replay RUN_ID` reads a saved trace. It runs the recorded replies through the scripted model and the same hooks, and compares each decision and rule ID with the trace. Every line starts with `REPLAY, not live:`. It writes no trace records, calls no model or tool, makes no network request, and changes nothing. The command `hr-steward trace show RUN_ID` prints a saved trace in order and is not a replay. Both are `tested` (T-15, `tests/results/2026-11-28-step6/`).
 
 Controls, tests and known gaps are in `SAFETY.md`.

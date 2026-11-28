@@ -7,11 +7,12 @@ An HR agent that handles routine employee requests on its own, escalates risky o
 - Event: Agentware 2026, run by Hackathon Raptors.
 - Track: Open Track (back-office work).
 - Build window: 12:00 AM Sat 28 Nov to 12:00 AM Tue 1 Dec 2026, Asia/Dhaka.
-- Project setup is built and tested: `uv sync` installs the packages and the `hr-steward` command starts. `rules check`, `sandbox seed`, `sandbox serve`, `run` and `eval` work. The other subcommands print `not built yet`.
+- Project setup is built and tested: `uv sync` installs the packages and the `hr-steward` command starts. `rules check`, `sandbox seed`, `sandbox serve`, `run`, `eval`, `monitor`, `stop`, `trace show`, `replay`, `canary-scan` and `key-scan` work. `serve` and `report` print `not built yet`.
 - As of November 28, 2026, the runtime core is built: one dispatcher for every model call and tool call, the trace, the deny path, the stop flag and crash recovery. Tests T-3 (denied call) and T-4 (crash mid-call) pass, with the result in `tests/results/2026-11-28-tier-a/`. They use the scripted stub model, not live decisions.
 - Also built as of November 28, 2026, with unit tests that pass and no saved result yet: the rules file with its start-up checks, the three hooks (`before_model`, `before_tool`, `after_tool`) with the rules that apply to them, the tool catalogue with per-route allowlists, the sandbox HR service over a seeded SQLite database, and the mailbox inbox poller and outbox writer.
 - Also built as of November 28, 2026: the model client, the router and field extraction. The model failure table, the circuit breaker, the typed router outcomes, grounding and the plan record are `tested` with the scripted stub model, with the result in `tests/results/2026-11-28-step3/`. One live call through the router returned a structured reply that parsed, for USD 0.00023, saved in `tests/results/2026-11-28-step3/live/`.
 - Also built as of November 28, 2026: feature 2, skill-fund requests, and the unattended loop `hr-steward run`. Nobody presses a button: an email dropped in `mailbox/inbox/` is routed, checked, written to the fund ledger, read back and answered from a fixed template. The scenario rows S-FUND-01 to S-FUND-10 and S-ROUTE-01 to S-ROUTE-08 pass on the scripted stub model. A crash in the middle of a batch is recovered with each email processed once. Results: `tests/results/2026-11-28-step4/`. One live run of S-FUND-01 completed for USD 0.00025: `traces/examples/fund-request.jsonl`. Each request also gets a status timeline in the agent database, from In progress to Approved, Rejected, In discussion (with the person the case went to), Waiting for the sender, Failed or Cancelled. Ledger entries carry the request ID and the balance after them, and the start of each request carries its route and confidence, for the HR portal pages that come later.
+- Also built as of November 28, 2026: the Tier B safety layer. It adds the queue of plan steps, the stop command with cancellation of active and queued calls, the live terminal monitor, `trace show`, the replay, masked observation files, the independent transport counter, the no-progress, cost and denial fuses, the canary scan and the key scan. Tests T-1, T-2, T-3, T-5 to T-11, T-15 and T-17 pass with the scripted stub model. A stop under load cancelled one active read and two queued calls three times in a row, in 66, 34 and 35 ms. Results: `tests/results/2026-11-28-step6/`.
 - Also built as of November 28, 2026: feature 3, leave applications by email. Code reads the dates, takes a missing year from the email's date and counts working days from the holiday calendar, so the count the sender states never decides anything. An exact balance is approved and drops to 0. A shortfall, unpaid or other leave, and a request that crosses the leave year each become a case file for HR Y, with nothing changed and nobody waiting. Each approved leave record carries its request ID, its status and the list of days counted, for the monthly report and the meeting feature. S-LEAVE-01 to S-LEAVE-11, S-ROUTE-04 and S-ROUTE-05 pass on the stub model, and S-LEAVE-01 and S-LEAVE-02 pass live. Results: `tests/results/2026-11-28-step5/`.
 
 | Part | What it does | Status |
@@ -21,10 +22,10 @@ An HR agent that handles routine employee requests on its own, escalates risky o
 | Feature 3: leave applications | Reads a request by email, counts working days, updates a leave balance or escalates | `tested`: 11 scenario rows on the stub model and 2 live runs (`tests/results/2026-11-28-step5/`) |
 | Feature 4: personal information updates | Updates name, address, mobile number or emergency contact, field by field | `planned` |
 | Feature 5: arranging a meeting with a team | Finds common free slots and proposes them; HR confirms before booking | `planned` |
-| Control: guardrails in code | Allowlists, protected fields, budgets and a default deny | Default deny for unknown and irreversible tools: `tested` (T-3). Rules file with start-up checks, tool allowlists, protected-field, recipient and budget hooks: `implemented`. Model retries, the circuit breaker, router outcomes, grounding and the plan record: `tested` (`tests/results/2026-11-28-step3/`). Sender identity checks, binding of each write to the verified employee, reply after a read-back and exactly-once processing: `tested` (`tests/results/2026-11-28-step4/`). The queue of plan steps and the dangerous-action escalation: `planned` |
-| Control: live monitoring | A terminal view of step, reason, rule and cost as the run happens | `planned` |
-| Control: kill switch | One action stops the run and cancels queued calls | `STOP` file, `SIGINT` and `SIGTERM` stop the loop, and a cut request resumes in the next run: `tested` (`tests/results/2026-11-28-step4/`). Stop command and cancellation of active calls: `planned` |
-| Control: audit trail | An append-only trace that lets a reviewer rebuild each decision | Trace and crash recovery: `tested` (T-4). `trace show` and replay: `planned` |
+| Control: guardrails in code | Allowlists, protected fields, budgets and a default deny | Default deny for unknown and irreversible tools: `tested` (T-3). Rules file with start-up checks, tool allowlists, protected-field, recipient and budget hooks: `implemented`. Model retries, the circuit breaker, router outcomes, grounding and the plan record: `tested` (`tests/results/2026-11-28-step3/`). Sender identity checks, binding of each write to the verified employee, reply after a read-back and exactly-once processing: `tested` (`tests/results/2026-11-28-step4/`). The queue of plan steps (N = 5, checked again as each step leaves it), hostile calls injected at the dispatcher (T-6), the no-progress fuse, the per-request cost cap and the pause after repeated denials (T-7): `tested` (`tests/results/2026-11-28-step6/`) |
+| Control: live monitoring | A terminal view of step, reason, rule and cost as the run happens | `tested` (T-11: each line within 2 seconds of its record, worst lag 55 ms, `tests/results/2026-11-28-step6/`) |
+| Control: kill switch | One action stops the run and cancels queued calls | `STOP` file, `SIGINT` and `SIGTERM` stop the loop, and a cut request resumes in the next run: `tested` (`tests/results/2026-11-28-step4/`). `hr-steward stop RUN_ID` with cancellation of the active call and the queue, three times in a row under load: `tested` (T-8, T-9, T-10, `tests/results/2026-11-28-step6/`) |
+| Control: audit trail | An append-only trace that lets a reviewer rebuild each decision | Trace and crash recovery: `tested` (T-4). Masked observation files (T-5), the transport counter that every operation reconciles with (T-1, T-2), `trace show`, the replay (T-15) and the key scan (T-17): `tested` (`tests/results/2026-11-28-step6/`) |
 
 ## Links
 
@@ -106,22 +107,30 @@ Target: under 15 minutes from a clean clone. Nothing has been timed yet. You nee
 
    To run it with the live model instead, copy `.env.example` to `.env`, set `MODEL_API_KEY`, run `uv run hr-steward sandbox seed` again for a fresh ledger, and run `uv run hr-steward run --once --model live`. Without `--once`, `run` keeps polling the inbox until you press Ctrl+C or create `traces/RUN_ID/STOP`.
 
-5. In a second terminal, watch the run (`planned`).
+5. In a second terminal, watch the run (`tested`). Without a run ID, the monitor follows the run in progress, or waits for the next one to start. Each line shows the request, the step, the tool or model, the decision with its rule ID, the cost against the cap, the circuit breaker and the calls waiting.
 
    ```sh
    uv run hr-steward monitor
    ```
 
-6. Stop a run by its ID. Queued calls are cancelled, not finished (`planned`).
+6. Stop a run by its ID (`tested`). Queued calls are cancelled, not finished, and an active read is cancelled. The command prints the measured stop latency.
 
    ```sh
    uv run hr-steward stop RUN_ID
    ```
 
-7. Read what the run did, in order (`planned`).
+7. Read what the run did, in order, then check its decisions again with the replay (`tested`).
 
    ```sh
    uv run hr-steward trace show RUN_ID
+   uv run hr-steward replay RUN_ID
+   ```
+
+8. Scan what the run wrote (`tested`). The canary scan prints the file and line of each hit, never the text. The key scan checks tracked files, the git history and the run folders for anything shaped like a key.
+
+   ```sh
+   uv run hr-steward canary-scan
+   uv run hr-steward key-scan
    ```
 
 `RUN_ID` is printed at the end of a run. To try your own request, put a JSON file in `mailbox/inbox/`.
@@ -152,7 +161,7 @@ One live fund request, S-FUND-01, cost USD 0.00025 on November 28, 2026: one ext
 
 ## Replay
 
-A replay mode is optional and `planned`. If it ships, it reads a saved trace only. It makes no model call, no tool call and no network request. Every line it prints starts with `REPLAY, not live:`. It never shows a recorded decision as a new one. The demo video is a live run, not a replay.
+`hr-steward replay RUN_ID` is `tested` (T-15, `tests/results/2026-11-28-step6/`). It reads a saved trace only. It runs the recorded replies through the scripted model and the same policy hooks, and compares each decision and rule ID with the trace. It makes no model call, no tool call and no network request, and it writes no trace record. Every line it prints starts with `REPLAY, not live:`. It shows that the rules give the same decisions on the same inputs. It doesn't show that a live model would decide the same. The demo video is a live run, not a replay.
 
 `trace show` is separate. It prints a saved trace in order and re-runs nothing.
 
@@ -203,7 +212,7 @@ data/            synthetic seed data
 
 - Python 3.12 with uv, FastAPI, SQLite (two files), pydantic, httpx, the OpenAI Python SDK with its retries off, pytest and rich.
 - Server-rendered pages with Alpine.js and no build step.
-- One command, `hr-steward`, with subcommands `rules check`, `sandbox seed`, `sandbox serve`, `serve`, `run`, `report`, `stop`, `eval`, `monitor` and `trace show`. `rules check`, `sandbox seed`, `sandbox serve`, `run` and `eval` work. The rest print `not built yet`.
+- One command, `hr-steward`, with subcommands `rules check`, `sandbox seed`, `sandbox serve`, `serve`, `run`, `report`, `stop`, `eval`, `monitor`, `trace show`, `replay`, `canary-scan` and `key-scan`. `serve` and `report` print `not built yet`. The others work.
 - Model: any OpenAI-compatible endpoint. The default is OpenRouter with `anthropic/claude-haiku-5.5`. A scripted stub model runs the offline tests.
 - Built with Claude Code as the coding agent. A person reviews and owns every change.
 
