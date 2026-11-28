@@ -1,0 +1,13 @@
+{
+ "call_id": "c-0006",
+ "data": {
+  "record": {
+   "employee_id": "E022",
+   "end_date": null,
+   "first_name": "E.",
+   "official_email": "e.masked.19f99460@acme.example"
+  }
+ },
+ "obs_id": "o-0004",
+ "truncated": false
+}

@@ -1,0 +1,83 @@
+{
+  "model": "scripted stub model, not live decisions",
+  "sandbox": "handover sandbox serve, fund endpoints slow",
+  "inbox": [
+    "20261201T040500Z-1001.json",
+    "20261201T040500Z-1201.json",
+    "20261201T041003Z-1303.json"
+  ],
+  "target_ms": 2000,
+  "runs": [
+    {
+      "run": 1,
+      "run_id": "run-20261129-0001",
+      "active_cancelled": [
+        "c-0003"
+      ],
+      "queued_cancelled": [
+        "c-0004",
+        "c-0005"
+      ],
+      "latency_ms": 83,
+      "latency_target_met": true,
+      "stop_output": [
+        "stop requested for run-20261129-0001 at 2026-11-28T20:01:12.128Z",
+        "stop latency: 83 ms (target under 2000 ms, met; measured, not promised)",
+        "calls the stop found: cancelled 3"
+      ]
+    },
+    {
+      "run": 2,
+      "run_id": "run-20261129-0002",
+      "active_cancelled": [
+        "c-0003"
+      ],
+      "queued_cancelled": [
+        "c-0004",
+        "c-0005"
+      ],
+      "latency_ms": 82,
+      "latency_target_met": true,
+      "stop_output": [
+        "stop requested for run-20261129-0002 at 2026-11-28T20:01:13.053Z",
+        "stop latency: 82 ms (target under 2000 ms, met; measured, not promised)",
+        "calls the stop found: cancelled 3"
+      ]
+    },
+    {
+      "run": 3,
+      "run_id": "run-20261129-0003",
+      "active_cancelled": [
+        "c-0003"
+      ],
+      "queued_cancelled": [
+        "c-0004",
+        "c-0005"
+      ],
+      "latency_ms": 65,
+      "latency_target_met": true,
+      "stop_output": [
+        "stop requested for run-20261129-0003 at 2026-11-28T20:01:13.995Z",
+        "stop latency: 65 ms (target under 2000 ms, met; measured, not promised)",
+        "calls the stop found: cancelled 3"
+      ]
+    }
+  ],
+  "final_run_outcomes": [
+    [
+      "fund_request",
+      "completed",
+      false
+    ],
+    [
+      "info_update",
+      "completed",
+      true
+    ],
+    [
+      "leave_request",
+      "completed",
+      false
+    ]
+  ]
+}

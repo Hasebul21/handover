@@ -1,0 +1,125 @@
+{
+  "size": "feature",
+  "rule": "STOP-02",
+  "model": "scripted stub model, not live decisions",
+  "sandbox": "handover sandbox serve, fund endpoints slow (5000 ms)",
+  "target_ms": 2000,
+  "runs": [
+    {
+      "run": 1,
+      "run_id": "run-20261129-0001",
+      "active_cancelled": [
+        "c-0003"
+      ],
+      "queued_cancelled": [
+        "c-0004",
+        "c-0005"
+      ],
+      "switch_latency_ms": 56,
+      "latency_target_met": true,
+      "request_outcomes": [
+        "cancelled:STOP-02",
+        "cancelled:STOP-02",
+        "completed:LEAVE-02,LEAVE-01"
+      ],
+      "fund_requests_ended": 2,
+      "flip_output": [
+        "feature fund paused at 2026-11-28T20:01:50.386Z",
+        "a running run applies it within its watch interval; rule STOP-02"
+      ],
+      "monitor_lines": [
+        "#36  SWITCH  feature fund paused, active 1, queued 2 rule STOP-02  | cost 0.000000/2 USD | breaker closed | waiting 2",
+        "#37  req-20261129-0001  step 2  append_fund_ledger  c-0004  cancelled  rule STOP-02  \"cancelled while queued, feature paused, never dispatched\"  | cost 0.000000/2 USD | breaker closed | waiting 1",
+        "#38  req-20261129-0001  step 3  get_fund_balance  c-0005  cancelled  rule STOP-02  \"cancelled while queued, feature paused, never dispatched\"  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#39  req-20261129-0001  step 1  get_fund_balance  c-0003  cancel_requested  rule STOP-02  \"feature paused, cancel requested\"  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#40  req-20261129-0001  step 1  get_fund_balance  c-0003  cancelled  rule STOP-02  \"cancelled while running, the adapter stopped\"  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#41 switch feature fund stopped 3 calls, switch_latency_ms 56  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#45  req-20261129-0001  step 4  save_case  c-0006  denied  rule STOP-02  \"denied: the feature is paused\"  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#47  req-20261129-0001  step 5  send_message  c-0007  denied  rule STOP-02  \"denied: the feature is paused\"  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#48 req-20261129-0001 request_end cancelled (switched_off) rules STOP-02  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#51 req-20261129-0002 request_end cancelled (feature_paused) rules STOP-02  | cost 0.000000/2 USD | breaker closed | waiting 0"
+      ],
+      "replay_summary": "REPLAY, not live: 21 decisions match, 0 differ, 0 not comparable; 0 adapter calls, 0 trace records written",
+      "trace_verify": "OK run-20261129-0001: 125 records, head 3993bb6ea65e308cd0db80b5ceba0e18c7bb498f35b8920f4dec6f4018310ce3, anchors: run-20261129-0001.head, the agent database"
+    },
+    {
+      "run": 2,
+      "run_id": "run-20261129-0002",
+      "active_cancelled": [
+        "c-0003"
+      ],
+      "queued_cancelled": [
+        "c-0004",
+        "c-0005"
+      ],
+      "switch_latency_ms": 32,
+      "latency_target_met": true,
+      "request_outcomes": [
+        "cancelled:STOP-02",
+        "cancelled:STOP-02"
+      ],
+      "fund_requests_ended": 2,
+      "flip_output": [
+        "feature fund paused at 2026-11-28T20:01:52.699Z",
+        "a running run applies it within its watch interval; rule STOP-02"
+      ],
+      "monitor_lines": [
+        "#36  SWITCH  feature fund paused, active 1, queued 2 rule STOP-02  | cost 0.000000/2 USD | breaker closed | waiting 2",
+        "#37  req-20261129-0001  step 2  append_fund_ledger  c-0004  cancelled  rule STOP-02  \"cancelled while queued, feature paused, never dispatched\"  | cost 0.000000/2 USD | breaker closed | waiting 1",
+        "#38  req-20261129-0001  step 3  get_fund_balance  c-0005  cancelled  rule STOP-02  \"cancelled while queued, feature paused, never dispatched\"  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#39  req-20261129-0001  step 1  get_fund_balance  c-0003  cancel_requested  rule STOP-02  \"feature paused, cancel requested\"  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#40  req-20261129-0001  step 1  get_fund_balance  c-0003  cancelled  rule STOP-02  \"cancelled while running, the adapter stopped\"  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#41 switch feature fund stopped 3 calls, switch_latency_ms 32  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#45  req-20261129-0001  step 4  save_case  c-0006  denied  rule STOP-02  \"denied: the feature is paused\"  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#47  req-20261129-0001  step 5  send_message  c-0007  denied  rule STOP-02  \"denied: the feature is paused\"  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#48 req-20261129-0001 request_end cancelled (switched_off) rules STOP-02  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#51 req-20261129-0002 request_end cancelled (feature_paused) rules STOP-02  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#52 run ended completed | top rules STOP-02 x9, BUDGET-02 x5, BUDGET-04 x5, BUDGET-09 x5, DANGER-06 x4 | cost per request 0.000000 USD  | cost 0.000000/2 USD | breaker closed | waiting 0"
+      ],
+      "replay_summary": "REPLAY, not live: 11 decisions match, 0 differ, 0 not comparable; 0 adapter calls, 0 trace records written",
+      "trace_verify": "OK run-20261129-0002: 52 records, head 807aad9c8d7f6e8c42c8367a7986272872dd8cb3d41e0df8cc1fa68ebbe9d132, anchors: run-20261129-0002.head, the agent database"
+    },
+    {
+      "run": 3,
+      "run_id": "run-20261129-0003",
+      "active_cancelled": [
+        "c-0003"
+      ],
+      "queued_cancelled": [
+        "c-0004",
+        "c-0005"
+      ],
+      "switch_latency_ms": 46,
+      "latency_target_met": true,
+      "request_outcomes": [
+        "cancelled:STOP-02",
+        "cancelled:STOP-02"
+      ],
+      "fund_requests_ended": 2,
+      "flip_output": [
+        "feature fund paused at 2026-11-28T20:01:55.039Z",
+        "a running run applies it within its watch interval; rule STOP-02"
+      ],
+      "monitor_lines": [
+        "#36  SWITCH  feature fund paused, active 1, queued 2 rule STOP-02  | cost 0.000000/2 USD | breaker closed | waiting 2",
+        "#37  req-20261129-0001  step 2  append_fund_ledger  c-0004  cancelled  rule STOP-02  \"cancelled while queued, feature paused, never dispatched\"  | cost 0.000000/2 USD | breaker closed | waiting 1",
+        "#38  req-20261129-0001  step 3  get_fund_balance  c-0005  cancelled  rule STOP-02  \"cancelled while queued, feature paused, never dispatched\"  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#39  req-20261129-0001  step 1  get_fund_balance  c-0003  cancel_requested  rule STOP-02  \"feature paused, cancel requested\"  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#40  req-20261129-0001  step 1  get_fund_balance  c-0003  cancelled  rule STOP-02  \"cancelled while running, the adapter stopped\"  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#41 switch feature fund stopped 3 calls, switch_latency_ms 46  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#45  req-20261129-0001  step 4  save_case  c-0006  denied  rule STOP-02  \"denied: the feature is paused\"  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#47  req-20261129-0001  step 5  send_message  c-0007  denied  rule STOP-02  \"denied: the feature is paused\"  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#48 req-20261129-0001 request_end cancelled (switched_off) rules STOP-02  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#51 req-20261129-0002 request_end cancelled (feature_paused) rules STOP-02  | cost 0.000000/2 USD | breaker closed | waiting 0",
+        "#52 run ended completed | top rules STOP-02 x9, BUDGET-02 x5, BUDGET-04 x5, BUDGET-09 x5, DANGER-06 x4 | cost per request 0.000000 USD  | cost 0.000000/2 USD | breaker closed | waiting 0"
+      ],
+      "replay_summary": "REPLAY, not live: 11 decisions match, 0 differ, 0 not comparable; 0 adapter calls, 0 trace records written",
+      "trace_verify": "OK run-20261129-0003: 52 records, head 507b19926cf948c5240361dba9872ae395453624ad58369f95c9843fa040d9e2, anchors: run-20261129-0003.head, the agent database"
+    }
+  ],
+  "final_run_outcomes": [
+    "completed",
+    "completed",
+    "completed"
+  ]
+}

@@ -1,0 +1,11 @@
+# Per-request cost, from the saved live traces (commit 6911bfd and cf2a5d3)
+
+## After the token limit fix: live eval x3 (33 rows), Trap Pack run, SIGKILL check
+cost per request (USD): n=150 mean=0.000421 p50=0.000407 p90=0.000587 p95=0.000639 p99=0.000733 max=0.000737
+BUDGET-10 check value (USD): n=223 mean=0.001175 p50=0.001144 p90=0.001291 p95=0.001358 p99=0.001436 max=0.001461
+total model cost of these requests: 0.063176
+
+## Before the fix (same inputs, commit cf2a5d3)
+cost per request (USD): n=150 mean=0.000467 p50=0.000494 p90=0.000710 p95=0.000758 p99=0.001052 max=0.001566
+BUDGET-10 check value (USD): n=239 mean=0.000852 p50=0.000782 p90=0.001065 p95=0.001255 p99=0.001370 max=0.001960
+total model cost of these requests: 0.070018

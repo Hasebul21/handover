@@ -1,0 +1,34 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+____________ test_requests_that_hit_their_cap_do_not_pause_the_run _____________
+
+runtime = <handover.runtime.run.Runtime object at 0x1095c9a30>
+
+    def test_requests_that_hit_their_cap_do_not_pause_the_run(runtime):
+        requests = RULES.data.budgets.total_denials_limit + 2
+        # The stub bounds a call by the cost of its next scripted reply, so one spare reply stays
+        # at the end: the second call of the last request is bounded by it and never runs.
+        script = [Reply({"t": "a"}, cost_usd=CAP * 0.6) for _ in range(requests + 1)]
+        run = runtime.start_run(model=ScriptedModel(script), tools=ToolRegistry(), rules=RULES)
+    
+        async def go():
+            denied = []
+            for n in range(1, requests + 1):
+                first = await run.dispatch(model_call("one", request_id=request_id(n)))
+                second = await run.dispatch(model_call("two", request_id=request_id(n)))
+                assert first.ok
+                denied.append(second)
+            return denied
+    
+        denied = asyncio.run(go())
+    
+        assert all(d.state.value == "denied" and d.policy_rule == "BUDGET-10" for d in denied)
+>       assert run.dispatcher.paused is None
+E       AssertionError: assert {'run_id': 'run-20261129-0001', 'seq': 44, 'type': 'control', 'ts': '2026-11-28T20:05:28.865Z', ...} is None
+E        +  where {'run_id': 'run-20261129-0001', 'seq': 44, 'type': 'control', 'ts': '2026-11-28T20:05:28.865Z', ...} = <handover.runtime.dispatcher.Dispatcher object at 0x1095f8da0>.paused
+E        +    where <handover.runtime.dispatcher.Dispatcher object at 0x1095f8da0> = <handover.runtime.run.Run object at 0x1095f8e00>.dispatcher
+
+tests/test_request_cap_fuses.py:48: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_request_cap_fuses.py::test_requests_that_hit_their_cap_do_not_pause_the_run
+1 failed in 0.15s
