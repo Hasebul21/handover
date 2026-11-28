@@ -222,7 +222,23 @@ class RequestContext:
         recipient_id: str | None = None,
         rule_ids: list[str] | None = None,
     ) -> bool:
-        """Render and send one notice, then read it back. True when both completed."""
+        """Render and send one notice, then read it back. True when both completed.
+
+        Code knows the recipient allowlist (EFFECT-02). A notice to an address outside it,
+        such as a reply to an outside sender, is withheld and traced here, so it is never a
+        denied call and never feeds the run's denial fuse. The hook still checks every send.
+        """
+        if not self._allowed_recipient(address):
+            self.dispatcher.record_control(
+                "reply_withheld",
+                request_id=self.request_id,
+                address_masked=mask_inline(address),
+                template=template,
+                purpose=purpose,
+                rule_ids=["EFFECT-02"],
+                note="the recipient is outside the sandbox domains, so no notice is sent",
+            )
+            return False
         self.scope.allow_recipient(self.request_id, address)
         sent = await self.tool(
             "send_message",
@@ -261,6 +277,11 @@ class RequestContext:
             rule_ids=rule_ids or [],
         )
         return ok
+
+    def _allowed_recipient(self, address: str) -> bool:
+        domains = {d.lower() for d in self.rules.data.recipients.allowed_domains}
+        _, _, domain = address.rpartition("@")
+        return domain.lower() in domains
 
     async def reply_generic(self, route: str) -> bool:
         """TPL-01 to the sender's own address: it reveals nothing (ID-03)."""
