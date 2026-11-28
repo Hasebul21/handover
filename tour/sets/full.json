@@ -7,7 +7,7 @@
       "seconds": 15.0,
       "kind": "rest",
       "page": "chatbot",
-      "caption": "hr-steward: an HR agent for a made-up company"
+      "caption": "Handover: an HR agent for a made-up company"
     },
     {
       "scene_id": "0.2",

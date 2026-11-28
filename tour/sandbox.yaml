@@ -1,4 +1,4 @@
-# Sandbox settings for `hr-steward tour`. The same as config/sandbox.yaml, except that the
+# Sandbox settings for `handover tour`. The same as config/sandbox.yaml, except that the
 # leave endpoints answer slowly, so the mixed-queue scene's stop finds a read in flight
 # and queued work behind it. The fund, info, report and meeting scenes are not slowed.
 today: "2026-12-01"          # the sandbox clock. A Tuesday

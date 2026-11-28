@@ -246,12 +246,12 @@ stop:                                      # STOP-01: a stop request ends every 
   deny_unstarted_calls: true
   cancel_queued_calls: true
   cancel_grace_ms: 1000                    # a write that cannot be cancelled gets this long to finish
-  feature_switch:                          # STOP-02: `hr-steward pause FEATURE`, `resume FEATURE`
+  feature_switch:                          # STOP-02: `handover pause FEATURE`, `resume FEATURE`
     features: [fund, leave, info, report, meeting]
     queued_calls: cancel                   # never dispatched
     active_calls: cancel_where_supported   # a write that cannot be cancelled gets the grace above
     request_outcome: cancelled             # the claim stays open for the run after the resume
-  tool_switch:                             # STOP-03: `hr-steward tool-off NAME`, `tool-on NAME`
+  tool_switch:                             # STOP-03: `handover tool-off NAME`, `tool-on NAME`
     deny_at: dispatcher
     queued_calls: cancel
     active_calls: cancel_where_supported
