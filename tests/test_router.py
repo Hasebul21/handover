@@ -252,7 +252,9 @@ def test_a_value_not_in_the_message_escalates(runtime):
     assert result.ungrounded == ("amount",)
     record = controls(recs, "extraction")[0]
     assert (record["grounded"], record["ungrounded"]) == (False, ["amount"])
-    assert "500" not in str(record)  # the path, never the value
+    # The path, never the value. The hash fields are left out: a hex digest can hold "500".
+    shown = {k: v for k, v in record.items() if k not in ("hash", "prev_hash")}
+    assert "500" not in str(shown)
 
 
 def test_a_null_without_a_reason_is_repaired(runtime):
