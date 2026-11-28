@@ -19,7 +19,7 @@ from hr_steward.policy.rules import Rules
 from hr_steward.runtime.tools import ToolError, ToolRegistry, ToolResult
 
 FILE_TOOLS = ("send_message", "read_message", "save_case", "read_case")
-PURPOSES = ("reply", "impersonation", "escalation", "held_field")
+PURPOSES = ("reply", "impersonation", "escalation", "held_field", "invite")
 REQUEST_ID = re.compile(r"req-\d{8}-\d{4}")
 
 

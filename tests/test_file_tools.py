@@ -134,3 +134,11 @@ def test_a_case_id_not_issued_to_the_request_is_refused(tools, scope):
                 {"request_id": REF, "case_id": "CASE-20261201-0001", "sha256": "0" * 64}
             )
         )
+
+
+def test_a_meeting_invite_to_each_attendee_has_its_own_outbox_file(tools, tmp_path):
+    # TPL-16 goes to HR and to each attendee in one booking request: one file per address.
+    for address in ("daniel.ashby@acme.example", "chloe.fenwick@acme.example"):
+        sent = send(tools, address=address, purpose="invite", kind="notice")
+        assert sent.data["written"] is True
+    assert len(list((tmp_path / "outbox").glob("*.json"))) == 2
