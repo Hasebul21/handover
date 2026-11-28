@@ -118,7 +118,26 @@ def connection(request: Request) -> Iterator[sqlite3.Connection]:
         conn.close()
 
 
+def read_only_connection(path: Path | str) -> sqlite3.Connection:
+    """A connection that can only read: the file is opened with the URI `mode=ro`, so any
+    write through it fails with "attempt to write a readonly database", and a missing file
+    is an error instead of a new empty database. The monthly report reads through this."""
+    uri = f"{Path(path).resolve().as_uri()}?mode=ro"
+    conn = sqlite3.connect(uri, uri=True, timeout=10, check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def read_connection(request: Request) -> Iterator[sqlite3.Connection]:
+    conn = read_only_connection(request.app.state.db_path)
+    try:
+        yield conn
+    finally:
+        conn.close()
+
+
 Db = Annotated[sqlite3.Connection, Depends(connection)]
+ReadDb = Annotated[sqlite3.Connection, Depends(read_connection)]  # the report's reads
 
 
 def _day(value: str, name: str) -> str:
@@ -226,7 +245,7 @@ def create_app(
         return {"today": request.app.state.settings.today, "time_zone": "Asia/Dhaka"}
 
     @app.get("/v1/employees", dependencies=[Depends(gate("employees"))])
-    def list_employees(conn: Db, with_team: Annotated[bool, Query()] = False) -> dict[str, Any]:
+    def list_employees(conn: ReadDb, with_team: Annotated[bool, Query()] = False) -> dict[str, Any]:
         if with_team:
             # The monthly report shows each employee's team. Still no name and no contact.
             rows = conn.execute(
@@ -463,7 +482,7 @@ def create_app(
         employee_id: Annotated[str, Query()],
         start: Annotated[str, Query()],
         end: Annotated[str, Query()],
-        conn: Db,
+        conn: ReadDb,
     ) -> dict[str, Any]:
         first, last = _range(start, end)
         rows = conn.execute(
@@ -476,7 +495,7 @@ def create_app(
 
     @app.get("/v1/holidays", dependencies=[Depends(gate("leave"))])
     def get_holidays(
-        conn: Db,
+        conn: ReadDb,
         start: Annotated[str | None, Query()] = None,
         end: Annotated[str | None, Query()] = None,
     ) -> dict[str, Any]:
@@ -493,7 +512,7 @@ def create_app(
 
     @app.get("/v1/leave/records", dependencies=[Depends(gate("leave"))])
     def leave_records(
-        conn: Db,
+        conn: ReadDb,
         employee_id: Annotated[str | None, Query()] = None,
         employee_ids: Annotated[str | None, Query(max_length=400)] = None,
         start: Annotated[str | None, Query()] = None,
