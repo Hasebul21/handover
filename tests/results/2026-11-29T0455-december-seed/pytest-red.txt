@@ -1,0 +1,8 @@
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_december_seed.py:20: in <module>
+    from handover.tour import TOUR_ATTENDANCE_LAST, Tour
+E   ImportError: cannot import name 'TOUR_ATTENDANCE_LAST' from 'handover.tour' (<home>/hr-steward/src/handover/tour/__init__.py)
+=========================== short test summary info ============================
+ERROR tests/test_december_seed.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 0.12s

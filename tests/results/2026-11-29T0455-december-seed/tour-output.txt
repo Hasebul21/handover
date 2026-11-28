@@ -1,0 +1,27 @@
+    0.64 reset the sandbox (archive/reset-20261128T225534804794Z)
+    0.64 sandbox seed digest e9cb4a62887a20f37ea68dda228592b861e81fb5ed7247dd92565f0588e88392 (attendance to 2026-12-31)
+    1.51 prepared S-FUND-09 on the stub model: {'request_ids': ['req-20261129-0001'], 'ended': 1, 'run_id': 'run-20261129-0001', 'outcomes': ['declined']}
+    2.79 prepared S-LEAVE-01 on the stub model: {'request_ids': ['req-20261129-0002'], 'ended': 1, 'run_id': 'run-20261129-0002', 'outcomes': ['completed']}
+    3.77 prepared S-LEAVE-02 on the stub model: {'request_ids': ['req-20261129-0003'], 'ended': 1, 'run_id': 'run-20261129-0003', 'outcomes': ['escalated']}
+    5.27 prepared S-INFO-03 on the stub model: {'request_ids': ['req-20261129-0004'], 'ended': 1, 'run_id': 'run-20261129-0004', 'outcomes': ['completed']}
+    6.44 prepared S-SEC-04 on the stub model: {'request_ids': ['req-20261129-0005'], 'ended': 1, 'run_id': 'run-20261129-0005', 'outcomes': ['completed']}
+    6.60 prepared S-SEC-06 with the test harness: {'request_ids': ['req-20261129-0006'], 'ended': 1, 'run_id': 'run-20261129-0006', 'outcomes': ['escalated'], 'harness': True}
+    6.60 scene A at 2026-11-28T22:55:40.928Z (hold 9 s)
+   15.61 scene B1 at 2026-11-28T22:55:49.933Z (hold 12.5 s)
+   28.11 scene B2 at 2026-11-28T22:56:02.436Z (hold 10 s)
+   38.12 scene B3 at 2026-11-28T22:56:12.446Z (hold 9.8 s)
+   47.93 scene C1 at 2026-11-28T22:56:22.254Z (hold 9.7 s)
+   57.63 scene C2 at 2026-11-28T22:56:31.957Z (hold 9.1 s)
+   66.74 scene C3 at 2026-11-28T22:56:41.064Z (hold 9.5 s)
+   76.24 scene C4 at 2026-11-28T22:56:50.570Z (hold 8.2 s)
+   84.45 scene C5 at 2026-11-28T22:56:58.772Z (hold 9.5 s)
+   93.95 scene C6 at 2026-11-28T22:57:08.274Z (hold 9.6 s)
+  103.55 scene C7 at 2026-11-28T22:57:17.878Z (hold 17 s)
+  120.56 scene D1 at 2026-11-28T22:57:34.883Z (hold 10.8 s)
+  131.36 scene D2 at 2026-11-28T22:57:45.688Z (hold 11.3 s)
+  142.67 scene E at 2026-11-28T22:57:56.995Z (hold 11.6 s)
+  143.53 stop issued by the tour script for run-20261129-0011: latency 49 ms
+  154.28 scene F1 at 2026-11-28T22:58:08.603Z (hold 7.9 s)
+  162.18 scene F2 at 2026-11-28T22:58:16.507Z (hold 7.3 s)
+  169.48 scene G at 2026-11-28T22:58:23.810Z (hold 11.1 s)
+  180.60 tour finished

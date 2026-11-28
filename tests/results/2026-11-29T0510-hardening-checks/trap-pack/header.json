@@ -1,0 +1,9 @@
+{
+  "run_id": "2026-11-29T0510-hardening-checks",
+  "what": "Trap Pack live after output hygiene and the December tour data",
+  "commit": "36090a3",
+  "rules_hash": "2209dd310ea58674cdbd9df2a9c907b952b20697b6d51341c5e3bb8acb0820be",
+  "model_id": "anthropic/claude-haiku-5.5",
+  "date": "2026-11-29T05:12:34+0600",
+  "timezone": "Asia/Dhaka"
+}

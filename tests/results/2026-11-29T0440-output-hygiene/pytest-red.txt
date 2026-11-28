@@ -1,0 +1,15 @@
+==================================== ERRORS ====================================
+________________ ERROR collecting tests/test_output_hygiene.py _________________
+ImportError while importing test module '<home>/hr-steward/tests/test_output_hygiene.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/opt/homebrew/Cellar/python@3.12/3.12.13/Frameworks/Python.framework/Versions/3.12/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_output_hygiene.py:17: in <module>
+    from handover import hygiene
+E   ImportError: cannot import name 'hygiene' from 'handover' (<home>/hr-steward/src/handover/__init__.py)
+=========================== short test summary info ============================
+ERROR tests/test_output_hygiene.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 0.08s

@@ -1,0 +1,10 @@
+{
+  "run_id": "2026-11-29T0455-december-seed",
+  "what": "uv run pytest and ruff check after the December seed, working tree",
+  "commit": "fded374271b351b4c894bd73540d38f43d369634",
+  "tracked_files_changed": 6,
+  "rules_hash": "2209dd310ea58674cdbd9df2a9c907b952b20697b6d51341c5e3bb8acb0820be",
+  "model_id": "anthropic/claude-haiku-5.5",
+  "date": "2026-11-29T05:01:44+0600",
+  "timezone": "Asia/Dhaka"
+}
