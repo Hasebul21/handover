@@ -1,10 +1,10 @@
 {
-  "finished_at": "2026-11-28T14:23:42Z",
+  "finished_at": "2026-11-28T14:41:08Z",
   "python": "3.12.13",
   "system": "Darwin",
   "model": "scripted stub model, not live decisions",
   "counts": {
-    "passed": 60
+    "passed": 66
   },
   "tests": [
     {
@@ -78,7 +78,21 @@
       "traces": []
     },
     {
+      "test": "tests/test_portal_api.py::test_a_host_other_than_loopback_is_refused",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
       "test": "tests/test_portal_api.py::test_a_portal_route_refuses_every_other_method",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_api.py::test_a_write_without_the_portal_header_is_refused",
       "control_test": null,
       "outcome": "passed",
       "run_ids": [],
@@ -187,6 +201,34 @@
     },
     {
       "test": "tests/test_portal_events.py::test_the_poll_waits_for_a_change_and_returns_at_once_when_there_is_one",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_mask.py::test_a_hidden_folder_path_is_hidden",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_mask.py::test_a_mobile_keeps_its_last_two_digits_and_a_file_stamp_stays",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_mask.py::test_a_path_key_is_dropped_and_an_api_link_stays",
+      "control_test": null,
+      "outcome": "passed",
+      "run_ids": [],
+      "traces": []
+    },
+    {
+      "test": "tests/test_portal_mask.py::test_workspace_folders_and_absolute_paths_are_hidden",
       "control_test": null,
       "outcome": "passed",
       "run_ids": [],

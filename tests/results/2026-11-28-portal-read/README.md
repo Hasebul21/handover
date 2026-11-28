@@ -33,9 +33,9 @@ Saved on November 28, 2026, Asia/Dhaka. Every scenario here ran through `hr-stew
 
 | File | Result |
 |---|---|
-| `pytest-portal.txt`, `results.json` | the portal tests, the `work_mode` tests and the CLI tests: 60 passed |
+| `pytest-portal.txt`, `results.json` | the portal tests, the mask tests, the `work_mode` tests and the CLI tests: 66 passed |
 | `freshness.txt` | the freshness test three times: each status change seen 7 to 194 ms after the agent wrote it, limit 2 s |
-| `pytest-full.txt` | the whole suite: 2082 passed |
+| `pytest-full.txt` | the whole suite: 2088 passed |
 | `ruff.txt` | `ruff check` and `ruff format --check`: clean |
 | `traces/` | the traces of the runs the masking and freshness tests made |
 
@@ -62,6 +62,8 @@ Each scenario ran in its own workspace through `hr-steward run --once --model st
 - An `X-Act-As` header, an `act_as` query field or cookie does not change the viewer.
 - With a planted key, a planted absolute path and planted mobile numbers in the HR database, a case file, an outbox reply and a report CSV, no response from any portal route, as HR or as an employee, carries one of them, the workspace folder or a relative path. The test fails when the outgoing mask is switched off.
 - Try it writes exactly one file, equal to the prepared message, refuses IDs outside the set and refuses to overwrite.
+- A request with the Host `attacker.example` gets 400, and a write without the `X-Portal-Request` header gets 403 with nothing written; an OPTIONS preflight from another origin gets no CORS header. These two came from a security review after the first commits (DNS rebinding and a cross-site POST to Try it).
+- `tests/test_portal_mask.py`: a path under any hidden folder, a workspace folder and an absolute path are hidden, a path key is dropped, an API link stays, a mobile number keeps its last 2 digits and a file stamp stays.
 - `hr-steward serve` starts uvicorn on `127.0.0.1` with the chosen port and `--act-as`, and refuses an unknown employee.
 
 ## Not built
@@ -74,4 +76,6 @@ Each scenario ran in its own workspace through `hr-steward run --once --model st
 
 - The `work_mode` test first expected 1013 attendance rows; the seed has 1014. The test was fixed to the real count before the code changed.
 - The outgoing number mask hid the date in an inbox file name such as `20261201T040500Z-1001.json`. `mask_numbers` now keeps the date of a compact stamp.
+- The first version of the path mask named the private planning folder, which the pre-push scan flagged. It now hides a path under any hidden folder instead, so it names none.
+- A security review of the first commits found that a page on another site could reach the API through DNS rebinding and could POST to Try it. Both are refused now, with tests.
 - With S-REPORT-01 and S-MEET-02 in one inbox, one `run --once` handled 3 of 4 requests: BUDGET-14 kept the meeting for the next run after the report used most of the step budget. That is the designed behaviour, so the API test runs `run --once` twice.
