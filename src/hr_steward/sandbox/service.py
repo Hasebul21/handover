@@ -54,6 +54,7 @@ class VerifyBody(StrictBody):
 
 class FieldsBody(StrictBody):
     message_id: str = Field(min_length=1, max_length=64)
+    request_id: str | None = Field(default=None, pattern=r"^req-\d{8}-\d{4}$")
     fields: dict[str, Any]
 
 
@@ -310,7 +311,12 @@ def create_app(
     # --- field updates and their history ---
 
     def apply_field(
-        conn: sqlite3.Connection, employee_id: str, name: str, value: Any, message_id: str
+        conn: sqlite3.Connection,
+        employee_id: str,
+        name: str,
+        value: Any,
+        message_id: str,
+        request_id: str | None,
     ) -> tuple[str, str | None]:
         """Update or hold one field on its own. Returns the outcome and the reason it was held."""
         if conn.execute(
@@ -322,10 +328,9 @@ def create_app(
 
         def record(old: str, new: str) -> None:
             conn.execute(
-                "INSERT INTO field_history "
-                "(employee_id, field_name, old_value, new_value, message_id, changed_at) "
-                "VALUES (?, ?, ?, ?, ?, ?)",
-                (employee_id, name, old, new, message_id, stamp()),
+                "INSERT INTO field_history (employee_id, field_name, old_value, new_value, "
+                "message_id, request_id, changed_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (employee_id, name, old, new, message_id, request_id, stamp()),
             )
 
         if name in ("name", "address"):
@@ -405,7 +410,12 @@ def create_app(
             for name in WRITABLE:
                 if name in body.fields:
                     outcome, reason = apply_field(
-                        conn, employee_id, name, body.fields[name], body.message_id
+                        conn,
+                        employee_id,
+                        name,
+                        body.fields[name],
+                        body.message_id,
+                        body.request_id,
                     )
                     item = {"field": name, "outcome": outcome}
                     if reason:

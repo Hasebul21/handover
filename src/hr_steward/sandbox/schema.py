@@ -170,6 +170,7 @@ CREATE TABLE field_history (
     old_value TEXT,
     new_value TEXT,
     message_id TEXT NOT NULL,
+    request_id TEXT,
     changed_at TEXT NOT NULL,
     UNIQUE (message_id, field_name)
 );

@@ -10,6 +10,7 @@ cannot hold a request. Summaries are written by code and hold no name, address o
 """
 
 import asyncio
+import json
 import re
 from collections.abc import Callable
 from datetime import datetime
@@ -38,7 +39,10 @@ SANDBOX_TOOLS = (
     "get_leave_balance",
     "get_leave_records",
     "record_leave_approval",
+    "check_mobile_unique",
+    "update_employee_fields",
 )
+MOBILE_TEXT = re.compile(r"[\w +().\-]{1,30}")
 
 
 class SandboxClient:
@@ -146,7 +150,15 @@ class SandboxClient:
             # Lookup mode: the record of a known employee, such as the chat's HR user.
             record = await self._employee(lookup)
             found = "found" if record else "not found"
-            return ToolResult(summary=f"employee {lookup} {found}", data={"record": record})
+            data: dict[str, Any] = {"record": record}
+            message_id = args.get("message_id")
+            if message_id is not None and record is not None:
+                # The read-back of a field write: the fields now and this message's history.
+                if not isinstance(message_id, str) or not MESSAGE_KEY.fullmatch(message_id):
+                    raise ToolError("tool_error", "the message key is not valid")
+                data.update(await self._fields_and_history(lookup, message_id))
+                found += f"; {len(data['history'])} history rows for the message"
+            return ToolResult(summary=f"employee {lookup} {found}", data=data)
         if not isinstance(address, str):
             raise ToolError("tool_error", "the call has no sender address")
         if claimed is not None and not (
@@ -298,6 +310,111 @@ class SandboxClient:
         data = {"status": "refused", "error": error if isinstance(error, str) else None}
         return ToolResult(summary=f"refused with status {response.status_code}", data=data)
 
+    # --- information updates (INFO-01 to INFO-08) ---
+
+    async def _fields_and_history(self, employee_id: str, message_id: str) -> dict[str, Any]:
+        response = await self._send(
+            "GET", f"/v1/employees/{employee_id}", timeout_s=self.read_timeout_s
+        )
+        record = _json_ok(response)
+        rows = await self._send(
+            "GET",
+            "/v1/history",
+            params={"employee_id": employee_id, "message_id": message_id},
+            timeout_s=self.read_timeout_s,
+        )
+        history = [
+            {
+                "field": row["field_name"],
+                "request_id": row.get("request_id"),
+                "new_value": _history_value(row["field_name"], row.get("new_value")),
+            }
+            for row in _json_ok(rows)["rows"]
+        ]
+        return {
+            "fields": {
+                "name": record["full_name"],
+                "address": record["address"],
+                "mobile_number": record["mobile_number"],
+                "emergency_contact": {
+                    "name": record["emergency_contact_name"],
+                    "mobile_number": record["emergency_contact_mobile_number"],
+                },
+            },
+            "history": history,
+        }
+
+    async def check_mobile_unique(self, args: dict[str, Any]) -> ToolResult:
+        """INFO-03 and INFO-04: is a number held by another employee, or the employee's own.
+        Compared after normalising, with employees' own numbers only. Never says who."""
+        employee_id = _employee_id(args)
+        number = args.get("number")
+        if not isinstance(number, str) or not MOBILE_TEXT.fullmatch(number):
+            raise ToolError("tool_error", "the number is not valid text")
+        other = _json_ok(
+            await self._send(
+                "GET",
+                "/v1/mobile-check",
+                params={"number": number, "employee_id": employee_id},
+                timeout_s=self.read_timeout_s,
+            )
+        )
+        anyone = _json_ok(
+            await self._send(
+                "GET", "/v1/mobile-check", params={"number": number}, timeout_s=self.read_timeout_s
+            )
+        )
+        data = {
+            "normalised": other["normalised"],
+            "valid_format": bool(other["valid_format"]),
+            "held_by_other": bool(other["held_by_other"]),
+            "own_number": bool(anyone["held_by_other"]) and not other["held_by_other"],
+        }
+        summary = (
+            f"format valid: {'yes' if data['valid_format'] else 'no'}; "
+            f"held by another employee: {'yes' if data['held_by_other'] else 'no'}; "
+            f"own number: {'yes' if data['own_number'] else 'no'}"
+        )
+        return ToolResult(summary=summary, data=data)
+
+    async def update_employee_fields(self, args: dict[str, Any]) -> ToolResult:
+        """INFO-05 and INFO-08: write the fields that passed the checks. The system updates or
+        holds each field on its own, re-checks the number inside the write, and keeps the
+        old value in a history row that names the request."""
+        employee_id = _employee_id(args)
+        message_id = args.get("message_id")
+        if not isinstance(message_id, str) or not MESSAGE_KEY.fullmatch(message_id):
+            raise ToolError("tool_error", "the message key is not valid")
+        request_id = args.get("request_id")
+        if not isinstance(request_id, str) or not REQUEST_ID.fullmatch(request_id):
+            raise ToolError("tool_error", "the request ID is not valid")
+        fields = args.get("fields")
+        if not isinstance(fields, dict) or not fields:
+            raise ToolError("tool_error", "the call has no fields")
+        response = await self._send(
+            "PATCH",
+            f"/v1/employees/{employee_id}/fields",
+            json={"message_id": message_id, "request_id": request_id, "fields": fields},
+            timeout_s=self.write_timeout_s,
+        )
+        payload = response.json() if response.content else {}
+        if response.status_code == 200:
+            results = [
+                {k: r[k] for k in ("field", "outcome", "reason") if k in r}
+                for r in payload["results"]
+            ]
+            counts = {
+                o: sum(1 for r in results if r["outcome"] == o)
+                for o in ("updated", "held", "unchanged", "already_applied")
+            }
+            summary = "; ".join(f"{o}: {n}" for o, n in counts.items() if n) or "no fields"
+            return ToolResult(summary=summary, data={"status": "applied", "results": results})
+        error = payload.get("error")
+        if response.status_code == 404:
+            return ToolResult(summary="no such employee", data={"status": "not_found"})
+        data = {"status": "refused", "error": error if isinstance(error, str) else None}
+        return ToolResult(summary=f"refused with status {response.status_code}", data=data)
+
     # --- leave (LEAVE-02, LEAVE-04) ---
 
     async def get_leave_balance(self, args: dict[str, Any]) -> ToolResult:
@@ -443,6 +560,16 @@ def _employee_id(args: dict[str, Any]) -> str:
     if not isinstance(employee_id, str) or not EMPLOYEE_ID.fullmatch(employee_id):
         raise ToolError("tool_error", "the call has no valid employee ID")
     return employee_id
+
+
+def _history_value(field_name: str, value: Any) -> Any:
+    """An emergency contact is kept in history as one JSON pair."""
+    if field_name == "emergency_contact" and isinstance(value, str):
+        try:
+            return json.loads(value)
+        except ValueError:
+            return value
+    return value
 
 
 def _leave_record(record: dict[str, Any]) -> dict[str, Any]:

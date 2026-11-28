@@ -1275,3 +1275,25 @@ def test_a_request_id_that_is_not_one_is_refused(box):
         "course": "Test course",
     }
     assert box.post("/v1/fund/spend", body).status_code == 422
+
+
+def test_a_history_row_names_the_request_that_wrote_it(box):
+    # Decision 31: the Members page links each change to its request.
+    response = box.patch(
+        "/v1/employees/E019/fields",
+        {
+            "message_id": "msg-0214",
+            "request_id": "req-20261201-0007",
+            "fields": {"address": "Address 019d, New Road, Exampleville"},
+        },
+    )
+
+    assert outcomes(response) == {"address": "updated"}
+    rows = box.get("/v1/history", message_id="msg-0214").json()["rows"]
+    assert [(r["request_id"], r["old_value"], r["new_value"]) for r in rows] == [
+        (
+            "req-20261201-0007",
+            "Address 019, Sample Road, Exampleville",
+            "Address 019d, New Road, Exampleville",
+        )
+    ]
