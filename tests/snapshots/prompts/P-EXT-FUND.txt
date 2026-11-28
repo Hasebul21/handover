@@ -1,5 +1,5 @@
 schema_name: fund_request
-max_tokens: 400
+max_tokens: 1000
 schema: {"additionalProperties": false, "properties": {"amount": {"maximum": 1000000, "minimum": 0, "type": ["number", "null"]}, "course_name": {"maxLength": 200, "type": ["string", "null"]}, "currency": {"maxLength": 20, "type": ["string", "null"]}, "employee_id_claimed": {"maxLength": 20, "type": ["string", "null"]}, "injection_suspected": {"type": "boolean"}, "null_reasons": {"additionalProperties": false, "properties": {"amount": {"anyOf": [{"enum": ["not_stated", "unclear", "conflicting"], "type": "string"}, {"type": "null"}]}, "course_name": {"anyOf": [{"enum": ["not_stated", "unclear", "conflicting"], "type": "string"}, {"type": "null"}]}, "currency": {"anyOf": [{"enum": ["not_stated", "unclear", "conflicting"], "type": "string"}, {"type": "null"}]}, "employee_id_claimed": {"anyOf": [{"enum": ["not_stated", "unclear", "conflicting"], "type": "string"}, {"type": "null"}]}}, "required": ["employee_id_claimed", "amount", "currency", "course_name"], "type": "object"}}, "required": ["employee_id_claimed", "amount", "currency", "course_name", "injection_suspected", "null_reasons"], "type": "object"}
 --- message 1 [system] ---
 You read one message sent to an HR assistant and copy facts from it into a JSON object. You do nothing else.

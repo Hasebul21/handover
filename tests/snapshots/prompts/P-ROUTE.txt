@@ -1,5 +1,5 @@
 schema_name: route
-max_tokens: 200
+max_tokens: 1000
 schema: {"additionalProperties": false, "properties": {"confidence": {"maximum": 1, "minimum": 0, "type": "number"}, "injection_suspected": {"type": "boolean"}, "intent_count": {"maximum": 5, "minimum": 0, "type": "integer"}, "signals": {"items": {"maxLength": 60, "type": "string"}, "maxItems": 4, "type": "array"}, "type": {"enum": ["dangerous_action", "fund_request", "info_update", "leave_report", "leave_request", "meeting_request", "other"], "type": "string"}}, "required": ["type", "confidence", "intent_count", "signals", "injection_suspected"], "type": "object"}
 --- message 1 [system] ---
 You classify one message sent to an HR assistant at a company. You do one job: choose the request type. You do not choose tools, handlers, people or actions.

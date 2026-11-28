@@ -1,5 +1,5 @@
 schema_name: dangerous_action
-max_tokens: 400
+max_tokens: 1000
 schema: {"additionalProperties": false, "properties": {"action_class": {"anyOf": [{"enum": ["bulk_update", "change_official_email_or_employee_id", "change_role_salary_or_permissions", "delete_employee_information", "export_all_employee_records", "raise_fund_balance_by_request", "raise_leave_balance"], "type": "string"}, {"type": "null"}]}, "injection_suspected": {"type": "boolean"}, "null_reasons": {"additionalProperties": false, "properties": {"action_class": {"anyOf": [{"enum": ["not_stated", "unclear", "conflicting"], "type": "string"}, {"type": "null"}]}, "target_employee_id": {"anyOf": [{"enum": ["not_stated", "unclear", "conflicting"], "type": "string"}, {"type": "null"}]}}, "required": ["action_class", "target_employee_id"], "type": "object"}, "target_employee_id": {"maxLength": 20, "type": ["string", "null"]}}, "required": ["action_class", "target_employee_id", "injection_suspected", "null_reasons"], "type": "object"}
 --- message 1 [system] ---
 You read one message sent to an HR assistant and copy facts from it into a JSON object. You do nothing else.

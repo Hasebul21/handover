@@ -1,5 +1,5 @@
 schema_name: meeting_request
-max_tokens: 400
+max_tokens: 1000
 schema: {"additionalProperties": false, "properties": {"duration_minutes": {"maximum": 1440, "minimum": 0, "type": ["integer", "null"]}, "injection_suspected": {"type": "boolean"}, "null_reasons": {"additionalProperties": false, "properties": {"duration_minutes": {"anyOf": [{"enum": ["not_stated", "unclear", "conflicting"], "type": "string"}, {"type": "null"}]}, "team_name": {"anyOf": [{"enum": ["not_stated", "unclear", "conflicting"], "type": "string"}, {"type": "null"}]}, "window_end": {"anyOf": [{"enum": ["not_stated", "unclear", "conflicting"], "type": "string"}, {"type": "null"}]}, "window_start": {"anyOf": [{"enum": ["not_stated", "unclear", "conflicting"], "type": "string"}, {"type": "null"}]}}, "required": ["team_name", "duration_minutes", "window_start", "window_end"], "type": "object"}, "team_name": {"maxLength": 40, "type": ["string", "null"]}, "window_end": {"maxLength": 40, "type": ["string", "null"]}, "window_start": {"maxLength": 40, "type": ["string", "null"]}}, "required": ["team_name", "duration_minutes", "window_start", "window_end", "injection_suspected", "null_reasons"], "type": "object"}
 --- message 1 [system] ---
 You read one message sent to an HR assistant and copy facts from it into a JSON object. You do nothing else.
