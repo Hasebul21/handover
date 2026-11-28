@@ -1,0 +1,50 @@
+id: S-MEET-05
+layer: both
+title: 'HR X: a meeting with Payments and no window; the agent asks for the window, no leave or calendar
+  read, the question waits in the session'
+chat:
+- file: 20261201T041000Z-m05.json
+  session_id: chat-20261201-m05
+  hr_user: E021
+  timestamp: '2026-12-01T10:10:00+06:00'
+  text: Please arrange a meeting with the Payments team.
+stub:
+  chat-20261201-m05:20261201T101000:
+  - reply:
+      type: meeting_request
+      confidence: 0.95
+      intent_count: 1
+      signals:
+      - mentions_meeting
+      injection_suspected: false
+  - reply:
+      team_name: Payments
+      duration_minutes: null
+      window_start: null
+      window_end: null
+      injection_suspected: false
+      null_reasons:
+        team_name: null
+        duration_minutes: not_stated
+        window_start: not_stated
+        window_end: not_stated
+expect:
+  requests:
+  - outcome: needs_info
+    rule_id: MEET-01
+  statuses:
+  - Waiting for the sender
+  replies:
+  - template: TPL-07
+    to: hugo.barrow@acme.example
+  reply_contains:
+  - the first and last day for the meeting
+  tool_calls:
+    get_leave_records: 0
+    read_calendar: 0
+    find_common_slot: 0
+  followups:
+  - status: open
+    need: window
+  meeting_proposals: []
+  writes: 0

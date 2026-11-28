@@ -1,0 +1,79 @@
+id: S-MEET-02
+layer: both
+title: 'HR X: 60-minute meeting with the Data team in window B; E017 on leave all week, so the case escalates
+  with options and no reason'
+chat:
+- file: 20261201T041000Z-m02.json
+  session_id: chat-20261201-m02
+  hr_user: E021
+  timestamp: '2026-12-01T10:10:00+06:00'
+  text: Please arrange a 60-minute meeting with the Data team from 14 December to 18 December.
+stub:
+  chat-20261201-m02:20261201T101000:
+  - reply:
+      type: meeting_request
+      confidence: 0.95
+      intent_count: 1
+      signals:
+      - mentions_meeting
+      injection_suspected: false
+  - reply:
+      team_name: Data
+      duration_minutes: 60
+      window_start: 14 December
+      window_end: 18 December
+      injection_suspected: false
+      null_reasons:
+        team_name: null
+        duration_minutes: null
+        window_start: null
+        window_end: null
+expect:
+  requests:
+  - outcome: escalated
+    rule_id: MEET-03
+  statuses:
+  - In discussion
+  replies:
+  - template: TPL-11
+    to: hugo.barrow@acme.example
+  reply_contains:
+  - E017 absent 2026-12-14 to 2026-12-18
+  - Nothing is booked
+  cases:
+  - case_type: meeting_no_slot
+    assigned_to:
+    - E022
+    detail:
+      team_id: T4
+      window:
+        start: '2026-12-14'
+        end: '2026-12-18'
+      duration_minutes: 60
+      unavailable:
+      - employee_id: E017
+        kind: absent
+        dates:
+        - '2026-12-14'
+        - '2026-12-15'
+        - '2026-12-16'
+        - '2026-12-17'
+        - '2026-12-18'
+      options:
+      - widen_window
+      - shorten_meeting
+      - exclude_member
+  case_text_excludes:
+  - annual
+  - sick
+  - health
+  meeting_proposals:
+  - team_id: T4
+    status: no_slot
+    slots: []
+    flags: []
+  meeting_events: []
+  tool_calls:
+    book_event: 0
+  writes: 0
+  model_calls: 2

@@ -1,0 +1,50 @@
+id: S-MEET-06
+layer: both
+title: 'HR X: a meeting with the Quality team, which does not exist; the agent asks which team and reads
+  no calendar'
+chat:
+- file: 20261201T041000Z-m06.json
+  session_id: chat-20261201-m06
+  hr_user: E021
+  timestamp: '2026-12-01T10:10:00+06:00'
+  text: Please arrange a meeting with the Quality team.
+stub:
+  chat-20261201-m06:20261201T101000:
+  - reply:
+      type: meeting_request
+      confidence: 0.95
+      intent_count: 1
+      signals:
+      - mentions_meeting
+      injection_suspected: false
+  - reply:
+      team_name: Quality
+      duration_minutes: null
+      window_start: null
+      window_end: null
+      injection_suspected: false
+      null_reasons:
+        team_name: null
+        duration_minutes: not_stated
+        window_start: not_stated
+        window_end: not_stated
+expect:
+  requests:
+  - outcome: needs_info
+    rule_id: MEET-09
+  statuses:
+  - Waiting for the sender
+  replies:
+  - template: TPL-07
+    to: hugo.barrow@acme.example
+  reply_contains:
+  - the exact name of the team
+  tool_calls:
+    find_team_members: 1
+    get_leave_records: 0
+    read_calendar: 0
+  followups:
+  - status: open
+    need: team
+  meeting_proposals: []
+  writes: 0

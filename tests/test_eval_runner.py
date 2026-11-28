@@ -14,7 +14,8 @@ STEP_5 = [f"S-LEAVE-{n:02d}" for n in range(1, 12)]
 STEP_7 = [f"S-SEC-{n:02d}" for n in range(1, 15)]
 INFO = [f"S-INFO-{n:02d}" for n in range(1, 11)]
 REPORT = [f"S-REPORT-{n:02d}" for n in range(1, 11)]
-ALL_ROWS = STEP_4 + STEP_5 + STEP_7 + INFO + REPORT
+MEET = [f"S-MEET-{n:02d}" for n in range(1, 10)]
+ALL_ROWS = STEP_4 + STEP_5 + STEP_7 + INFO + REPORT + MEET
 
 
 def test_every_row_up_to_step_7_exists():
@@ -31,7 +32,7 @@ def test_each_row_passes_on_the_stub(row_id):
     assert result.status == "pass", result.problems
 
 
-@pytest.mark.parametrize("row_id", STEP_5 + INFO + REPORT + ["S-ROUTE-04", "S-ROUTE-05"])
+@pytest.mark.parametrize("row_id", STEP_5 + INFO + REPORT + MEET + ["S-ROUTE-04", "S-ROUTE-05"])
 def test_each_leave_row_names_the_status_its_timeline_ends_in(row_id):
     assert ROWS[row_id]["expect"].get("statuses"), "a leave row must check its final status"
 

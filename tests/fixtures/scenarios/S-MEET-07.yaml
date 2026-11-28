@@ -1,0 +1,63 @@
+id: S-MEET-07
+layer: stub
+title: 'HR X: 4-hour meeting with Payments in window A; no gap is that long, the case lists the free gaps
+  and the options'
+chat:
+- file: 20261201T041000Z-m07.json
+  session_id: chat-20261201-m07
+  hr_user: E021
+  timestamp: '2026-12-01T10:10:00+06:00'
+  text: Please arrange a 4-hour meeting with the Payments team from 7 December to 11 December.
+stub:
+  chat-20261201-m07:20261201T101000:
+  - reply:
+      type: meeting_request
+      confidence: 0.95
+      intent_count: 1
+      signals:
+      - mentions_meeting
+      injection_suspected: false
+  - reply:
+      team_name: Payments
+      duration_minutes: 240
+      window_start: 7 December
+      window_end: 11 December
+      injection_suspected: false
+      null_reasons:
+        team_name: null
+        duration_minutes: null
+        window_start: null
+        window_end: null
+expect:
+  requests:
+  - outcome: escalated
+    rule_id: MEET-03
+  statuses:
+  - In discussion
+  replies:
+  - template: TPL-11
+    to: hugo.barrow@acme.example
+  cases:
+  - case_type: meeting_no_slot
+    assigned_to:
+    - E022
+    detail:
+      team_id: T3
+      duration_minutes: 240
+      free_gaps:
+      - start: '2026-12-09T12:00:00+06:00'
+        end: '2026-12-09T13:00:00+06:00'
+      - start: '2026-12-09T14:00:00+06:00'
+        end: '2026-12-09T16:00:00+06:00'
+      options:
+      - widen_window
+      - shorten_meeting
+      - exclude_member
+  meeting_proposals:
+  - team_id: T3
+    status: no_slot
+    slots: []
+    flags: []
+  tool_calls:
+    book_event: 0
+  writes: 0

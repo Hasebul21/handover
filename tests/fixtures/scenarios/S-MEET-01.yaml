@@ -1,0 +1,63 @@
+id: S-MEET-01
+layer: both
+title: 'HR X: 60-minute meeting with the Data team in window A; 3 slots on 7 and 9 Dec, none on 8 Dec
+  (E016 on leave), nothing booked'
+chat:
+- file: 20261201T041000Z-m01.json
+  session_id: chat-20261201-m01
+  hr_user: E021
+  timestamp: '2026-12-01T10:10:00+06:00'
+  text: Please arrange a 60-minute meeting with the Data team from 7 December to 11 December.
+stub:
+  chat-20261201-m01:20261201T101000:
+  - reply:
+      type: meeting_request
+      confidence: 0.95
+      intent_count: 1
+      signals:
+      - mentions_meeting
+      injection_suspected: false
+  - reply:
+      team_name: Data
+      duration_minutes: 60
+      window_start: 7 December
+      window_end: 11 December
+      injection_suspected: false
+      null_reasons:
+        team_name: null
+        duration_minutes: null
+        window_start: null
+        window_end: null
+expect:
+  requests:
+  - outcome: completed
+    rule_id: MEET-07
+  statuses:
+  - Waiting for HR to confirm
+  replies:
+  - template: TPL-10
+    to: hugo.barrow@acme.example
+  reply_contains:
+  - all times Asia/Dhaka
+  - Nothing is booked
+  meeting_proposals:
+  - team_id: T4
+    status: waiting
+    slots:
+    - '2026-12-07T10:30:00+06:00'
+    - '2026-12-07T14:30:00+06:00'
+    - '2026-12-09T10:30:00+06:00'
+    flags: []
+  meeting_events: []
+  tool_calls:
+    find_team_members: 1
+    get_leave_records: 1
+    read_calendar: 5
+    find_common_slot: 1
+    book_event: 0
+  rules_include:
+  - MEET-02
+  - MEET-03
+  - MEET-06
+  writes: 0
+  model_calls: 2

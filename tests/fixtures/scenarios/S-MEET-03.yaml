@@ -1,0 +1,54 @@
+id: S-MEET-03
+layer: stub
+title: 'HR X: 60-minute meeting with Payments in window A; busy blocks leave one gap, slot 9 Dec 14:30
+  inside hours with the buffer'
+chat:
+- file: 20261201T041000Z-m03.json
+  session_id: chat-20261201-m03
+  hr_user: E021
+  timestamp: '2026-12-01T10:10:00+06:00'
+  text: Please arrange a 60-minute meeting with the Payments team from 7 December to 11 December.
+stub:
+  chat-20261201-m03:20261201T101000:
+  - reply:
+      type: meeting_request
+      confidence: 0.95
+      intent_count: 1
+      signals:
+      - mentions_meeting
+      injection_suspected: false
+  - reply:
+      team_name: Payments
+      duration_minutes: 60
+      window_start: 7 December
+      window_end: 11 December
+      injection_suspected: false
+      null_reasons:
+        team_name: null
+        duration_minutes: null
+        window_start: null
+        window_end: null
+expect:
+  requests:
+  - outcome: completed
+    rule_id: MEET-07
+  statuses:
+  - Waiting for HR to confirm
+  replies:
+  - template: TPL-10
+    to: hugo.barrow@acme.example
+  reply_contains:
+  - s1 Wednesday 9 December 2026 at 14:30 to 15:30
+  meeting_proposals:
+  - team_id: T3
+    status: waiting
+    slots:
+    - '2026-12-09T14:30:00+06:00'
+    flags: []
+  tool_calls:
+    read_calendar: 5
+    book_event: 0
+  rules_include:
+  - MEET-04
+  - MEET-06
+  writes: 0

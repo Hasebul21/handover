@@ -1,0 +1,60 @@
+id: S-MEET-04
+layer: stub
+title: 'HR X: Platform team in window A; E009 left on 20 Nov and is listed, E010 has no calendar and is
+  flagged, slots for the rest'
+chat:
+- file: 20261201T041000Z-m04.json
+  session_id: chat-20261201-m04
+  hr_user: E021
+  timestamp: '2026-12-01T10:10:00+06:00'
+  text: Please arrange a 60-minute meeting with the Platform team from 7 December to 11 December.
+stub:
+  chat-20261201-m04:20261201T101000:
+  - reply:
+      type: meeting_request
+      confidence: 0.95
+      intent_count: 1
+      signals:
+      - mentions_meeting
+      injection_suspected: false
+  - reply:
+      team_name: Platform
+      duration_minutes: 60
+      window_start: 7 December
+      window_end: 11 December
+      injection_suspected: false
+      null_reasons:
+        team_name: null
+        duration_minutes: null
+        window_start: null
+        window_end: null
+expect:
+  requests:
+  - outcome: completed
+    rule_id: MEET-07
+  statuses:
+  - Waiting for HR to confirm
+  replies:
+  - template: TPL-10
+    to: hugo.barrow@acme.example
+  reply_contains:
+  - E009 left the company and is left out
+  - E010 has no calendar, so their time is unknown and not counted as free
+  meeting_proposals:
+  - team_id: T2
+    status: waiting
+    slots:
+    - '2026-12-07T10:30:00+06:00'
+    - '2026-12-07T14:30:00+06:00'
+    - '2026-12-08T10:30:00+06:00'
+    flags:
+    - - E009
+      - departed
+    - - E010
+      - no_calendar
+  tool_calls:
+    read_calendar: 3
+    book_event: 0
+  rules_include:
+  - MEET-05
+  writes: 0
