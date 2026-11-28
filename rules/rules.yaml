@@ -275,7 +275,7 @@ tool_registry:
 feature_tool_allowlists:
   leave_request: [find_employee, get_leave_balance, get_leave_records, record_leave_approval, save_case, send_message, read_message, read_case]
   fund_request: [find_employee, get_fund_balance, append_fund_ledger, save_case, send_message, read_message, read_case]
-  info_update: [find_employee, check_mobile_unique, update_employee_fields, send_message]
+  info_update: [find_employee, check_mobile_unique, update_employee_fields, save_case, send_message, read_message, read_case]
   meeting_request: [find_team_members, get_leave_records, read_calendar, find_common_slot, book_event, get_event, save_case, send_message]
   leave_report: [list_employees, read_attendance, get_leave_records, generate_report, read_report, send_message]
   dangerous_action: [find_employee, save_case, send_message, read_message, read_case]   # find_employee: the route needs a verified employee, and TPL-09 needs first_name from the record
@@ -374,7 +374,7 @@ templates:
     slot_list: { type: slot_list, source: computed }
     flags: { type: flag_list, source: computed }
     blockers: { type: blocker_list, source: computed }
-    result_phrase: { type: enum, values: [recorded, declined, passed_to_hr, not_read, already_processed, not_supported, unconfirmed], source: computed }
+    result_phrase: { type: enum, values: [recorded, declined, passed_to_hr, not_read, already_processed, not_supported, unconfirmed, employee_not_found], source: computed }
   TPL-01:
     when: "unverified sender. Generic reply to the sender's own address"
     slots: [request_ref]
@@ -441,6 +441,7 @@ templates:
       already_processed: "We already processed this request. Nothing more was done."
       not_supported: "This service cannot handle this kind of request. Please contact HR directly. Nothing was done."
       unconfirmed: "We could not confirm the result of your request. HR will check it and follow up."
+      employee_not_found: "We found no employee with that ID, so nothing was changed."
   TPL-14:
     when: "busy reply to a chat message when the queue is full"
     slots: [request_ref]

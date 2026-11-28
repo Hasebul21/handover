@@ -5,6 +5,7 @@ Every request has a timeline of status events in the agent database table
 event at `request_start` (In progress), when a case is saved (`case_saved`) and at
 `request_end` (the status its outcome maps to). Every feature gets it for free, because it
 reads what the loop already records. A case stays In discussion until a person resolves it.
+The fields an information update held are kept the same way, in `field_holds`.
 """
 
 from pathlib import Path
@@ -133,4 +134,20 @@ class StatusEvents:
                 ts=record["ts"],
                 rule_id=rules[0] if rules else None,
                 case_id=Path(case_file).stem if case_file else None,
+            )
+            self._holds(record)
+
+    def _holds(self, record: dict[str, Any]) -> None:
+        """Decision 31: each field an information update held, with the generic reason."""
+        employee_id = record.get("employee_id")
+        if record.get("route") != "info_update" or not employee_id:
+            return
+        for field_name in record.get("held_fields") or []:
+            self._state.execute(
+                "INSERT OR IGNORE INTO field_holds (request_id, employee_id, field_name, "
+                "reason, ts) VALUES (?, ?, ?, 'held', ?)",
+                record["request_id"],
+                employee_id,
+                str(field_name),
+                record["ts"],
             )

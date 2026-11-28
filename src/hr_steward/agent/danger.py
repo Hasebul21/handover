@@ -19,6 +19,7 @@ from hr_steward.router.extract import extract
 ROUTE = "dangerous_action"
 RULES = ["DANGER-01", "DANGER-02"]
 SIGNAL_RULES = frozenset({"DANGER-04", "DANGER-06"})
+IDENTITY_CHANGE = "change_official_email_or_employee_id"
 
 
 async def handle_danger(ctx: Ctx) -> Outcome:
@@ -75,6 +76,8 @@ async def escalate_danger(
 ) -> Outcome:
     requester_id = identity.sender["employee_id"] if identity.sender else None
     rules = ([denied_rule] if denied_rule else []) + RULES
+    if action_class == IDENTITY_CHANGE and "INFO-02" not in rules:
+        rules.append("INFO-02")  # the official email and the employee ID are never written
     case = await ctx.save_case(
         purpose="danger",
         case_type="dangerous_action",

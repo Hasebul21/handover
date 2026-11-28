@@ -131,6 +131,17 @@ CREATE TABLE IF NOT EXISTS request_status_events (
     PRIMARY KEY (request_id, seq)
 );
 
+-- Decision 31: a field an information update held. Generic reason only: never the value
+-- and never why, so the Members page shows a Held badge and nothing more.
+CREATE TABLE IF NOT EXISTS field_holds (
+    request_id TEXT NOT NULL,
+    employee_id TEXT NOT NULL,
+    field_name TEXT NOT NULL,
+    reason TEXT NOT NULL CHECK (reason = 'held'),
+    ts TEXT NOT NULL,
+    PRIMARY KEY (request_id, field_name)
+);
+
 -- BUDGET-12: chat messages told once that the service is busy; the message still waits.
 CREATE TABLE IF NOT EXISTS busy_replies (
     file_name TEXT PRIMARY KEY,

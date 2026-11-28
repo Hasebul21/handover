@@ -27,6 +27,8 @@ TABLES = {
     "trace_heads",
     # Step 6a: chat messages told once that the service is busy (BUDGET-12).
     "busy_replies",
+    # Decision 31: fields an information update held, with the generic reason only.
+    "field_holds",
 }
 
 
