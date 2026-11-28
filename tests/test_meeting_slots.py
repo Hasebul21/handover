@@ -206,3 +206,12 @@ def test_a_duration_that_cannot_fit_a_working_day_gives_no_slot(duration):
 def test_a_slot_is_described_with_weekday_date_and_local_time():
     slot = search(data_team_busy(), duration=45).slots[0]
     assert describe_slot(slot, DHAKA) == "Monday 7 December 2026 at 10:30 to 11:15"
+
+
+def test_a_member_on_leave_blocks_the_day_even_without_a_calendar():
+    # MEET-02 and MEET-05: E010 has no calendar, so it is not in `members`, but its
+    # approved leave still means the team is not all present that day.
+    busy = data_team_busy()
+    result = search(busy, absent={"E010": {date(2026, 12, 7)}}, limit=50)
+    assert date(2026, 12, 7) not in {s.start.date() for s in result.slots}
+    assert result.absent == {"E010": [date(2026, 12, 7)]}

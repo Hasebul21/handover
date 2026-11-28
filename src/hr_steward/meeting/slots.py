@@ -92,11 +92,9 @@ def find_slots(
     length = timedelta(minutes=duration_minutes)
     buffer = timedelta(minutes=buffer_minutes)
     step = timedelta(minutes=step_minutes)
-    away = {
-        m: sorted(d for d in absent.get(m, set()) if d in set(days))
-        for m in members
-        if absent.get(m)
-    }
+    # Every member's absence counts, with or without a calendar (MEET-02, MEET-05).
+    in_window = set(days)
+    away = {m: sorted(d for d in dates if d in in_window) for m, dates in absent.items()}
     result = SlotSearch(slots=[], absent={m: d for m, d in away.items() if d})
     blocks = [interval for m in members for interval in busy.get(m, [])]
     for day in days:
