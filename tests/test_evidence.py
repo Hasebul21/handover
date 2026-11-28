@@ -24,6 +24,7 @@ from handover.runtime.trace import read_trace
 REPO = Path(__file__).resolve().parents[1]
 LIVE = REPO / "tests" / "results" / "2026-11-29T0225-live-suite-final"
 SCENARIOS = REPO / "tests" / "fixtures" / "scenarios"
+REPLIES = REPO / "tests" / "results" / "2026-11-29T0308-replies"
 
 
 def fact(**change) -> RequestFact:
@@ -233,7 +234,7 @@ def test_the_report_states_its_sources_and_makes_no_time_saved_claim(tmp_path):
     )
 
     assert text.startswith("# Evidence")
-    assert "Assumption (owner's, not measured)" in text
+    assert "Assumption (the project author's, not measured)" in text
     assert "No time saved is stated" in text
     assert "102" in text and "0.048441" in text
     assert "S-INFO-09" in text  # the failing row is named, not hidden
@@ -255,10 +256,15 @@ def test_the_command_writes_the_file_from_saved_runs(tmp_path):
             "--replies-out",
             str(replies),
             "--replies-from",
-            str(LIVE),
+            str(REPLIES),
         ]
     )
 
     assert code == 0
-    assert "102" in out.read_text()
-    assert replies.read_text().startswith("# Reply templates")
+    page = out.read_text()
+    assert "102" in page
+    assert "Row results in the saved live eval" in page and "S-ROUTE-04" in page
+    text = replies.read_text()
+    assert text.startswith("# Reply templates")
+    assert all(f"## TPL-{n:02d}" in text for n in range(1, 17))
+    assert text.count("because no saved outbox file holds it") == 1  # TPL-14 only

@@ -143,3 +143,40 @@ def test_labels_are_refused_on_a_type_that_has_no_allowed_list(tmp_path):
     problems = broken(tmp_path, add)
 
     assert any("labels" in p for p in problems)
+
+
+def test_a_leave_case_notice_says_not_stated_in_words():
+    out = render(
+        "TPL-03",
+        {
+            "case_id": CASE,
+            "employee_id": "E013",
+            "leave_type": "unpaid",
+            "start_date": "2026-12-14",
+            "end_date": "2026-12-16",
+            "days": 3,
+            "remaining_days": None,
+            "shortfall_days": None,
+            "reason_category": "not_stated",
+        },
+        RULES,
+    )
+
+    assert "Reason category: not stated." in out.body
+    assert "not_stated" not in out.body
+
+
+def test_no_saved_reply_shows_a_code_identifier():
+    """Every outbox file of the saved stub run, all 73 rows: no word such as `not_stated`."""
+    import json
+    import re
+
+    folder = SHIPPED.parents[1] / "tests" / "results" / "2026-11-29T0308-replies" / "rows"
+    files = sorted(folder.glob("*/mailbox-outbox/*.json"))
+    identifier = re.compile(r"\b[a-z0-9]+(?:_[a-z0-9]+)+\b")
+
+    assert len(files) > 100
+    shown = {
+        word for path in files for word in identifier.findall(json.loads(path.read_text())["body"])
+    }
+    assert shown == set()

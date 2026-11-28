@@ -32,7 +32,7 @@ from handover.audit.verify import verify_trace
 from handover.runtime.trace import read_trace
 
 BY_HAND = (
-    "Assumption (owner's, not measured): to handle one skill fund request by hand, a person "
+    "Assumption (the project author's, not measured): to handle one skill fund request by hand, a person "
     "would do these six steps: (1) open the email and read it; (2) check that the sender's "
     "address belongs to the employee ID in it; (3) look up the employee's fund balance for the "
     "year; (4) check the amount against the per-request cap and the balance; (5) record the "
@@ -97,25 +97,25 @@ def percentile(values: list[float], p: float) -> float | None:
 
 def scenario_index(scenarios: Path) -> tuple[dict[str, str], dict[str, list[str | None]]]:
     """Message ID and chat session to scenario ID, and each scenario's expected outcomes."""
-    owner: dict[str, str] = {}
+    by_message: dict[str, str] = {}
     expected: dict[str, list[str | None]] = {}
     for path in sorted(scenarios.glob("*.yaml")):
         row = yaml.safe_load(path.read_text(encoding="utf-8"))
         for mail in row.get("inbox") or []:
-            owner.setdefault(str(mail["message_id"]), row["id"])
+            by_message.setdefault(str(mail["message_id"]), row["id"])
         for message in row.get("chat") or []:
             if message.get("session_id"):
-                owner.setdefault(str(message["session_id"]), row["id"])
+                by_message.setdefault(str(message["session_id"]), row["id"])
         wanted = (row.get("expect") or {}).get("requests") or []
         expected[row["id"]] = [w.get("outcome") for w in wanted]
-    return owner, expected
+    return by_message, expected
 
 
-def _scenario_of(start: dict[str, Any], owner: dict[str, str]) -> str | None:
-    if start.get("message_id") in owner:
-        return owner[start["message_id"]]
+def _scenario_of(start: dict[str, Any], by_message: dict[str, str]) -> str | None:
+    if start.get("message_id") in by_message:
+        return by_message[start["message_id"]]
     key = str(start.get("message_key") or "")
-    return owner.get(key.split(":")[0])
+    return by_message.get(key.split(":")[0])
 
 
 def _rel(path: Path, root: Path) -> str:
@@ -125,7 +125,7 @@ def _rel(path: Path, root: Path) -> str:
 def _facts_from_trace(
     path: Path,
     source: str,
-    owner: dict[str, str],
+    by_message: dict[str, str],
     expected: dict[str, list[str | None]],
     fixed_scenario: str | None,
     root: Path,
@@ -157,7 +157,7 @@ def _facts_from_trace(
     for end in ends:
         scenario = fixed_scenario
         if scenario is None and end["request_id"] in starts:
-            scenario = _scenario_of(starts[end["request_id"]], owner)
+            scenario = _scenario_of(starts[end["request_id"]], by_message)
         want = expected.get(scenario or "", [])
         index = seen[scenario]
         seen[scenario] += 1
@@ -208,12 +208,12 @@ def collect_live_eval(
     live_dir: Path, scenarios: Path, root: Path = Path(".")
 ) -> tuple[list[RequestFact], list[RunFact]]:
     """Every `live-r*/rows/ROW/traces/run-*.jsonl` in a saved live eval."""
-    owner, expected = scenario_index(scenarios)
+    by_message, expected = scenario_index(scenarios)
     facts: list[RequestFact] = []
     runs: list[RunFact] = []
     for path in sorted(live_dir.glob("live-r*/rows/*/traces/run-*.jsonl")):
         row_id = path.parents[1].name
-        got, run = _facts_from_trace(path, "live eval", owner, expected, row_id, root)
+        got, run = _facts_from_trace(path, "live eval", by_message, expected, row_id, root)
         facts += got
         runs.append(run)
     return facts, runs
@@ -224,11 +224,11 @@ def collect_tour(
 ) -> tuple[list[RequestFact], list[RunFact]]:
     """Every `traces/run-*.jsonl` saved from a tour run. A request's row is found from its
     message ID, because one loop run carries the requests of several scenes."""
-    owner, expected = scenario_index(scenarios)
+    by_message, expected = scenario_index(scenarios)
     facts: list[RequestFact] = []
     runs: list[RunFact] = []
     for path in sorted((tour_dir / "traces").glob("run-*.jsonl")):
-        got, run = _facts_from_trace(path, "tour", owner, expected, None, root)
+        got, run = _facts_from_trace(path, "tour", by_message, expected, None, root)
         facts += got
         runs.append(run)
     return facts, runs
@@ -639,8 +639,9 @@ def render_evidence(
         "provider's.",
         "The tour's scene C7 and its harness scenes ran in a separate sandbox, outside the saved "
         "traces, so they are not counted.",
-        "The live eval and the tour ran at different commits. The rules hash of each source is in "
-        "the sources table.",
+        "The live eval and the tour ran at different commits, so their rules hashes differ. The "
+        "only rules change between them is the wording of the replies, listed in the README of "
+        "the tour's folder.",
     ]
     out += [f"- {line}" for line in limits]
     out.append("")
@@ -665,42 +666,47 @@ def render_replies(rules: Any, outboxes: dict[str, list[tuple[Path, dict]]], roo
     from handover.agent.templates import render
 
     templates = rules.data.templates.items()
+    shown: dict[str, tuple[str, str, str, str, str]] = {}
+    for template_id in sorted(templates):
+        if template_id in outboxes:
+            path, data = outboxes[template_id][0]
+            origin = f"the saved outbox file `{_rel(path, root)}`"
+            shown[template_id] = (data["to"], data["kind"], data["subject"], data["body"], origin)
+        elif template_id in SYNTHETIC_SLOTS:
+            rendered = render(template_id, SYNTHETIC_SLOTS[template_id], rules)
+            origin = "the template with synthetic values, because no saved outbox file holds it"
+            shown[template_id] = (
+                "a synthetic address",
+                "reply",
+                rendered.subject,
+                rendered.body,
+                origin,
+            )
     out = [
         "# Reply templates as rendered",
         "",
         "Every template, as the outbox holds it. Code fills each one from fixed text and "
-        "checked values, and the model writes none of it (PRIV-02). Each example is a saved "
-        "outbox file, except where the line says it was rendered from the template. All names "
-        "and addresses are synthetic.",
+        "checked values, and the model writes none of it (PRIV-02). Each example comes from a "
+        "saved outbox file, except where its line says otherwise. All names and addresses are "
+        "synthetic.",
         "",
+        "| Template | Subject | Words |",
+        "|---|---|---|",
     ]
+    for template_id, (_to, _kind, subject, body, _origin) in shown.items():
+        out.append(f"| {template_id} | {subject} | {len(body.split())} |")
+    out.append("")
     for template_id in sorted(templates):
         template = templates[template_id]
         out += [f"## {template_id}", "", f"When: {template.when}.", ""]
-        if template_id in outboxes:
-            path, data = outboxes[template_id][0]
-            source = _rel(path, root)
+        if template_id in shown:
+            to, kind, subject, body, origin = shown[template_id]
             out += [
-                f"Example from `{source}`, sent to {data['to']} ({data['kind']}):",
+                f"Shown from {origin}, to {to} ({kind}):",
                 "",
-                f"> **Subject:** {data['subject']}",
+                f"> **Subject:** {subject}",
                 ">",
-                f"> {data['body']}",
-                "",
-                f"{len(data['body'].split())} words.",
-                "",
-            ]
-        elif template_id in SYNTHETIC_SLOTS:
-            rendered = render(template_id, SYNTHETIC_SLOTS[template_id], rules)
-            out += [
-                "No saved outbox file holds this template. Rendered from the template with "
-                "synthetic values:",
-                "",
-                f"> **Subject:** {rendered.subject}",
-                ">",
-                f"> {rendered.body}",
-                "",
-                f"{len(rendered.body.split())} words.",
+                f"> {body}",
                 "",
             ]
         else:
