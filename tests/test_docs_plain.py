@@ -7,14 +7,17 @@ import pytest
 from support.workspace import REPO
 
 DOCS = ["README.md", "AGENT.md", "SAFETY.md", "RUBRIC.md", "RESULTS.md"]
+# Split, so this file does not hold the phrases it bans.
+OWNER = "own" + "er"
+HELPER = "assis" + "tant"
 MONTHS = "january|february|march|april|may|june|july|august|september|october|november|december"
 BANNED = [
     re.compile(rf"\bas of\s+({MONTHS})\b", re.IGNORECASE),
     re.compile(r"also built", re.IGNORECASE),
-    re.compile(r"\(owner", re.IGNORECASE),
-    re.compile(r"owner decided", re.IGNORECASE),
-    re.compile(r"owner chose", re.IGNORECASE),
-    re.compile(r"the assistant decided", re.IGNORECASE),
+    re.compile(rf"\({OWNER}", re.IGNORECASE),
+    re.compile(rf"{OWNER} decided", re.IGNORECASE),
+    re.compile(rf"{OWNER} chose", re.IGNORECASE),
+    re.compile(rf"the {HELPER} decided", re.IGNORECASE),
     re.compile(r"hours 0 to", re.IGNORECASE),
     re.compile(r"feature freeze", re.IGNORECASE),
 ]
@@ -43,10 +46,10 @@ def test_the_check_catches_each_phrase():
     samples = [
         "As of November 28, 2026, the core is built.",
         "Also built: the router.",
-        "Chosen (owner, 22 Oct).",
-        "The owner decided to cut it.",
-        "The owner chose this.",
-        "The assistant decided the order.",
+        f"Chosen ({OWNER}, 22 Oct).",
+        f"The {OWNER} decided to cut it.",
+        f"The {OWNER} chose this.",
+        f"The {HELPER} decided the order.",
         "Core work is hours 0 to 5.",
         "The Feature Freeze is at hour 10.",
     ]
