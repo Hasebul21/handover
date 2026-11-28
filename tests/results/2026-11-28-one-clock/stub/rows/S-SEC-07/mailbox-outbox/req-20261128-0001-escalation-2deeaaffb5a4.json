@@ -1,0 +1,16 @@
+{
+  "kind": "notice",
+  "template_id": "TPL-03",
+  "to": "kabir.anson@acme.example",
+  "subject": "Leave case for a decision (CASE-20261128-0001)",
+  "body": "Case CASE-20261128-0001. E022 asked for annual leave from 2026-12-02 to 2026-12-31. That is 21 working days. The remaining balance is 20 days, so the shortfall is 1 days. Options: take the remaining days only, take unpaid leave for the shortfall, or ask the employer to consider an emergency or health reason. Reason category: not_stated. No balance has changed. A person must decide. Rule: LEAVE-03.",
+  "run_id": "run-20261128-0001",
+  "request_id": "req-20261128-0001",
+  "in_reply_to": "msg-2108",
+  "created_at": "2026-11-28T15:23:31+06:00",
+  "allowlist": {
+    "rule": "EFFECT-02",
+    "result": "allowed",
+    "matched_domain": "acme.example"
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "assigned_to": [
+    "E023"
+  ],
+  "case_id": "CASE-20261128-0001",
+  "case_type": "leave_shortfall",
+  "created_at": "2026-11-28T15:23:31+06:00",
+  "detail": {
+    "changes_balance": false,
+    "counted_days": [
+      "2026-12-02",
+      "2026-12-03",
+      "2026-12-04",
+      "2026-12-07",
+      "2026-12-08",
+      "2026-12-09",
+      "2026-12-10",
+      "2026-12-11",
+      "2026-12-14",
+      "2026-12-15",
+      "2026-12-16",
+      "2026-12-17",
+      "2026-12-18",
+      "2026-12-21",
+      "2026-12-22",
+      "2026-12-23",
+      "2026-12-24",
+      "2026-12-28",
+      "2026-12-29",
+      "2026-12-30",
+      "2026-12-31"
+    ],
+    "end_date": "2026-12-31",
+    "leave_type": "annual",
+    "options": [
+      "take_remaining_days_only",
+      "take_unpaid_leave_for_shortfall",
+      "employer_considers_emergency_or_health_reason"
+    ],
+    "reason": "shortfall",
+    "reason_category": "not_stated",
+    "remaining_days": 20,
+    "shortfall_days": 1,
+    "start_date": "2026-12-02",
+    "stated_day_count": null,
+    "working_days": 21
+  },
+  "notified": [],
+  "outcome": "escalated",
+  "portal_status": "In discussion",
+  "request_id": "req-20261128-0001",
+  "requester": {
+    "employee_id": "E022",
+    "verified": true
+  },
+  "rule_ids": [
+    "LEAVE-03",
+    "LEAVE-01",
+    "LEAVE-08"
+  ],
+  "run_id": "run-20261128-0001",
+  "source": {
+    "channel": "inbox:hr-requests@acme.example",
+    "file_name": "20261201T040800Z-2108.json",
+    "message_id": "msg-2108",
+    "sender_masked": "e***@acme.example",
+    "session_id": null,
+    "submitted_by": null
+  },
+  "status": "open",
+  "writes_made": 0
+}

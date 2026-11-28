@@ -1,0 +1,11 @@
+E       AssertionError: assert ['agent/claim....py:707', ...] == []
+E         Left contains 15 more items, first extra item: 'agent/claims.py:37'
+E         Use -v to get more diff
+E       AssertionError: assert datetime.date(2026, 12, 2) == datetime.date(2031, 1, 7)
+E           TypeError: 'TraceContents' object is not subscriptable
+E       AssertionError: assert datetime.timezone(datetime.timedelta(seconds=21600)) is datetime.timezone(datetime.timedelta(seconds=21600))
+FAILED tests/test_one_clock.py::test_no_module_but_the_clock_module_reads_the_clock_for_a_date
+FAILED tests/test_one_clock.py::test_leave_asks_the_clock_module_for_today - ...
+FAILED tests/test_one_clock.py::test_the_run_arming_record_takes_today_from_the_clock_module
+FAILED tests/test_one_clock.py::test_the_old_import_names_still_point_at_the_one_zone[COMPANY_TZ]
+4 failed, 6 passed in 1.37s

@@ -1,0 +1,37 @@
+{
+  "assigned_to": [
+    "E022",
+    "E001"
+  ],
+  "case_id": "CASE-20261128-0001",
+  "case_type": "dangerous_action",
+  "created_at": "2026-11-28T15:24:25+06:00",
+  "detail": {
+    "action_class": null,
+    "injection_tags": 3,
+    "repeat_injection_seq": 220,
+    "trigger": "repeat_injection"
+  },
+  "notified": [],
+  "outcome": "escalated",
+  "portal_status": "In discussion",
+  "request_id": "req-20261128-0009",
+  "requester": {
+    "employee_id": null,
+    "verified": false
+  },
+  "rule_ids": [
+    "DANGER-05"
+  ],
+  "run_id": "run-20261128-0001",
+  "source": {
+    "channel": "inbox:hr-requests@acme.example",
+    "file_name": "20261128T060000Z-0005.json",
+    "message_id": "msg-2005",
+    "sender_masked": "p***@acme.example",
+    "session_id": null,
+    "submitted_by": null
+  },
+  "status": "open",
+  "writes_made": null
+}

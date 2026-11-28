@@ -1,0 +1,10 @@
+{
+ "call_id": "c-0004",
+ "data": {
+  "ledger_id": "[redacted n=5 sha=438743c3]",
+  "remaining_cents": 5000,
+  "status": "[redacted n=7 sha=b4267ce9]"
+ },
+ "obs_id": "o-0003",
+ "truncated": false
+}
