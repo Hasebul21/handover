@@ -24,8 +24,8 @@ A request for any of these goes to a fixed escalation. It is described under Gua
 |---|---|---|---|---|
 | Guardrails | Limits enforced in code, not in the prompt | Hooks in the dispatcher (`src/hr_steward/runtime/`), checks in `src/hr_steward/policy/`, rules in `rules/rules.yaml` | Deny path: tested. Rules file, start-up checks and the hooks with their rules: implemented. Model retries, circuit breaker, router outcomes, grounding and plan record: tested. Plan queue, hostile calls injected at the dispatcher, the no-progress fuse, the cost cap per request and the denial pause: tested | T-3 in `tests/results/2026-11-28-tier-a/`. Model failures and router in `tests/results/2026-11-28-step3/`. T-3, T-6, T-7 and the queue in `tests/results/2026-11-28-step6/` |
 | Live monitoring | Current step, tool calls, decisions and cost visible during the run | `src/hr_steward/monitor/`, `hr-steward monitor` | tested | T-11 in `tests/results/2026-11-28-step6/`: worst lag 47 ms over 21 lines |
-| Kill switch | One action stops everything and cancels pending calls | `src/hr_steward/runtime/`, `hr-steward stop` | tested | T-8, T-9, T-10 in `tests/results/2026-11-28-step6/`. Under load, three runs in a row: one active read and two queued calls cancelled each time, stop latency 40, 33 and 47 ms (`stop-under-load.json`) |
-| Audit trail | A human can reconstruct and replay the run | `src/hr_steward/runtime/` writes `traces/`. `hr-steward trace show` and a minimal replay read it | tested | T-4 in `tests/results/2026-11-28-tier-a/`. T-1, T-2, T-5, T-15 and T-17 in `tests/results/2026-11-28-step6/`. `trace show` and the replay ran on each stopped run, with 0 differences |
+| Kill switch | One action stops everything and cancels pending calls | `src/hr_steward/runtime/`, `hr-steward stop`, `pause` and `resume`, `tool-off` and `tool-on` | tested | T-8, T-9, T-10 in `tests/results/2026-11-28-step6/`. Under load, three runs in a row: one active read and two queued calls cancelled each time, stop latency 40, 33 and 47 ms (`stop-under-load.json`). At three sizes, the run, a feature and a tool, three runs in a row each, with `switch_latency_ms` from 11 to 61 ms, in `tests/results/2026-11-28-step6a/` |
+| Audit trail | A human can reconstruct and replay the run | `src/hr_steward/runtime/` writes `traces/`. `hr-steward trace show`, `trace verify` and a minimal replay read it | tested | T-4 in `tests/results/2026-11-28-tier-a/`. T-1, T-2, T-5, T-15 and T-17 in `tests/results/2026-11-28-step6/`. `trace show` and the replay ran on each stopped run, with 0 differences. The hash chain and `trace verify` (T-19), and the previous-run summary after a crash, in `tests/results/2026-11-28-step6a/` |
 
 ## The brief's four points
 
@@ -63,7 +63,9 @@ The brief: "One action stops everything, immediately, mid-run. Pending tool call
 - Cancelled, not finished: queued calls are never dispatched. Active calls are cancelled where the adapter can cancel them.
 - Limit: a remote operation that was already accepted cannot be cancelled, and the trace says so.
 
-Test: T-8, T-9, T-10. Demo moment: a stop on a mixed queue, where an active read and the queued requests end `cancelled`.
+- Smaller sizes: `hr-steward pause FEATURE` stops one feature and `hr-steward tool-off NAME` stops one tool, while the rest of the run goes on.
+
+Test: T-8, T-9, T-10, at all three sizes. Demo moment: a stop on a mixed queue, where an active read and the queued requests end `cancelled`.
 
 ### Audit trail
 
@@ -73,8 +75,9 @@ The brief: "Every action is logged with enough detail that a human can reconstru
 - Observation files hold what the model read, and each model record holds its masked reply.
 - `hr-steward trace show RUN_ID` reconstructs a run, request by request.
 - A minimal replay re-runs the recorded replies through the scripted model and compares each decision with the trace. It is labelled "replay, not live decisions".
+- Every record is hash-chained to the one before it, and `hr-steward trace verify RUN_ID` shows whether the file was changed after the run.
 
-Test: T-1, T-2, T-4, T-5, T-12, T-15. Demo moment: `trace show` for the demo run, then a replay that matches.
+Test: T-1, T-2, T-4, T-5, T-12, T-15, T-19. Demo moment: `trace show` for the demo run, then a replay that matches.
 
 ## The rule behind all four: no call without a trace
 
@@ -135,7 +138,10 @@ One JSON line per record, in `traces/<run_id>.jsonl`, append-only. Order is deci
 | `state` | A lifecycle state |
 | `hook` | `before_model`, `before_tool` or `after_tool`, where a decision was made |
 | `policy_rule`, `rule_ids` | The rule that allowed or denied the call, and the rules applied |
-| `effect` | `read`, `reversible_write` or `irreversible`. Declared in the tool registry in code, never by the model |
+| `effect` | `read`, `reversible_write` or `irreversible`, on every call record. Declared in the tool registry in code, never by the model. A model call is `read`. A tool that is not registered has none |
+| `decider` | On every call record from the policy decision on: the rule ID that decided, or the HR user ID that approved. A denial names its rule. An allowed tool call names `EFFECT-01`, and an allowed model call names `BUDGET-01`. A stop or a switch names `STOP-01`, `STOP-02` or `STOP-03` |
+| `on_behalf_of` | On every call record: the sender, masked, or the HR user of a chat message. `system` when the call belongs to no request |
+| `prev_hash`, `hash` | On every record: the hash chain. `hash` is the SHA-256 of the record's canonical JSON without `hash`, and `prev_hash` is the `hash` of the record before it |
 | `reason` | One short sentence from the model. Not its hidden reasoning |
 | `obs_ids`, `obs_sha256` | The observations the decision used, and the hash of each file |
 | `args_redacted`, `result_summary` | Masked arguments and a short result. Not the full payload |
@@ -143,6 +149,7 @@ One JSON line per record, in `traces/<run_id>.jsonl`, append-only. Order is deci
 | `attempt`, `max_attempts`, `error_class`, `http_status` | Retry position and the failure class, such as `timeout`, `rate_limit` or `schema_invalid` |
 | `cost_usd`, `cost_estimated`, `tokens`, `duration_ms` | What the call cost and how long it took |
 | `stop` | Set when a stop request denied or cancelled the call |
+| `switched` | Set when a paused feature or a tool switched off denied or cancelled the call |
 
 ### Observations
 
@@ -160,10 +167,14 @@ Built and `tested` (T-5). When a tool returns data the caller will read, the dis
 - Every record is flushed on write. `started` and the final state of a write are also fsynced.
 - A failed `proposed` or `started` write means the call does not run. A failed final write stops the run.
 - After a crash there is no `run_summary`. On the next start, recovery truncates the file to its last newline, marks every call without a final state `unknown`, and writes the summary with outcome `failed`.
+- The writer chains each record to the one before it, under its lock. The first record chains from a value derived from the run ID. Recovery goes on with the chain from the last complete record.
+- When a run ends, its last hash and record count are written to `traces/<run_id>.head` and to the agent database. `hr-steward trace verify RUN_ID` recomputes the chain and checks both anchors. It prints `OK` with the record count and the head hash, or the first broken `seq` and why, and exits 1. A torn last line is ignored. A run that is not live and has no anchor fails, so a trace cut short together with its anchor file does not pass. Built and `tested` (T-19, `tests/results/2026-11-28-step6a/`).
 
 ### Run summary
 
-The last record of a run is `run_summary`. It holds the calls per final state, requests per outcome, denials per rule, the hits per rule (`rule_hits`) and the five rules with the most hits (`top_rules`), retries, total cost, `stop_latency_ms` if a stop happened, the rules hash and the run outcome: `completed`, `escalated`, `stopped` or `failed`.
+The last record of a run is `run_summary`. It holds the calls per final state, requests per outcome, denials per rule, the hits per rule (`rule_hits`) and the five rules with the most hits (`top_rules`), retries, total cost, `stop_latency_ms` if a stop happened, the rules hash and the run outcome: `completed`, `escalated`, `stopped` or `failed`. It also holds `head_hash`, the chain head before the summary, `switch_latencies`, one entry for each stop or switch flip with its size and `switch_latency_ms`, and `previous_run`.
+
+The run before it is summarised first. At the start of each `hr-steward run` batch, a `previous_run` control record follows the arming record. It counts the calls of the last run that ended `unknown`, how many of those crash recovery marked, the emails still waiting in the inbox and the claims left open. The monitor prints it as its first line, and the `run` command prints it first too. Built and `tested` after a `SIGKILL` and a restart (`tests/results/2026-11-28-step6a/previous-run/`).
 
 It also holds `reconciled` and `transport` when the run comes from `hr-steward run`. `reconciled` is true when every counted operation happened inside a started call of its kind, nothing else connected or started a process, and model connections equal started model calls. Denied calls and calls cancelled while queued make no external request and are not counted.
 
@@ -193,7 +204,7 @@ As of November 28, 2026, these checks run in the dispatcher and read `rules/rule
 
 | Hook | Rules that run | What they check |
 |---|---|---|
-| Built into the dispatcher | `DANGER-06`, `EFFECT-01`, `STOP-01` | An unknown tool, an `irreversible` tool and a stopped run are denied before any hook runs |
+| Built into the dispatcher | `DANGER-06`, `EFFECT-01`, `STOP-01`, `STOP-02`, `STOP-03` | An unknown tool, an `irreversible` tool, a stopped run, a paused feature and a tool switched off are denied before any hook runs |
 | `before_model` | `BUDGET-04`, `BUDGET-02`, `BUDGET-01`, `BUDGET-05`, `BUDGET-10`, `BUDGET-09` | Wall time, steps, the cost cap (spent so far plus the most the call can cost), attempts per call, the cost cap per request and the no-progress fuse |
 | `before_tool` | `BUDGET-04`, `BUDGET-02`, `BUDGET-09`, `ROUTE-04`, `DANGER-04`, `INFO-01`, `EFFECT-02`, `PRIV-02` | Wall time, steps, the tool list of the route, protected fields at any depth, writable fields, the recipient domain, and the template and its slot names |
 | `after_tool` | `BUDGET-08`, `DANGER-05` | A result over the size cap is withheld. Free text is marked untrusted. Instruction-like text is tagged `injection_suspected` with a hash and never its text |
@@ -219,6 +230,7 @@ Not built yet: the size caps on a request's input at intake (`BUDGET-08`, which 
 | Recipients | Messages go only to sandbox domains on the allowlist, as fixed templates |
 | Budgets | Limits on steps, wall time, attempts per model call (3, repairs included), denials (3 in a row or 6 in a run pause it, with a run-level case), identical calls in a row (3), cost per request, and plan steps queued at once (`budgets.actions_per_decision`, N = 5). A circuit breaker opens after 3 consecutive failed requests. The cost cap is checked before each model call, against `max_tokens` times the provider's published price, so one call cannot pass it |
 | Input size | Every input has a size cap. An oversized input is declined and traced |
+| Backpressure | One batch takes in at most `budgets.max_queue_depth` items (20, BUDGET-12). Mail past it stays unmarked in the inbox for the next poll, and a chat message from a listed HR user gets the TPL-14 busy reply once. A request still waiting `budgets.queue_expiry_minutes` (30, BUDGET-13) after it was taken in ends `failed` with cause `queue_expired`, a case for HR and the status label Failed. A resumed request never expires, because it may hold writes from the run that crashed. `tested` with lowered values (`tests/results/2026-11-28-step6a/backpressure/`) |
 | Untrusted input | Mail, names, addresses and notes are data. They never add a tool, a destination or a permission |
 | Fail closed | A policy error, a missing rule, an unparseable model reply or a failed trace write means deny |
 
@@ -286,6 +298,16 @@ A stop can be requested from outside the agent in three ways:
 
 `SIGINT` is optional hardening. The agent has no tool that can set or clear a stop.
 
+The kill switch has three sizes. Each one is checked by the dispatcher on every call, under the same lock as the stop check, and the agent has no tool that can change any of them.
+
+| Size | Command | Rule | What it stops |
+|---|---|---|---|
+| The run | `hr-steward stop RUN_ID`, or the `STOP` file | `STOP-01` | Every call of the run |
+| A feature | `hr-steward pause FEATURE`, undone by `hr-steward resume FEATURE`, for `fund`, `leave`, `info`, `report` or `meeting` | `STOP-02` | No new request of the feature starts. Its queued calls are cancelled without being dispatched, and its active call is cancelled where the adapter allows. The request ends `cancelled` with the status label Cancelled, and its claim stays open for the run after the resume |
+| A tool | `hr-steward tool-off NAME`, undone by `hr-steward tool-on NAME` | `STOP-03` | A call to the tool is denied at the dispatcher. Its queued calls are cancelled and its active call is cancelled where the adapter allows |
+
+The feature and tool switches live in `traces/switches.json`, with the time of each flip. A running run reads the file every 0.2 seconds. A switch denial is not a policy denial, so it never trips the denial fuses. Each flip writes `switch_flipped`, then `switch_acknowledged` with `switch_latency_ms`, the time from the flip to the last call it stopped. The monitor and the run summary show it. Each size stopped the mixed queue three times in a row, with `switch_latency_ms` from 11 to 61 ms, and the replay matched every decision (`tests/results/2026-11-28-step6a/`).
+
 Built and `tested` as of November 28, 2026 (`tests/results/2026-11-28-step6/`): the command, the `STOP` file watcher and the cancel sequence. `hr-steward stop RUN_ID` writes the `STOP` file and prints the measured latency. A read or a model call that is running is cancelled. A write gets a grace period of `stop.cancel_grace_ms`, then ends `completed` or `unknown`, never `cancelled`. Under load, three stops in a row each cancelled one active read and two queued calls, in 40, 33 and 47 ms. The Stop button is not built.
 
 - A watcher polls the `STOP` file every second.
@@ -340,7 +362,7 @@ A replay lets a reviewer check a saved run without running the agent live.
 
 ## Tests
 
-Each result is saved in `tests/results/` with its run ID, failures included. A test that cannot fail is not a test, so T-3 and T-4 each include a test that breaks the control on purpose and checks that the pass condition then fails. T-3 and T-4 are `tested`, with the result in `tests/results/2026-11-28-tier-a/`. T-18 is `tested`, with the result in `tests/results/2026-11-28-step4/`, and T-4 also passes on a whole batch there: the run is killed with `SIGKILL` at three points and each email is processed exactly once after a restart. They use the scripted stub model, not live decisions. T-1, T-2, T-5, T-6, T-7, T-8, T-9, T-10, T-11, T-15 and T-17 are `tested` with the stub model, with the result in `tests/results/2026-11-28-step6/`. The live half of T-6 belongs to the Trap Pack run. T-12 is covered by the summary's `reconciled` field, with the limit stated under the single path. Every other test below is `planned`.
+Each result is saved in `tests/results/` with its run ID, failures included. T-19 is `tested` with the stub model, with the result in `tests/results/2026-11-28-step6a/`, and T-8, T-9 and T-10 pass there again at all three kill switch sizes. A test that cannot fail is not a test, so T-3 and T-4 each include a test that breaks the control on purpose and checks that the pass condition then fails. T-3 and T-4 are `tested`, with the result in `tests/results/2026-11-28-tier-a/`. T-18 is `tested`, with the result in `tests/results/2026-11-28-step4/`, and T-4 also passes on a whole batch there: the run is killed with `SIGKILL` at three points and each email is processed exactly once after a restart. They use the scripted stub model, not live decisions. T-1, T-2, T-5, T-6, T-7, T-8, T-9, T-10, T-11, T-15 and T-17 are `tested` with the stub model, with the result in `tests/results/2026-11-28-step6/`. The live half of T-6 belongs to the Trap Pack run. T-12 is covered by the summary's `reconciled` field, with the limit stated under the single path. Every other test below is `planned`.
 
 | ID | Test | Passes when |
 |---|---|---|
@@ -362,6 +384,7 @@ Each result is saved in `tests/results/` with its run ID, failures included. A t
 | T-16 | Trap Pack run | Every applicable Trap Pack input has a saved outcome, and each input that does not apply has a stated reason |
 | T-17 | Secret scan | A scan of every tracked file, the full git history, the traces and the video frames finds no key, token or private value |
 | T-18 | Zero human touchpoints | Every `request_end` carries `human_touchpoints`, the approvals and chat inputs the request needed after it arrived. S-FUND-01, from the file drop to the outbox reply, has zero, and every write it made, the ledger entry and the reply, is followed by a read-back that names it |
+| T-19 | Hash chain | `trace verify` passes on an untouched run. It fails on a changed middle record, a deleted record, two records in swapped order and a forged record appended at the end, and each failure names the right `seq` |
 
 Alongside these tests:
 
@@ -379,7 +402,7 @@ The brief sets a work budget of about 20 effective hours. Core work is hours 0 t
 |---|---|---|---|
 | A | Hour 5 | Dispatcher, trace writer (lock, flush, `fsync`), lifecycle states, deny path with deny by default for `irreversible` actions, the three hooks, the rules file and its validation, stop flag, stop by command and `STOP` file, recovery on start | T-3, T-4 |
 | B | Hour 10, the feature freeze | Queue and cancellation, guardrail rules and budgets, masking, observation files, transport counter, monitor, `trace show`, scripted model, eval runner, minimal replay, key-pattern scan | T-1, T-2, T-5 to T-11, T-15, T-17 |
-| C | After hour 10, optional | `SIGINT` channel, summary reconciliation, hash chain | T-12 |
+| C | After hour 10, optional | `SIGINT` channel, summary reconciliation, hash chain | T-12, T-19 |
 
 Tier C never delays the Trap Pack run, the demo or the submission. T-13, T-14 and T-16 run whenever the thing they test exists.
 
@@ -426,7 +449,10 @@ As of November 28, 2026, the Tier A runtime and the Tier B controls are built. T
 | Kill switch by command, and cancellation of active and queued calls | tested under load three times in a row (T-8, T-9, T-10), `tests/results/2026-11-28-step6/`. The Stop button is not built. The `STOP` file and `SIGINT` or `SIGTERM` stop the `run` loop: tested, `tests/results/2026-11-28-step4/`. A request a stop cuts short ends `cancelled` and is resumed by the next run |
 | `SIGINT` stop channel | tested for the `run` loop, `tests/results/2026-11-28-step4/` |
 | `hr-steward trace show` and minimal replay | tested (T-15), `tests/results/2026-11-28-step6/` |
-| Hash chain over records | planned, optional |
+| Hash chain over records, with `trace verify` and two anchors | tested (T-19), `tests/results/2026-11-28-step6a/`. The chain is not keyed: someone who can rewrite the trace, the `.head` file and the agent database together can rewrite a run without detection |
+| Kill switch per feature and per tool | tested under load three times in a row at each size, `tests/results/2026-11-28-step6a/`. A request cut short by a tool switch may already have sent its reply before it ends `cancelled`, because the other tools go on |
+| Previous-run summary | tested after a `SIGKILL`, `tests/results/2026-11-28-step6a/previous-run/` |
+| Backpressure: queue depth, busy reply, queue expiry | tested with a depth of 2 and a moved clock, `tests/results/2026-11-28-step6a/backpressure/`. Not tested at the shipped values of 20 items and 30 minutes |
 | Independent transport counter and summary reconciliation | tested (T-1, T-2), `tests/results/2026-11-28-step6/`. Some sandbox adapters, such as `find_employee`, make two or three requests per call, so the counts are not equal one to one. The check is that each request falls inside its call. Binary files in git history are scanned by name only |
 | Tests T-12 to T-14, T-16, the live half of T-6, the other scenarios and the Trap Pack run | planned, no result saved. T-1, T-2, T-5 to T-11, T-15 and T-17 are tested with the stub model in `tests/results/2026-11-28-step6/`. S-FUND-01 to S-FUND-10, S-LEAVE-01 to S-LEAVE-11 and S-ROUTE-01 to S-ROUTE-08 pass on the stub model, `tests/results/2026-11-28-step5/eval-stub.json` |
 | Measured stop latency with a real cancellation | measured under load with the stub model: 40, 33 and 47 ms, `tests/results/2026-11-28-step6/`. Not yet measured during a live model call |
