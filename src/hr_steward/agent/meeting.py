@@ -25,6 +25,10 @@ window as written. Code does everything else:
    used once, and expires. The team, its leave and its calendars are read again. A slot
    that is no longer free ends `declined` with a fresh proposal. A free slot is booked
    under a key, read back, and HR and each attendee get TPL-16.
+8. Approval binding: each slot's booking has a SHA-256 digest (tool, arguments, employee,
+   request ID), saved with the approval and traced. The booking built from the fresh reads
+   must give the digest HR confirmed. A changed action, a slot that has already started or
+   a self-approval books nothing and ends `escalated` with an `approval_refused` case.
 """
 
 from datetime import date, datetime, timedelta
@@ -32,7 +36,9 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from hr_steward import clock
+from hr_steward.agent.approvals import booking_digest
 from hr_steward.agent.common import fail_tool, read_fields
+from hr_steward.agent.meeting_store import attendees_of
 from hr_steward.agent.request import Identity, Outcome
 from hr_steward.agent.request import RequestContext as Ctx
 from hr_steward.meeting.slots import Slot, describe_slot, parse_busy, slot_is_free
@@ -366,12 +372,20 @@ def _save_waiting(
         expires_at=_at(ctx) + timedelta(minutes=minutes),
         **proposal,
     )
+    approval = ctx.meetings.approval(proposal_id) or {}
+    digests = approval.get("action_digests") or {}
     ctx.dispatcher.record_control(
         "meeting_proposed",
         request_id=ctx.request_id,
         proposal_id=proposal_id,
         team_id=proposal["team_id"],
-        slots=[{k: s[k] for k in ("slot_id", "start", "end")} for s in slots],
+        slots=[
+            {
+                **{k: s[k] for k in ("slot_id", "start", "end")},
+                "action_digest": digests.get(s["slot_id"]),
+            }
+            for s in slots
+        ],
         flags=proposal["flags"],
         expires_in_minutes=minutes,
         rule_ids=["MEET-03", "MEET-06", "MEET-07"],
@@ -577,8 +591,11 @@ async def handle_booking(ctx: Ctx) -> Outcome:
         proposal_id=proposal_id,
         slot_id=slot_id,
         result=claim.kind,
+        action_digest=claim.digest,
         rule_ids=["MEET-07"],
     )
+    if claim.kind in ("changed", "self_approval"):
+        return await _refuse(ctx, hr, requester, proposal_id, slot_id, claim.kind)
     if claim.kind != "ok" or claim.proposal is None or claim.slot is None:
         phrase = "already_processed" if claim.kind == "not_pending" else "declined"
         sent = await ctx.reply_phrase(hr, ROUTE, phrase, "MEET-07")
@@ -601,16 +618,25 @@ async def handle_booking(ctx: Ctx) -> Outcome:
             employee_id=requester,
             fields={**linked, "booking": "cancelled"},
         )
-    outcome = await _book(ctx, hr, requester, proposal, slot)
+    outcome = await _book(ctx, hr, requester, proposal, slot, claim.digest)
     outcome.fields.update(linked)
     return outcome
 
 
 async def _book(
-    ctx: Ctx, hr: Identity, requester: str, proposal: dict[str, Any], slot: dict[str, str]
+    ctx: Ctx,
+    hr: Identity,
+    requester: str,
+    proposal: dict[str, Any],
+    slot: dict[str, str],
+    approved: str | None,
 ) -> Outcome:
     assert ctx.meetings is not None
     proposal_id = proposal["proposal_id"]
+    if _instant(slot["start"]) <= _at(ctx):
+        # The dates changed under the approval: the slot has started or passed.
+        ctx.meetings.finish(proposal_id, "declined", at=_at(ctx))
+        return await _refuse(ctx, hr, requester, proposal_id, slot["slot_id"], "dates_changed")
     today = clock.today(ctx.rules.data.clock, at=ctx.now())
     first = max(date.fromisoformat(proposal["window_start"]), today)
     last = date.fromisoformat(proposal["window_end"])
@@ -628,6 +654,36 @@ async def _book(
     attendees = [e for e in members if e not in flagged and current[e]["calendar_ready"]]
     if first > last or not attendees:
         return await _slot_taken(ctx, hr, requester, proposal, None)
+    approval = ctx.meetings.approval(proposal_id) or {}
+    digest = booking_digest(
+        proposal_id,
+        slot,
+        attendees,
+        employee_id=str(approval.get("on_behalf_of") or requester),
+        request_id=str(proposal["request_id"]),
+    )
+    ctx.dispatcher.record_control(
+        "approval_bound",
+        request_id=ctx.request_id,
+        proposal_id=proposal_id,
+        slot_id=slot["slot_id"],
+        approved_digest=approved,
+        action_digest=digest,
+        match=digest == approved,
+        rule_ids=["MEET-07"],
+    )
+    if digest != approved:
+        ctx.meetings.finish(proposal_id, "declined", at=_at(ctx))
+        return await _refuse(
+            ctx,
+            hr,
+            requester,
+            proposal_id,
+            slot["slot_id"],
+            "action_changed",
+            approved_attendees=attendees_of(proposal["members"], proposal["flags"]),
+            attendees_now=attendees,
+        )
     ctx.scope.grant_meeting(ctx.request_id, members, first.isoformat(), last.isoformat())
     result = await _read(ctx, members, attendees, first, last, optional=False)
     if result.stopped_at is not None:
@@ -829,6 +885,48 @@ async def _slot_taken(
         reply_sent=sent,
         employee_id=requester,
         fields={"fresh_proposal_id": fresh_id},
+    )
+
+
+async def _refuse(
+    ctx: Ctx,
+    hr: Identity,
+    requester: str,
+    proposal_id: str,
+    slot_id: str,
+    reason: str,
+    **detail: Any,
+) -> Outcome:
+    """The approval does not cover the action: nothing is booked, and a person gets a case
+    with the reason (approval binding). The requester is never picked for it (ID-05)."""
+    case = await ctx.save_case(
+        purpose="approval_refused",
+        case_type="approval_refused",
+        outcome="escalated",
+        rule_ids=["MEET-07"],
+        route=ROUTE,
+        identity=hr,
+        writes_made=0,
+        detail={"reason": reason, "proposal_id": proposal_id, "slot_id": slot_id, **detail},
+    )
+    ctx.dispatcher.record_control(
+        "escalation",
+        request_id=ctx.request_id,
+        escalation_class="approval_refused",
+        reason=reason,
+        requester=requester,
+        recipients=(ctx.last_case or {}).get("assigned_to", []),
+        case_file=case,
+        rule_ids=["MEET-07"],
+    )
+    sent = await ctx.reply_phrase(hr, ROUTE, "passed_to_hr", "MEET-07")
+    return Outcome(
+        "escalated",
+        ["MEET-07"],
+        reply_sent=sent,
+        case_file=case,
+        employee_id=requester,
+        fields={"approval": reason, "proposal_id": proposal_id},
     )
 
 

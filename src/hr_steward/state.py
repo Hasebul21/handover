@@ -79,6 +79,10 @@ CREATE TABLE IF NOT EXISTS cases (
 -- proposal, the session and the HR user who asked, is used once and expires. `payload`
 -- holds member IDs and the slots, no names. `request_id` is the proposal's request; the
 -- `requests` table is never filled, so there is no foreign key to it.
+-- Approval binding: `action_digests` maps each slot to the SHA-256 of the exact booking it
+-- stands for (tool, arguments, employee, request ID). `on_behalf_of` is the employee the
+-- action is for, who may never approve it when someone else asked. `approved_digest` is
+-- the digest the one confirm used.
 CREATE TABLE IF NOT EXISTS pending_approvals (
     approval_id TEXT PRIMARY KEY,
     request_id TEXT NOT NULL,
@@ -91,7 +95,10 @@ CREATE TABLE IF NOT EXISTS pending_approvals (
     created_at TEXT NOT NULL,
     expires_at TEXT NOT NULL,
     decided_at TEXT,
-    decided_by_request TEXT
+    decided_by_request TEXT,
+    on_behalf_of TEXT,
+    action_digests TEXT,
+    approved_digest TEXT
 );
 
 -- Decision 31: what the Meetings page shows. Slots and flags are JSON with IDs and times only.
@@ -269,6 +276,17 @@ def _rebuild_old_approvals(conn: sqlite3.Connection) -> None:
         conn.execute("DROP TABLE pending_approvals")
 
 
+BINDING_COLUMNS = ("on_behalf_of", "action_digests", "approved_digest")
+
+
+def _add_binding_columns(conn: sqlite3.Connection) -> None:
+    """A state file made before approval binding gets its three columns, empty."""
+    columns = {row[1] for row in conn.execute("PRAGMA table_info(pending_approvals)")}
+    for name in BINDING_COLUMNS:
+        if name not in columns:
+            conn.execute(f"ALTER TABLE pending_approvals ADD COLUMN {name} TEXT")
+
+
 class AgentState:
     """One open connection to the agent state file."""
 
@@ -301,6 +319,7 @@ class AgentState:
         conn.execute("PRAGMA foreign_keys = ON")
         _rebuild_old_approvals(conn)
         conn.executescript(SCHEMA)
+        _add_binding_columns(conn)
         conn.commit()
         return conn
 
