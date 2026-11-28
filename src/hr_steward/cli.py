@@ -145,6 +145,14 @@ def build_parser() -> argparse.ArgumentParser:
     show = trace_sub.add_parser("show", help="print a run, request by request")
     show.add_argument("run_id", metavar="RUN_ID")
     show.add_argument("--traces", default=str(DEFAULT_TRACES), help="the traces folder")
+    verify = trace_sub.add_parser(
+        "verify", help="recompute a run's hash chain and check it against its anchors"
+    )
+    verify.add_argument("run_id", metavar="RUN_ID")
+    verify.add_argument("--traces", default=str(DEFAULT_TRACES), help="the traces folder")
+    verify.add_argument(
+        "--state", default=str(DEFAULT_STATE_DB), help="the agent state database, if it exists"
+    )
 
     replay = sub.add_parser(
         "replay", help="check a saved run's decisions with the scripted model, not live"
@@ -356,6 +364,28 @@ def trace_show_command(traces: Path, run_id: str) -> int:
     return 2 if path is None else show(path)
 
 
+def trace_verify_command(traces: Path, run_id: str, state_path: Path) -> int:
+    """Exit 0 when the chain and its anchors hold, 1 at the first break, 2 on bad input."""
+    from hr_steward.audit.verify import verify_command
+    from hr_steward.runtime.anchor import Head
+
+    if not RUN_ID.match(run_id):
+        print(f"{run_id!r} is not a run ID, such as run-20261128-0001")
+        return 2
+
+    def db_head(wanted: str) -> Head | None:
+        if not state_path.is_file() or holds_something_else(state_path):
+            return None
+        state = AgentState.create(state_path)
+        try:
+            row = state.trace_head(wanted)
+        finally:
+            state.close()
+        return Head(wanted, row[0], row[1]) if row is not None else None
+
+    return verify_command(traces, run_id, db_head=db_head)
+
+
 def replay_command(traces: Path, run_id: str, rules_path: Path) -> int:
     path = _trace_file(traces, run_id)
     if path is None:
@@ -385,6 +415,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "eval":
         return eval_command(args)
     if args.command == "trace":
+        if args.trace_command == "verify":
+            return trace_verify_command(Path(args.traces), args.run_id, Path(args.state))
         return trace_show_command(Path(args.traces), args.run_id)
     if args.command == "replay":
         return replay_command(Path(args.traces), args.run_id, Path(args.rules))

@@ -9,6 +9,7 @@ from typing import Any
 
 from hr_steward.policy.hooks import build_hooks
 from hr_steward.policy.rules import Rules
+from hr_steward.runtime.anchor import write_head
 from hr_steward.runtime.breaker import CircuitBreaker
 from hr_steward.runtime.dispatcher import STOP_RULE, CallResult, Dispatcher, Proposal
 from hr_steward.runtime.hooks import HookSet
@@ -331,9 +332,13 @@ class Run:
                 check = self.transport_check(records)
                 summary["transport"] = check
                 summary["reconciled"] = check["reconciled"]
+            # The summary names the chain head before it. The anchor file names the summary's
+            # own hash, the last of the run.
+            summary["head_hash"] = self.writer.head_hash
             written = self.writer.append(
                 {"type": "control", "control": "run_summary", **summary}, fsync=True
             )
+            write_head(self.trace_path, self.run_id, written["seq"], written["hash"])
         self.close()
         return written
 

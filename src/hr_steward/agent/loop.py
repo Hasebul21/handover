@@ -245,6 +245,9 @@ class _Worker:
             cost_cap_usd=self.startup.cost_cap_usd,
         )
         holder["run_id"] = run.run_id
+        for recovered in self.runtime.recovered:
+            if recovered.head_hash is not None:
+                self.state.record_head(recovered.run_id, recovered.records, recovered.head_hash)
         COUNTER.attach(lambda op: run.dispatcher.record_control("transport_count", **op))
         remote_model = getattr(self.model, "impl", "") == "live"
         run.transport_check = lambda records: reconcile(
@@ -269,7 +272,8 @@ class _Worker:
             watcher.cancel()
             self.current.pop("run", None)
             COUNTER.detach()
-            run.finish()
+            summary = run.finish()
+            self.state.record_head(run.run_id, summary["seq"], summary["hash"])
         return run.run_id, count
 
     # --- one item ---

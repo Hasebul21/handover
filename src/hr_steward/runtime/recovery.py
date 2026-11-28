@@ -10,6 +10,7 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+from hr_steward.runtime.anchor import write_head
 from hr_steward.runtime.lifecycle import FINAL_STATES
 from hr_steward.runtime.runlock import RunLock, run_lock_path
 from hr_steward.runtime.summary import parse_ts, summarize
@@ -25,6 +26,8 @@ class Recovered:
     unknown_calls: list[str]
     closed_requests: list[str]
     torn_bytes: int
+    records: int = 0
+    head_hash: str | None = None
 
 
 def recover_unfinished(traces_dir: Path) -> list[Recovered]:
@@ -65,7 +68,9 @@ def recover_run(path: Path, run_id: str) -> Recovered | None:
     ended_at = parse_ts(records[-1]["ts"]) if records else utc_now()
 
     next_seq = records[-1]["seq"] + 1 if records else 1
-    writer = TraceWriter.reopen(path, run_id, next_seq=next_seq)
+    # The chain goes on from the last complete record, after the torn tail is cut off.
+    prev_hash = records[-1].get("hash") if records else None
+    writer = TraceWriter.reopen(path, run_id, next_seq=next_seq, prev_hash=prev_hash)
     try:
         for call_id in open_calls:
             writer.append(
@@ -74,6 +79,7 @@ def recover_run(path: Path, run_id: str) -> Recovered | None:
                     "call_id": call_id,
                     "request_id": request_of[call_id],
                     "state": "unknown",
+                    "recovered": True,
                     "result_summary": "no final state before the crash, marked on recovery",
                 }
             )
@@ -99,7 +105,11 @@ def recover_run(path: Path, run_id: str) -> Recovered | None:
             ended_at=ended_at,
             recovered=True,
         )
-        writer.append({"type": "control", "control": "run_summary", **summary}, fsync=True)
+        summary["head_hash"] = writer.head_hash
+        written = writer.append(
+            {"type": "control", "control": "run_summary", **summary}, fsync=True
+        )
+        write_head(path, run_id, written["seq"], written["hash"])
     finally:
         writer.close()
     return Recovered(
@@ -107,4 +117,6 @@ def recover_run(path: Path, run_id: str) -> Recovered | None:
         unknown_calls=open_calls,
         closed_requests=open_requests,
         torn_bytes=contents.torn_bytes,
+        records=written["seq"],
+        head_hash=written["hash"],
     )

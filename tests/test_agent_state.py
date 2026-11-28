@@ -23,6 +23,8 @@ TABLES = {
     "request_cases",
     # Decision 30: the status timeline of each request.
     "request_status_events",
+    # Step 6a: the head anchor of each finished run's hash chain.
+    "trace_heads",
 }
 
 

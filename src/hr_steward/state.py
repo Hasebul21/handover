@@ -131,6 +131,14 @@ CREATE TABLE IF NOT EXISTS request_status_events (
     PRIMARY KEY (request_id, seq)
 );
 
+-- The head anchor of each finished run's hash chain (`hr-steward trace verify`).
+CREATE TABLE IF NOT EXISTS trace_heads (
+    run_id TEXT PRIMARY KEY,
+    records INTEGER NOT NULL,
+    head_hash TEXT NOT NULL,
+    written_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS inbox_files (
     file_name TEXT PRIMARY KEY,
     message_id TEXT,
@@ -233,6 +241,20 @@ class AgentState:
             disposition,
             when,
         )
+
+    def record_head(self, run_id: str, records: int, head_hash: str) -> None:
+        """Anchor a finished run's chain head. A run is anchored once and never changed."""
+        self.execute(
+            "INSERT OR IGNORE INTO trace_heads (run_id, records, head_hash, written_at) "
+            "VALUES (?, ?, ?, datetime('now'))",
+            run_id,
+            records,
+            head_hash,
+        )
+
+    def trace_head(self, run_id: str) -> tuple[int, str] | None:
+        rows = self.query("SELECT records, head_hash FROM trace_heads WHERE run_id = ?", run_id)
+        return (int(rows[0][0]), str(rows[0][1])) if rows else None
 
     def query(self, sql: str, *args: Any) -> list[tuple[Any, ...]]:
         return [tuple(row) for row in self._conn.execute(sql, args).fetchall()]

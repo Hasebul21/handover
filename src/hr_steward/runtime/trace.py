@@ -4,8 +4,14 @@ One writer and one lock assign `seq` and append. Each record is one `os.write` w
 Python buffer, so it is flushed on write and survives a killed process. `fsync` runs only
 when the caller asks for it. A failed write breaks the writer, so nothing after it can be
 appended out of order. The reader ignores a torn last line, which a crash can leave.
+
+Every record carries `prev_hash` and `hash`: the SHA-256 of the record's canonical JSON
+without its own `hash`, chained to the hash of the record before it. The first record
+chains from a value derived from the run ID. The writer computes both under its lock, so
+the chain follows `seq` exactly. `hr-steward trace verify` recomputes it.
 """
 
+import hashlib
 import json
 import os
 import threading
@@ -15,6 +21,25 @@ from pathlib import Path
 from typing import Any
 
 HEAD_FIELDS = ("run_id", "seq", "type", "ts")
+CHAIN_FIELDS = ("prev_hash", "hash")
+GENESIS_PREFIX = "hr-steward-trace:"
+
+
+def genesis_hash(run_id: str) -> str:
+    """The value the first record of a run chains from."""
+    return hashlib.sha256(f"{GENESIS_PREFIX}{run_id}".encode()).hexdigest()
+
+
+def canonical_bytes(record: dict[str, Any]) -> bytes:
+    """The record without its own hash, as sorted, compact, ASCII JSON."""
+    body = {k: v for k, v in record.items() if k != "hash"}
+    return json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode(
+        "ascii"
+    )
+
+
+def record_hash(record: dict[str, Any]) -> str:
+    return hashlib.sha256(canonical_bytes(record)).hexdigest()
 
 
 class TraceWriteError(RuntimeError):
@@ -54,7 +79,15 @@ def fsync_dir(directory: Path) -> None:
 class TraceWriter:
     """The only writer of one run's trace file."""
 
-    def __init__(self, path: Path, run_id: str, *, next_seq: int, create: bool) -> None:
+    def __init__(
+        self,
+        path: Path,
+        run_id: str,
+        *,
+        next_seq: int,
+        create: bool,
+        prev_hash: str | None = None,
+    ) -> None:
         flags = os.O_WRONLY | os.O_APPEND | os.O_CREAT
         if create:
             flags |= os.O_EXCL
@@ -63,6 +96,7 @@ class TraceWriter:
         self.lock = threading.RLock()
         self.broken = False
         self._next_seq = next_seq
+        self._prev_hash = prev_hash or genesis_hash(run_id)
         self._fd: int | None = os.open(path, flags, 0o644)
         if create:
             fsync_dir(path.parent)
@@ -73,13 +107,22 @@ class TraceWriter:
         return cls(path, run_id, next_seq=1, create=True)
 
     @classmethod
-    def reopen(cls, path: Path, run_id: str, next_seq: int) -> "TraceWriter":
-        """Continue an existing trace, for recovery."""
-        return cls(path, run_id, next_seq=next_seq, create=False)
+    def reopen(
+        cls, path: Path, run_id: str, next_seq: int, prev_hash: str | None = None
+    ) -> "TraceWriter":
+        """Continue an existing trace, for recovery. `prev_hash` is the hash of its last
+        complete record, so the chain goes on from there."""
+        return cls(path, run_id, next_seq=next_seq, create=False, prev_hash=prev_hash)
 
     @property
     def next_seq(self) -> int:
         return self._next_seq
+
+    @property
+    def head_hash(self) -> str:
+        """The hash of the last record written, or the genesis value before the first."""
+        with self.lock:
+            return self._prev_hash
 
     def append(self, record: dict[str, Any], *, fsync: bool = False) -> dict[str, Any]:
         """Write one record and return it as written. Fields set to None are left out."""
@@ -95,8 +138,10 @@ class TraceWriter:
                 "ts": format_ts(utc_now()),
             }
             for key, value in record.items():
-                if key not in HEAD_FIELDS and value is not None:
+                if key not in HEAD_FIELDS and key not in CHAIN_FIELDS and value is not None:
                     line[key] = value
+            line["prev_hash"] = self._prev_hash
+            line["hash"] = record_hash(line)
             data = encode_record(line)
             try:
                 self._write_all(data)
@@ -104,6 +149,7 @@ class TraceWriter:
                 self.broken = True
                 raise TraceWriteError(f"trace write failed at seq {line['seq']}") from exc
             self._next_seq += 1
+            self._prev_hash = line["hash"]
             if fsync:
                 try:
                     self._fsync()
