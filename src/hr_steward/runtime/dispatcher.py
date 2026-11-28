@@ -70,6 +70,12 @@ TOOL_SWITCH_RULE = "STOP-03"
 MODEL_EFFECT = Effect.READ.value
 
 
+# A hook denial of these sends the request to the fixed escalation (DANGER-01).
+DANGER_SIGNAL_RULES = frozenset({"DANGER-04", "DANGER-06"})
+# A denial by one of these run budgets ends the request with cause `budget`.
+BUDGET_STOP_RULES = frozenset({"BUDGET-01", "BUDGET-02", "BUDGET-04"})
+
+
 @dataclass(frozen=True)
 class StopRequest:
     source: str
@@ -232,6 +238,8 @@ class Dispatcher:
         self._denial_streak = 0
         self._denials = 0
         self._paused: dict[str, Any] | None = None
+        self._danger_denials: dict[str, str] = {}
+        self._budget_denials: dict[str, str] = {}
         # Decision 25: injection tags in the whole run, and the record once they repeat.
         self._repeat_injection_limit = repeat_injection_limit
         self._run_injection_tags = 0
@@ -330,6 +338,18 @@ class Dispatcher:
             fsync=True,
         )
         return self._repeat_injection
+
+    def budget_denial(self, request_id: str) -> str | None:
+        """The rule of the first run-budget denial in the request (cost cap BUDGET-01,
+        steps BUDGET-02, wall time BUDGET-04), or None."""
+        with self._writer.lock:
+            return self._budget_denials.get(request_id)
+
+    def danger_denial(self, request_id: str) -> str | None:
+        """The rule of the first protected-write (DANGER-04) or unknown-tool (DANGER-06)
+        denial in the request, or None."""
+        with self._writer.lock:
+            return self._danger_denials.get(request_id)
 
     @property
     def repeat_injection(self) -> dict[str, Any] | None:
@@ -1046,6 +1066,12 @@ class Dispatcher:
         """Count a policy denial. A stop's denials do not count. Writes the hand-over note
         for BUDGET-09, and `run_paused` once a denial fuse fires."""
         request_id = self._request_ids[call_id]
+        if decision.policy_rule in BUDGET_STOP_RULES:
+            # A run budget ended this request's work: its outcome must say so.
+            self._budget_denials.setdefault(request_id, decision.policy_rule)
+        if decision.policy_rule in DANGER_SIGNAL_RULES:
+            # The second signal of the fixed escalation (DANGER-01): kept for the request.
+            self._danger_denials.setdefault(request_id, decision.policy_rule)
         if decision.policy_rule == NO_PROGRESS_RULE:
             self.record_control(
                 "hand_over",

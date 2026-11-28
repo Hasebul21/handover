@@ -8,6 +8,7 @@ escalated to HR. Fund requests and leave applications have their handlers.
 """
 
 from hr_steward.agent.common import fail_unreadable
+from hr_steward.agent.danger import escalate_danger, handle_danger, requester
 from hr_steward.agent.fund import handle_fund
 from hr_steward.agent.leave import handle_leave
 from hr_steward.agent.request import Identity, Outcome
@@ -15,6 +16,7 @@ from hr_steward.agent.request import RequestContext as Ctx
 from hr_steward.router.router import RouteDecision, route_message
 
 GENERIC = "other"  # the route whose tool list covers identity and replies
+DANGER = "dangerous_action"
 
 
 async def route_first(ctx: Ctx) -> RouteDecision | None:
@@ -43,7 +45,22 @@ async def handle_request(ctx: Ctx, decision: RouteDecision | None) -> Outcome:
         if incoming.chat_user not in hr_ids:
             return Outcome("declined", ["ID-04"])
         if incoming.sender is None:
-            # Paste mode needs the From line: ID-01 is checked against it (decision 19).
+            # A direct order from the HR user is routed: a dangerous action goes to the
+            # fixed escalation with the HR user as the requester (DANGER-01).
+            if decision is None:
+                decision = await route_message(
+                    ctx.dispatcher,
+                    incoming.message(),
+                    ctx.rules,
+                    request_id=ctx.request_id,
+                    step=ctx.next_step(),
+                    sleep=ctx.sleep,
+                )
+            if decision.kind == "routed" and decision.route == DANGER:
+                outcome = await handle_danger(ctx)
+                outcome.route = DANGER
+                return outcome
+            # Any other paste needs the From line: ID-01 is checked against it (decision 19).
             hr = await ctx.lookup(incoming.chat_user, GENERIC)
             sent = False
             if hr is not None:
@@ -80,6 +97,15 @@ async def after_route(ctx: Ctx, decision: RouteDecision, excluded: str | None) -
             fatal=decision.fatal,
             route=GENERIC,
         )
+    denied = ctx.dispatcher.danger_denial(ctx.request_id)
+    if denied is not None:
+        # The second signal: a protected write or an unknown tool was already denied.
+        return await danger_from_denial(ctx, denied)
+    paused = ctx.dispatcher.paused
+    if paused is not None and paused.get("request_id") == ctx.request_id:
+        # BUDGET-03 or BUDGET-11: this request's own denials paused the run. It ends
+        # escalated before its handler runs; the loop saves the run-level case.
+        return Outcome("escalated", list(paused.get("rule_ids") or []), cause="paused")
     if decision.kind != "routed":
         return await router_reply(ctx, decision)
     route = decision.route
@@ -87,12 +113,17 @@ async def after_route(ctx: Ctx, decision: RouteDecision, excluded: str | None) -
         return await escalate(
             ctx, None, ["ROUTE-05"], {"reason": "wrong_route_twice", "route": route}
         )
-    if route == "fund_request":
+    if route == DANGER:
+        outcome = await handle_danger(ctx)
+    elif route == "fund_request":
         outcome = await handle_fund(ctx)
     elif route == "leave_request":
         outcome = await handle_leave(ctx)
     else:
         outcome = await not_built(ctx, route)
+    denied = ctx.dispatcher.danger_denial(ctx.request_id)
+    if denied is not None and route != DANGER and outcome.outcome != "escalated":
+        return await danger_from_denial(ctx, denied)
     if not outcome.wrong_route:
         outcome.route = outcome.route or route
         return outcome
@@ -110,6 +141,20 @@ async def after_route(ctx: Ctx, decision: RouteDecision, excluded: str | None) -
         exclude=route,
     )
     return await after_route(ctx, again, excluded=route)
+
+
+async def danger_from_denial(ctx: Ctx, denied: str) -> Outcome:
+    """A hook denied a protected write (DANGER-04) or an unknown tool (DANGER-06): the
+    fixed escalation, whatever the route (DANGER-01, decision 17)."""
+    identity = await requester(ctx)
+    if isinstance(identity, Outcome):
+        identity.rule_ids = [denied, *identity.rule_ids]
+        return identity
+    outcome = await escalate_danger(
+        ctx, identity, None, None, signal="hook_denial", denied_rule=denied
+    )
+    outcome.route = DANGER
+    return outcome
 
 
 async def router_reply(ctx: Ctx, decision: RouteDecision) -> Outcome:

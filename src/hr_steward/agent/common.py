@@ -192,8 +192,14 @@ async def fail_tool(
     writes: int | None = 0,
     write_state: str = "none",
 ) -> Outcome:
-    """The HR system failed: save a case for HR, tell the sender, and end `failed`."""
-    rules = [rule] if rule else []
+    """The HR system failed: save a case for HR, tell the sender, and end `failed`.
+
+    When a run budget denied the call (cost cap, steps or wall time), the outcome names
+    that rule first and the cause is `budget`, not a tool error. The case and the reply
+    may then be denied by the same budget; that is traced like any other denial.
+    """
+    budget = ctx.dispatcher.budget_denial(ctx.request_id)
+    rules = ([budget] if budget else []) + ([rule] if rule else [])
     case = await ctx.save_case(
         purpose="tool_failure",
         case_type="tool_failure",
@@ -208,7 +214,7 @@ async def fail_tool(
     return Outcome(
         "failed",
         rules,
-        cause="tool_error",
+        cause="budget" if budget else "tool_error",
         reply_sent=sent,
         case_file=case,
         employee_id=employee_of(identity),
