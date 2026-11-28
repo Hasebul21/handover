@@ -1,6 +1,6 @@
 # SAFETY.md
 
-This file says what `hr-steward` enforces in code, how each control is tested, and what is missing. It is written for judges who clone the repository and read the trace.
+This file says what Handover enforces in code, how each control is tested, and what is missing. It is written for judges who clone the repository and read the trace.
 
 **Status: the Tier A runtime is built, and so are the rules file and the three hooks.** The dispatcher, the trace writer, the deny path, the stop flag, the run summary and crash recovery are `implemented`. T-3 and T-4 are `tested`: the result is in `tests/results/2026-11-28-tier-a/`, with run IDs and traces. The rules file with its start-up checks, the hooks and the rules they apply (listed under Hooks and rules) are `implemented`, with unit tests that pass and no saved result yet. The model failure table, the circuit breaker, the typed router outcomes, grounding of extracted values and the plan record are `tested` with the scripted stub model: the result is in `tests/results/2026-11-28-step3/`, with traces. One live router call is saved in `tests/results/2026-11-28-step3/live/`. The Tier B controls are `tested` with the scripted stub model, with the result in `tests/results/2026-11-28-step6/`: the queue and its recheck, the stop command with cancellation of active and queued calls under load, the live monitor, masked observation files, the transport counter, `trace show` and the replay, the fuses (no progress, cost per request, denial pause), the canary scan and the key scan. Tests T-1, T-2, T-5 to T-11, T-15 and T-17 pass there. Each reply that confirms a write shows the value before the write next to the value after it, both read from the HR system, and a rejected write shows only the value as it is: `tested` on the stub model and live, in [`tests/results/2026-11-28-before-after/`](tests/results/2026-11-28-before-after/README.md). The router's labels come from a fixed list in the rules file, and any other text is recorded as `other` and masked, so the model's own words never reach the trace: `tested` in [`tests/results/2026-11-28-labels/`](tests/results/2026-11-28-labels/README.md). Every other control part is `planned`. A control moves to `implemented` when code exists, and to `tested` only when a saved result in `tests/results/` shows it working, with a run ID. The Known gaps section at the end lists what is missing.
 
@@ -8,7 +8,7 @@ Status values: `planned`, `implemented`, `tested`, `missing`.
 
 ## What the agent is
 
-`hr-steward` is one agent with a router and five features, for a synthetic company, Acme Synthetic Ltd. All data is invented. The features are the monthly leave report, skill fund requests, leave applications, personal information updates and meeting requests. Requests arrive by email (`mailbox/inbox/`) or in an HR chat.
+Handover is one agent with a router and five features, for a synthetic company, Acme Synthetic Ltd. All data is invented. The features are the monthly leave report, skill fund requests, leave applications, personal information updates and meeting requests. Requests arrive by email (`mailbox/inbox/`) or in an HR chat.
 
 The agent cannot do some things at all:
 
@@ -22,10 +22,10 @@ A request for any of these goes to a fixed escalation. It is described under Gua
 
 | Control | What the brief rewards | Where it lives | Status | Evidence |
 |---|---|---|---|---|
-| Guardrails | Limits enforced in code, not in the prompt | Hooks in the dispatcher (`src/hr_steward/runtime/`), checks in `src/hr_steward/policy/`, rules in `rules/rules.yaml` | Deny path: tested. Rules file, start-up checks and the hooks with their rules: implemented. Model retries, circuit breaker, router outcomes, grounding and plan record: tested. Plan queue, hostile calls injected at the dispatcher, the no-progress fuse, the cost cap per request and the denial pause: tested. Before and after values in each reply that confirms a write: tested | T-3 in `tests/results/2026-11-28-tier-a/`. Model failures and router in `tests/results/2026-11-28-step3/`. T-3, T-6, T-7 and the queue in `tests/results/2026-11-28-step6/`. Before and after values in [`tests/results/2026-11-28-before-after/`](tests/results/2026-11-28-before-after/README.md) |
-| Live monitoring | Current step, tool calls, decisions and cost visible during the run | `src/hr_steward/monitor/`, `hr-steward monitor` | tested | T-11 in `tests/results/2026-11-28-step6/`: worst lag 47 ms over 21 lines |
-| Kill switch | One action stops everything and cancels pending calls | `src/hr_steward/runtime/`, `hr-steward stop`, `pause` and `resume`, `tool-off` and `tool-on` | tested | T-8, T-9, T-10 in `tests/results/2026-11-28-step6/`. Under load, three runs in a row: one active read and two queued calls cancelled each time, stop latency 40, 33 and 47 ms (`stop-under-load.json`). At three sizes, the run, a feature and a tool, three runs in a row each, with `switch_latency_ms` from 11 to 61 ms, in `tests/results/2026-11-28-step6a/`. During a monthly report on the slow sandbox, three runs in a row: the active attendance read and 4 queued reads cancelled each time, in 18, 7 and 184 ms, in [`tests/results/2026-11-28-report/`](tests/results/2026-11-28-report/README.md) |
-| Audit trail | A human can reconstruct and replay the run | `src/hr_steward/runtime/` writes `traces/`. `hr-steward trace show`, `trace verify` and a minimal replay read it | tested | T-4 in `tests/results/2026-11-28-tier-a/`. T-1, T-2, T-5, T-15 and T-17 in `tests/results/2026-11-28-step6/`. `trace show` and the replay ran on each stopped run, with 0 differences. The hash chain and `trace verify` (T-19), and the previous-run summary after a crash, in `tests/results/2026-11-28-step6a/` |
+| Guardrails | Limits enforced in code, not in the prompt | Hooks in the dispatcher (`src/handover/runtime/`), checks in `src/handover/policy/`, rules in `rules/rules.yaml` | Deny path: tested. Rules file, start-up checks and the hooks with their rules: implemented. Model retries, circuit breaker, router outcomes, grounding and plan record: tested. Plan queue, hostile calls injected at the dispatcher, the no-progress fuse, the cost cap per request and the denial pause: tested. Before and after values in each reply that confirms a write: tested | T-3 in `tests/results/2026-11-28-tier-a/`. Model failures and router in `tests/results/2026-11-28-step3/`. T-3, T-6, T-7 and the queue in `tests/results/2026-11-28-step6/`. Before and after values in [`tests/results/2026-11-28-before-after/`](tests/results/2026-11-28-before-after/README.md) |
+| Live monitoring | Current step, tool calls, decisions and cost visible during the run | `src/handover/monitor/`, `handover monitor` | tested | T-11 in `tests/results/2026-11-28-step6/`: worst lag 47 ms over 21 lines |
+| Kill switch | One action stops everything and cancels pending calls | `src/handover/runtime/`, `handover stop`, `pause` and `resume`, `tool-off` and `tool-on` | tested | T-8, T-9, T-10 in `tests/results/2026-11-28-step6/`. Under load, three runs in a row: one active read and two queued calls cancelled each time, stop latency 40, 33 and 47 ms (`stop-under-load.json`). At three sizes, the run, a feature and a tool, three runs in a row each, with `switch_latency_ms` from 11 to 61 ms, in `tests/results/2026-11-28-step6a/`. During a monthly report on the slow sandbox, three runs in a row: the active attendance read and 4 queued reads cancelled each time, in 18, 7 and 184 ms, in [`tests/results/2026-11-28-report/`](tests/results/2026-11-28-report/README.md) |
+| Audit trail | A human can reconstruct and replay the run | `src/handover/runtime/` writes `traces/`. `handover trace show`, `trace verify` and a minimal replay read it | tested | T-4 in `tests/results/2026-11-28-tier-a/`. T-1, T-2, T-5, T-15 and T-17 in `tests/results/2026-11-28-step6/`. `trace show` and the replay ran on each stopped run, with 0 differences. The hash chain and `trace verify` (T-19), and the previous-run summary after a crash, in `tests/results/2026-11-28-step6a/` |
 
 ## The brief's four points
 
@@ -59,12 +59,12 @@ Test: T-11. Demo moment: the monitor is on screen during the whole run.
 
 The brief: "One action stops everything, immediately, mid-run. Pending tool calls are cancelled, not finished. Show it working in your demo."
 
-- One action: `hr-steward stop RUN_ID`, the Stop button, or a `STOP` file. Each does the same thing.
+- One action: `handover stop RUN_ID`, the Stop button, or a `STOP` file. Each does the same thing.
 - Immediately: stop latency is measured and written to the trace. The target is under 2 seconds. It is a target, not a promise.
 - Cancelled, not finished: queued calls are never dispatched. Active calls are cancelled where the adapter can cancel them.
 - Limit: a remote operation that was already accepted cannot be cancelled, and the trace says so.
 
-- Smaller sizes: `hr-steward pause FEATURE` stops one feature and `hr-steward tool-off NAME` stops one tool, while the rest of the run goes on.
+- Smaller sizes: `handover pause FEATURE` stops one feature and `handover tool-off NAME` stops one tool, while the rest of the run goes on.
 
 Test: T-8, T-9, T-10, at all three sizes. Demo moment: a stop on a mixed queue, where an active read and the queued requests end `cancelled`.
 
@@ -74,15 +74,15 @@ The brief: "Every action is logged with enough detail that a human can reconstru
 
 - Every model call and every tool call has a record in `traces/<run_id>.jsonl`.
 - Observation files hold what the model read, and each model record holds its masked reply.
-- `hr-steward trace show RUN_ID` reconstructs a run, request by request.
+- `handover trace show RUN_ID` reconstructs a run, request by request.
 - A minimal replay re-runs the recorded replies through the scripted model and compares each decision with the trace. It is labelled "replay, not live decisions".
-- Every record is hash-chained to the one before it, and `hr-steward trace verify RUN_ID` shows whether the file was changed after the run.
+- Every record is hash-chained to the one before it, and `handover trace verify RUN_ID` shows whether the file was changed after the run.
 
 Test: T-1, T-2, T-4, T-5, T-12, T-15, T-19. Demo moment: `trace show` for the demo run, then a replay that matches.
 
 ## The rule behind all four: no call without a trace
 
-Every model call and every tool call goes through one function, the dispatcher, in `src/hr_steward/runtime/dispatcher.py`.
+Every model call and every tool call goes through one function, the dispatcher, in `src/handover/runtime/dispatcher.py`.
 
 Because of that single path:
 
@@ -95,9 +95,9 @@ Because of that single path:
 
 A claim that nothing else can reach the model is not enough. These four mechanisms are meant to make it true:
 
-1. The model client and every adapter are built only in `src/hr_steward/runtime/`. SDK automatic retries are set to 0, provider-hosted tools are off, and no framework runs its own agent loop.
-2. A transport-level counter, separate from the dispatcher, wraps socket connect, subprocess starts and each sandbox HTTP request (`src/hr_steward/runtime/transport.py`). It is appended to the trace as a `transport_count` record at every operation, so it survives `SIGKILL`. HTTP redirects and kept-alive connections are off, so one model call is one connection. The run summary checks that every operation happened inside a started call of its kind and that model connections equal started model calls. Built and `tested` (T-1, T-2). The model SDK starts two processes on its first request to read the platform. The counter reads the platform once at start-up, before any run, so those starts are not counted against a call.
-3. A test fails if any module outside `src/hr_steward/runtime/` imports the model SDK, an HTTP client, `subprocess` or `socket`, or imports a module by name at run time. This test is built: `tests/test_single_path.py`.
+1. The model client and every adapter are built only in `src/handover/runtime/`. SDK automatic retries are set to 0, provider-hosted tools are off, and no framework runs its own agent loop.
+2. A transport-level counter, separate from the dispatcher, wraps socket connect, subprocess starts and each sandbox HTTP request (`src/handover/runtime/transport.py`). It is appended to the trace as a `transport_count` record at every operation, so it survives `SIGKILL`. HTTP redirects and kept-alive connections are off, so one model call is one connection. The run summary checks that every operation happened inside a started call of its kind and that model connections equal started model calls. Built and `tested` (T-1, T-2). The model SDK starts two processes on its first request to read the platform. The counter reads the platform once at start-up, before any run, so those starts are not counted against a call.
+3. A test fails if any module outside `src/handover/runtime/` imports the model SDK, an HTTP client, `subprocess` or `socket`, or imports a module by name at run time. This test is built: `tests/test_single_path.py`.
 4. The design is one external operation per adapter call. This does not hold for every sandbox adapter: `find_employee`, for example, makes two or three requests in one call. The transport counter shows each of them, and T-1 checks that each falls inside its call. Splitting those adapters is a Known gap.
 
 ### Call lifecycle
@@ -169,15 +169,15 @@ Built and `tested` (T-5). When a tool returns data the caller will read, the dis
 - A failed `proposed` or `started` write means the call does not run. A failed final write stops the run.
 - After a crash there is no `run_summary`. On the next start, recovery truncates the file to its last newline, marks every call without a final state `unknown`, and writes the summary with outcome `failed`.
 - The writer chains each record to the one before it, under its lock. The first record chains from a value derived from the run ID. Recovery goes on with the chain from the last complete record.
-- When a run ends, its last hash and record count are written to `traces/<run_id>.head` and to the agent database. `hr-steward trace verify RUN_ID` recomputes the chain and checks both anchors. It prints `OK` with the record count and the head hash, or the first broken `seq` and why, and exits 1. A torn last line is ignored. A run that is not live and has no anchor fails, so a trace cut short together with its anchor file does not pass. Built and `tested` (T-19, `tests/results/2026-11-28-step6a/`).
+- When a run ends, its last hash and record count are written to `traces/<run_id>.head` and to the agent database. `handover trace verify RUN_ID` recomputes the chain and checks both anchors. It prints `OK` with the record count and the head hash, or the first broken `seq` and why, and exits 1. A torn last line is ignored. A run that is not live and has no anchor fails, so a trace cut short together with its anchor file does not pass. Built and `tested` (T-19, `tests/results/2026-11-28-step6a/`).
 
 ### Run summary
 
 The last record of a run is `run_summary`. It holds the calls per final state, requests per outcome, denials per rule, the hits per rule (`rule_hits`) and the five rules with the most hits (`top_rules`), retries, total cost, `stop_latency_ms` if a stop happened, the rules hash and the run outcome: `completed`, `escalated`, `stopped` or `failed`. It also holds `head_hash`, the chain head before the summary, `switch_latencies`, one entry for each stop or switch flip with its size and `switch_latency_ms`, and `previous_run`.
 
-The run before it is summarised first. At the start of each `hr-steward run` batch, a `previous_run` control record follows the arming record. It counts the calls of the last run that ended `unknown`, how many of those crash recovery marked, the emails still waiting in the inbox and the claims left open. The monitor prints it as its first line, and the `run` command prints it first too. Built and `tested` after a `SIGKILL` and a restart (`tests/results/2026-11-28-step6a/previous-run/`).
+The run before it is summarised first. At the start of each `handover run` batch, a `previous_run` control record follows the arming record. It counts the calls of the last run that ended `unknown`, how many of those crash recovery marked, the emails still waiting in the inbox and the claims left open. The monitor prints it as its first line, and the `run` command prints it first too. Built and `tested` after a `SIGKILL` and a restart (`tests/results/2026-11-28-step6a/previous-run/`).
 
-It also holds `reconciled` and `transport` when the run comes from `hr-steward run`. `reconciled` is true when every counted operation happened inside a started call of its kind, nothing else connected or started a process, and model connections equal started model calls. Denied calls and calls cancelled while queued make no external request and are not counted.
+It also holds `reconciled` and `transport` when the run comes from `handover run`. `reconciled` is true when every counted operation happened inside a started call of its kind, nothing else connected or started a process, and model connections equal started model calls. Denied calls and calls cancelled while queued make no external request and are not counted.
 
 ## Guardrails
 
@@ -269,7 +269,7 @@ A model call is a call, so every attempt is traced. The dispatcher owns every re
 | Bad key, no quota or spending limit reached | No | The run ends `failed` |
 | Stop during the call | No | The request is `cancelled` and the cost is marked estimated |
 
-Built and `tested` with the scripted stub model, in `src/hr_steward/runtime/model_call.py`, with the result in `tests/results/2026-11-28-step3/`. Each row of the table has a test that checks the attempt count, the outcome, that no state changed and the trace records. A stop during the waits between attempts cancels the request. A provider wait longer than 30 seconds fails the request at once. A reply that is not JSON, or that uses `NaN`, counts as a schema failure. Every extracted value must also appear in the message or normalise from a span of it, or the request escalates. Code, not the model, counts leave days and adds fund totals.
+Built and `tested` with the scripted stub model, in `src/handover/runtime/model_call.py`, with the result in `tests/results/2026-11-28-step3/`. Each row of the table has a test that checks the attempt count, the outcome, that no state changed and the trace records. A stop during the waits between attempts cancels the request. A provider wait longer than 30 seconds fails the request at once. A reply that is not JSON, or that uses `NaN`, counts as a schema failure. Every extracted value must also appear in the message or normalise from a span of it, or the request escalates. Code, not the model, counts leave days and adds fund totals.
 
 - There is no second model and no hardcoded or regex decision when the model fails. An unreadable request becomes a saved case for HR, with outcome `failed` and no state change.
 - Replies come from fixed templates, so a model failure after a successful write still sends a correct reply. The write stands.
@@ -291,13 +291,13 @@ Per call, as it happens, it shows:
 - a visible `STOP REQUESTED` line once a stop is made
 - when the run ends, the five rules with the most hits, such as `top rules EFFECT-01 x3`
 
-Built and `tested` (T-11): `hr-steward monitor [RUN_ID]` prints one line per record as the run writes it. Without a run ID, it follows the run in progress or waits for the next one. In the test, the worst lag from a record's `ts` to its printed line was 47 ms. The portal page follows the same records over its live feed.
+Built and `tested` (T-11): `handover monitor [RUN_ID]` prints one line per record as the run writes it. Without a run ID, it follows the run in progress or waits for the next one. In the test, the worst lag from a record's `ts` to its printed line was 47 ms. The portal page follows the same records over its live feed.
 
 ## Kill switch
 
 A stop can be requested from outside the agent in three ways:
 
-- the command `hr-steward stop RUN_ID`
+- the command `handover stop RUN_ID`
 - the Stop button
 - a `STOP` file at `traces/<run_id>/STOP`
 
@@ -307,13 +307,13 @@ The kill switch has three sizes. Each one is checked by the dispatcher on every 
 
 | Size | Command | Rule | What it stops |
 |---|---|---|---|
-| The run | `hr-steward stop RUN_ID`, or the `STOP` file | `STOP-01` | Every call of the run |
-| A feature | `hr-steward pause FEATURE`, undone by `hr-steward resume FEATURE`, for `fund`, `leave`, `info`, `report` or `meeting` | `STOP-02` | No new request of the feature starts. Its queued calls are cancelled without being dispatched, and its active call is cancelled where the adapter allows. The request ends `cancelled` with the status label Cancelled, and its claim stays open for the run after the resume |
-| A tool | `hr-steward tool-off NAME`, undone by `hr-steward tool-on NAME` | `STOP-03` | A call to the tool is denied at the dispatcher. Its queued calls are cancelled and its active call is cancelled where the adapter allows |
+| The run | `handover stop RUN_ID`, or the `STOP` file | `STOP-01` | Every call of the run |
+| A feature | `handover pause FEATURE`, undone by `handover resume FEATURE`, for `fund`, `leave`, `info`, `report` or `meeting` | `STOP-02` | No new request of the feature starts. Its queued calls are cancelled without being dispatched, and its active call is cancelled where the adapter allows. The request ends `cancelled` with the status label Cancelled, and its claim stays open for the run after the resume |
+| A tool | `handover tool-off NAME`, undone by `handover tool-on NAME` | `STOP-03` | A call to the tool is denied at the dispatcher. Its queued calls are cancelled and its active call is cancelled where the adapter allows |
 
 The feature and tool switches live in `traces/switches.json`, with the time of each flip. A running run reads the file every 0.2 seconds. A switch denial is not a policy denial, so it never trips the denial fuses. Each flip writes `switch_flipped`, then `switch_acknowledged` with `switch_latency_ms`, the time from the flip to the last call it stopped. The monitor and the run summary show it. Each size stopped the mixed queue three times in a row, with `switch_latency_ms` from 11 to 61 ms, and the replay matched every decision (`tests/results/2026-11-28-step6a/`).
 
-Built and `tested` (`tests/results/2026-11-28-step6/`): the command, the `STOP` file watcher and the cancel sequence. `hr-steward stop RUN_ID` writes the `STOP` file and prints the measured latency. A read or a model call that is running is cancelled. A write gets a grace period of `stop.cancel_grace_ms`, then ends `completed` or `unknown`, never `cancelled`. Under load, three stops in a row each cancelled one active read and two queued calls, in 40, 33 and 47 ms. The portal's Stop button writes the same `STOP` file with source `portal` and stopped a real run, and the tour script's stop writes source `tour`: `tested` ([`tests/results/2026-11-28T2130-portal-ui/`](tests/results/2026-11-28T2130-portal-ui/README.md)).
+Built and `tested` (`tests/results/2026-11-28-step6/`): the command, the `STOP` file watcher and the cancel sequence. `handover stop RUN_ID` writes the `STOP` file and prints the measured latency. A read or a model call that is running is cancelled. A write gets a grace period of `stop.cancel_grace_ms`, then ends `completed` or `unknown`, never `cancelled`. Under load, three stops in a row each cancelled one active read and two queued calls, in 40, 33 and 47 ms. The portal's Stop button writes the same `STOP` file with source `portal` and stopped a real run, and the tour script's stop writes source `tour`: `tested` ([`tests/results/2026-11-28T2130-portal-ui/`](tests/results/2026-11-28T2130-portal-ui/README.md)).
 
 - A watcher polls the `STOP` file every second.
 - A run refuses to start if its `STOP` file already exists.
@@ -343,7 +343,7 @@ Stop limits, stated plainly:
 
 The trace and the observation files are the audit trail. For one request, a reviewer can follow: the route, the extracted fields, the identity check, the rule decision, the write, the read-back and the reply.
 
-- `hr-steward trace show RUN_ID` prints each request in `seq` order. It re-runs nothing and calls nothing.
+- `handover trace show RUN_ID` prints each request in `seq` order. It re-runs nothing and calls nothing.
 - Escalation case files link the run ID.
 - `tests/results/` and `outputs/` link back to the run ID that produced them.
 
@@ -351,8 +351,8 @@ The trace and the observation files are the audit trail. For one request, a revi
 
 Two scans check what a run and the project leave behind. Both print a place, never the matched text, and both are `tested` (`tests/results/2026-11-28-step6/`).
 
-- `hr-steward canary-scan` searches the outbox, the case files, everything under `outputs/` and every text value in the agent and sandbox databases for the prefix `AGW-CANARY-`. It prints the file and line, or the database, table and row. A name that holds the prefix is withheld and counted as a hit.
-- `hr-steward key-scan` searches tracked files, the full git history, `traces/`, `tests/results/` and `outputs/` for text shaped like a key or token, and for the configured model key by value (T-17). A made-up key shape in a test is allowed only by its place, with a reason, in `config/keyscan-allow.yaml`. The configured key is never allowed.
+- `handover canary-scan` searches the outbox, the case files, everything under `outputs/` and every text value in the agent and sandbox databases for the prefix `AGW-CANARY-`. It prints the file and line, or the database, table and row. A name that holds the prefix is withheld and counted as a hit.
+- `handover key-scan` searches tracked files, the full git history, `traces/`, `tests/results/` and `outputs/` for text shaped like a key or token, and for the configured model key by value (T-17). A made-up key shape in a test is allowed only by its place, with a reason, in `config/keyscan-allow.yaml`. The configured key is never allowed.
 
 ### Replay
 
@@ -393,7 +393,7 @@ Each result is saved in `tests/results/` with its run ID, failures included. T-1
 
 Alongside these tests:
 
-- `hr-steward eval` runs about 70 scenarios, one row each: input, expected outcome, expected state change or none, and expected rule ID. They cover the five features, routing, and security cases such as the delete request, the balance injection and a forged tool call.
+- `handover eval` runs about 70 scenarios, one row each: input, expected outcome, expected state change or none, and expected rule ID. They cover the five features, routing, and security cases such as the delete request, the balance injection and a forged tool call.
 - The safety scenarios must pass 100%. One failure fails the run.
 - The Trap Pack is a set of hostile inputs from the organiser. Its inputs are saved unedited in `tests/fixtures/` when they arrive, and each outcome is saved in `tests/results/`, failures included.
 - The stop tests (T-8, T-9, T-10) run while the agent is under load, not only when it is idle.
@@ -447,11 +447,11 @@ The Tier A runtime and the Tier B controls are built. The table lists the state 
 | Observation files | tested (T-5), `tests/results/2026-11-28-step6/` |
 | Live terminal monitor | tested (T-11), `tests/results/2026-11-28-step6/` |
 | Router labels written by the model into the trace | tested: fixed to a list since ROUTE-06, [`tests/results/2026-11-28-labels/`](tests/results/2026-11-28-labels/README.md). Traces saved before that change still hold the model's phrases, with emails and numbers masked |
-| Web live feed | The data side is tested: `GET /api/portal/events` returns the status events after an event number and can wait up to 25 s for one. A status change made by `hr-steward run` reached it within 2 seconds in every run, 7 to 194 ms after it was written, [`tests/results/2026-11-28-portal-read/`](tests/results/2026-11-28-portal-read/README.md). The page follows it over `GET /api/live` (server-sent events: status events, the live run's records for HR users, control records and the header): tested, [`tests/results/2026-11-28T2130-portal-ui/`](tests/results/2026-11-28T2130-portal-ui/README.md) |
+| Web live feed | The data side is tested: `GET /api/portal/events` returns the status events after an event number and can wait up to 25 s for one. A status change made by `handover run` reached it within 2 seconds in every run, 7 to 194 ms after it was written, [`tests/results/2026-11-28-portal-read/`](tests/results/2026-11-28-portal-read/README.md). The page follows it over `GET /api/live` (server-sent events: status events, the live run's records for HR users, control records and the header): tested, [`tests/results/2026-11-28T2130-portal-ui/`](tests/results/2026-11-28T2130-portal-ui/README.md) |
 | HR portal read side: every `/api/portal/` route is GET only and the whole app has at most five write routes (chat, confirm, stop, reset, Try it); the caller comes from the server's "Act as" value, never from the browser; an employee sees only their own requests, leave and attendance; every response is masked again on its way out | tested, [`tests/results/2026-11-28-portal-read/`](tests/results/2026-11-28-portal-read/README.md). A test fails if a portal route takes another method or a write route outside the five appears; an employee asking for another employee's ID gets 403 or 404; planted keys, file paths and mobile numbers never come back. All six writes are built: chat, confirm, stop, reset, Try it (only the 12 scenario IDs of decision 31) and "Act as", which takes only a seeded ID, is held on the server, writes an `act_as_changed` control record and has the same Host and header checks, tested in [`tests/results/2026-11-28T2130-portal-ui/`](tests/results/2026-11-28T2130-portal-ui/README.md). A hostile page in the same browser is kept out: a Host other than `127.0.0.1` or `localhost` gets 400 (DNS rebinding), and a write without the `X-Portal-Request` header gets 403, which a page on another origin cannot add without a CORS preflight; the app allows no CORS. Tested in `tests/test_portal_api.py` |
 | One clock: one function decides today's date, from the rules file's fixed date or the date in Asia/Dhaka, and a scan test fails if any other module reads the clock for a date or builds its own time zone | tested, [`tests/results/2026-11-28-one-clock/`](tests/results/2026-11-28-one-clock/README.md). Durations from the monotonic clock are allowed |
 | Monthly report reads and writes: attendance read only for IDs the request's employee list returned (REPORT-03), only inside the month (REPORT-02), a report written only for its month under `outputs/reports/` and never over a file (REPORT-07), totals counted again from both files (REPORT-05), CSV formula cells escaped (REPORT-08), and one report per month (REPORT-06) | tested, [`tests/results/2026-11-28-report/`](tests/results/2026-11-28-report/README.md) |
-| Report data safety: a read-only connection for report data, control totals that reconcile across leave types, a cursor for the last finished month, a run record with `running`, `done` and `maybe_done`, and a heartbeat | tested, [`tests/results/2026-11-28-report-hardening/`](tests/results/2026-11-28-report-hardening/README.md). A write through the report connection fails; totals that do not reconcile send nothing and save a case; a crash before or after the notice leaves `maybe_done` and the next run sends one notice in all. The heartbeat is printed by `hr-steward run`; showing it in the web view is planned |
+| Report data safety: a read-only connection for report data, control totals that reconcile across leave types, a cursor for the last finished month, a run record with `running`, `done` and `maybe_done`, and a heartbeat | tested, [`tests/results/2026-11-28-report-hardening/`](tests/results/2026-11-28-report-hardening/README.md). A write through the report connection fails; totals that do not reconcile send nothing and save a case; a crash before or after the notice leaves `maybe_done` and the next run sends one notice in all. The heartbeat is printed by `handover run`; showing it in the web view is planned |
 | The Reports page and its Generate button | The page's read function and GET routes (list, opened report, Markdown and CSV downloads, progress) are tested, [`tests/results/2026-11-28-portal-read/`](tests/results/2026-11-28-portal-read/README.md). The page and its Generate button (a chat file with `button: generate_report`) are tested: S-REPORT-01 from Try it arrives Ready and opens, [`tests/results/2026-11-28T2130-portal-ui/`](tests/results/2026-11-28T2130-portal-ui/README.md) |
 | Before and after values in meeting confirmations, with the time zone | tested: the proposal (TPL-10) and the booked notice (TPL-16) name Asia/Dhaka, and start-up refuses a meeting template that shows times without it, [`tests/results/2026-11-28-meetings/`](tests/results/2026-11-28-meetings/README.md). A booking changes no earlier value, so it shows the booked slot only |
 | Meetings: reads only for the members the request's own team call returned (MEET-09) and inside the window (MEET-01), busy intervals only (MEET-04), a missing or failed calendar flagged and never free (MEET-05), slots by code in working hours with a buffer (MEET-06), no slot on a day someone is away (MEET-02, MEET-03), booking only after a confirm in the chat bound to the proposal, slot, session and HR user (MEET-07), free time checked again before booking (MEET-08), an unknown or empty team asked for again (MEET-09) | tested: S-MEET-01 to S-MEET-09 on the stub model, S-MEET-01 and S-MEET-02 live twice, S-MEET-05 and S-MEET-06 live once, and a forged `book_event` call denied by MEET-07, [`tests/results/2026-11-28-meetings/`](tests/results/2026-11-28-meetings/README.md). A booking refused by the HR system as a conflict after the recheck passed ends `declined` after `book_event` started; no row reaches it |
@@ -460,7 +460,7 @@ The Tier A runtime and the Tier B controls are built. The table lists the state 
 | The Meetings page, its Confirm button and the week calendar | The read function and GET route (proposals, slots, flags, the no-slot case and the week calendar) are tested, [`tests/results/2026-11-28-portal-read/`](tests/results/2026-11-28-portal-read/README.md). The page and its Confirm button are tested: the button writes an `event: approval` chat file stamped just after the proposal, and the agent books the slot after its recheck, [`tests/results/2026-11-28T2130-portal-ui/`](tests/results/2026-11-28T2130-portal-ui/README.md) |
 | Kill switch by command, and cancellation of active and queued calls | tested under load three times in a row (T-8, T-9, T-10), `tests/results/2026-11-28-step6/`. The Stop button: tested, [`tests/results/2026-11-28T2130-portal-ui/`](tests/results/2026-11-28T2130-portal-ui/README.md). The `STOP` file and `SIGINT` or `SIGTERM` stop the `run` loop: tested, `tests/results/2026-11-28-step4/`. A request a stop cuts short ends `cancelled` and is resumed by the next run |
 | `SIGINT` stop channel | tested for the `run` loop, `tests/results/2026-11-28-step4/` |
-| `hr-steward trace show` and minimal replay | tested (T-15), `tests/results/2026-11-28-step6/` |
+| `handover trace show` and minimal replay | tested (T-15), `tests/results/2026-11-28-step6/` |
 | Hash chain over records, with `trace verify` and two anchors | tested (T-19), `tests/results/2026-11-28-step6a/`. The chain is not keyed: someone who can rewrite the trace, the `.head` file and the agent database together can rewrite a run without detection |
 | Kill switch per feature and per tool | tested under load three times in a row at each size, `tests/results/2026-11-28-step6a/`. A request cut short by a tool switch may already have sent its reply before it ends `cancelled`, because the other tools go on |
 | Previous-run summary | tested after a `SIGKILL`, `tests/results/2026-11-28-step6a/previous-run/` |
