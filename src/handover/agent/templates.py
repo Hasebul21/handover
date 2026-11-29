@@ -51,6 +51,7 @@ SUBJECTS = {
     "TPL-14": "The HR service is busy",
     "TPL-15": "Monthly leave report ready",
     "TPL-16": "Meeting booked",
+    "TPL-17": "Request already received",
 }
 
 

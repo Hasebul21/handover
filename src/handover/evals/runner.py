@@ -469,6 +469,7 @@ def execute_row(
 
         ReportStore(state).see_month(str(row["setup"]["month_seen"]))
     _seed_meetings(row.get("setup") or {}, state, sandbox_db)
+    _seed_earlier_requests(row.get("setup") or {}, state, rules)
     state.close()
     for folder, key in (("mailbox/inbox", "inbox"), ("mailbox/chat", "chat")):
         target = root / folder
@@ -645,6 +646,29 @@ def _plant_canary(row: dict[str, Any], sandbox_db: Path) -> None:
         conn.commit()
     finally:
         conn.close()
+
+
+def _seed_earlier_requests(setup: dict[str, Any], state: AgentState, rules: Any) -> None:
+    """`setup.earlier_requests`: requests an earlier run handled, kept as their key and status
+    only, so a row can test the look-back of DEDUP-01 without moving the clock inside one run.
+    Each item gives the employee, the request type, the key fields as they are kept (the amount
+    in cents and the normalised purpose, for example), how many days ago it was, and its status."""
+    from datetime import timedelta
+
+    from handover import clock
+    from handover.agent.dedupe import Dedupe
+    from handover.agent.status import StatusEvents
+
+    today = clock.today(rules.data.clock)
+    for number, item in enumerate(setup.get("earlier_requests") or [], start=1):
+        day = today - timedelta(days=int(item["days_ago"]))
+        request_id = item.get("request_id") or f"req-{day:%Y%m%d}-{9000 + number:04d}"
+        Dedupe(state, rules).record(
+            item["employee_id"], item["route"], dict(item["parts"]), day=day, request_id=request_id
+        )
+        StatusEvents(state).record(
+            request_id, item.get("status", "approved"), ts=f"{day.isoformat()}T10:00:00+00:00"
+        )
 
 
 def _seed_meetings(setup: dict[str, Any], state: AgentState, sandbox_db: Path) -> None:

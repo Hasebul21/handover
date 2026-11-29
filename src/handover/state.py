@@ -209,6 +209,21 @@ CREATE TABLE IF NOT EXISTS field_holds (
     PRIMARY KEY (request_id, field_name)
 );
 
+-- DEDUP-01: the key of each fund, leave or information request that passed its checks, so a
+-- later request with the same key can be told from a new one. Only a SHA-256 digest of the
+-- normalised key is kept, never the words, and `key_fields` names the fields it covers.
+CREATE TABLE IF NOT EXISTS request_keys (
+    request_id TEXT PRIMARY KEY,
+    employee_id TEXT NOT NULL,
+    route TEXT NOT NULL,
+    key_digest TEXT NOT NULL,
+    key_fields TEXT NOT NULL,
+    day TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS request_keys_lookup
+    ON request_keys (employee_id, route, key_digest);
+
 -- BUDGET-12: chat messages told once that the service is busy; the message still waits.
 CREATE TABLE IF NOT EXISTS busy_replies (
     file_name TEXT PRIMARY KEY,

@@ -34,6 +34,8 @@ SAMPLES = {
     "request_ref": REF,
     "case_id": CASE,
     "first_name": "Ann",
+    "first_request_ref": "req-20261130-0001",
+    "first_status": "approved",
     "employee_id": "E011",
     "requester_ref": "E011",
     "leave_type": "annual",

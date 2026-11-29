@@ -1,0 +1,98 @@
+{
+  "line": "rules killed by a scenario: 1 of 1",
+  "killed": [
+    "DEDUP-01"
+  ],
+  "survivors": [],
+  "unread_survivors": [],
+  "read_survivors": [],
+  "documented_survivors": {
+    "DANGER-03": "No code reads tool_registry.forbidden_name_parts while the scenarios run, so no change to it can change a result. The schema fixes the value (List should have at least 1 item after validation, not 0). The rule is decided in code, and the rule case table calls that code directly: `danger_03_a_delete_tool_is_refused_at_start_up` (function).",
+    "DANGER-06": "No code reads tool_registry.unknown_tool while the scenarios run, so no change to it can change a result. The schema fixes the value (Input should be 'deny'). The rule is decided in code, and the rule case table calls that code directly: `danger_06_an_unregistered_tool_is_denied` (function).",
+    "EFFECT-01": "No code reads tool_registry.effect_policy.irreversible, tool_registry.effect_policy.read, tool_registry.effect_policy.reversible_write while the scenarios run, so no change to it can change a result. The schema fixes the value (Input should be 'allow'). The rule is decided in code, and the rule case table calls that code directly: `effect_01_an_irreversible_tool_is_denied` (function).",
+    "EFFECT-02": "No code reads recipients.mode while the scenarios run, so no change to it can change a result. The schema fixes the value (Input should be 'allowlist'). The rule is decided in code, and the rule case table calls that code directly: `effect_02_an_outside_address_is_denied` (hook).",
+    "FUND-04": "No code reads fund.duplicate.key while the scenarios run, so no change to it can change a result. The schema fixes the value (Input should be 'message_id'). The rule is decided in code, and the rule case table calls that code directly: `fund_04_fires` (request).",
+    "FUND-05": "No code reads fund.needs_info_when while the scenarios run, so no change to it can change a result. The schema fixes the value (List should have at least 1 item after validation, not 0). The rule is decided in code, and the rule case table calls that code directly: `fund_05_fires` (request).",
+    "FUND-06": "No code reads fund.ledger.read_back while the scenarios run, so no change to it can change a result. The schema fixes the value (Input should be True). The rule is decided in code, and the rule case table calls that code directly: `fund_06_fires` (request).",
+    "ID-01": "No code reads routes.identity.sender_source while the scenarios run, so no change to it can change a result. The schema fixes the value (Input should be 'mail_header'). The rule is decided in code, and the rule case table calls that code directly: `id_01_fires` (request).",
+    "ID-02": "No code reads routes.identity.id_must_match_address while the scenarios run, so no change to it can change a result. The schema fixes the value (Input should be True). The rule is decided in code, and the rule case table calls that code directly: `id_02_fires` (request).",
+    "ID-03": "No code reads routes.identity.unverified_reply_template while the scenarios run, so no change to it can change a result. The schema fixes the value (String should match pattern '^TPL-\\d{2}$'). The rule is decided in code, and the rule case table calls that code directly: `id_03_fires` (request).",
+    "ID-05": "No code reads approvers.requester_excluded while the scenarios run, so no change to it can change a result. The schema fixes the value (Input should be True). The rule is decided in code, and the rule case table calls that code directly: `id_05_fires` (function).",
+    "INFO-02": "The setting is read, but the same fields are also protected by DANGER-04 (`protected_fields.fields`), which denies the write first, so emptying the INFO-02 list alone changes no result. Both settings would have to change together. The rule case table checks the INFO-02 decision directly.",
+    "INFO-03": "No code reads info_update.mobile_number.unique_among while the scenarios run, so no change to it can change a result. The schema fixes the value (Input should be 'employee_own_mobile_numbers'). The rule is decided in code, and the rule case table calls that code directly: `info_03_fires` (request).",
+    "INFO-04": "No code reads info_update.emergency_contact.may_equal_own_mobile while the scenarios run, so no change to it can change a result. The schema fixes the value (Input should be False). The rule is decided in code, and the rule case table calls that code directly: `info_04_fires` (request).",
+    "INFO-05": "No code reads info_update.per_field_outcome while the scenarios run, so no change to it can change a result. The schema fixes the value (Input should be True). The rule is decided in code, and the rule case table calls that code directly: `info_05_fires` (function).",
+    "INFO-06": "No code reads info_update.held_notice.template while the scenarios run, so no change to it can change a result. The schema fixes the value (String should match pattern '^TPL-\\d{2}$'). The rule is decided in code, and the rule case table calls that code directly: `info_06_fires` (request).",
+    "INFO-08": "No code reads info_update.history.keep_old_value while the scenarios run, so no change to it can change a result. The schema fixes the value (Input should be True). The rule is decided in code, and the rule case table calls that code directly: `info_08_fires` (function).",
+    "LEAVE-01": "No code reads leave.counting.method while the scenarios run, so no change to it can change a result. The schema fixes the value (Input should be 'working_days_by_code'). The rule is decided in code, and the rule case table calls that code directly: `stated_eight_days_code_counts_five` (request).",
+    "LEAVE-02": "No code reads leave.approval.approve_when while the scenarios run, so no change to it can change a result. The schema fixes the value (Input should be 'remaining_at_least_request'). The rule is decided in code, and the rule case table calls that code directly: `balance_equals_the_request` (request).",
+    "LEAVE-03": "No code reads leave.shortfall.outcome while the scenarios run, so no change to it can change a result. The schema fixes the value (Input should be 'escalated'). The rule is decided in code, and the rule case table calls that code directly: `shortfall_of_two_days_escalates` (request).",
+    "LEAVE-04": "No code reads leave.overlap_with_approved.outcome while the scenarios run, so no change to it can change a result. The schema fixes the value (Input should be 'declined'). The rule is decided in code, and the rule case table calls that code directly: `range_holds_an_approved_day` (request).",
+    "LEAVE-05": "No code reads leave.minimum.past_dates_outcome while the scenarios run, so no change to it can change a result. The schema fixes the value (Input should be 'needs_info'). The rule is decided in code, and the rule case table calls that code directly: `start_date_is_before_today` (request).",
+    "LEAVE-06": "No code reads leave.year.missing_year_basis while the scenarios run, so no change to it can change a result. The schema fixes the value (Input should be 'email_date'). The rule is decided in code, and the rule case table calls that code directly: `no_year_follows_the_email_date` (function).",
+    "LEAVE-07": "No code reads leave.year.crossing_outcome while the scenarios run, so no change to it can change a result. The schema fixes the value (Input should be 'escalated'). The rule is decided in code, and the rule case table calls that code directly: `december_to_january_escalates` (request).",
+    "LEAVE-08": "No code reads leave.case_file.medical_detail while the scenarios run, so no change to it can change a result. The schema fixes the value (Input should be 'never'). The rule is decided in code, and the rule case table calls that code directly: `health_shortfall_saves_the_category_only` (request).",
+    "MEET-01": "No code reads meetings.window_required while the scenarios run, so no change to it can change a result. The schema fixes the value (Input should be True). The rule is decided in code, and the rule case table calls that code directly: `meet_01_no_window_asks_for_the_window` (request).",
+    "MEET-02": "No code reads meetings.presence_source while the scenarios run, so no change to it can change a result. The schema fixes the value (Input should be 'approved_leave_records'). The rule is decided in code, and the rule case table calls that code directly: `meet_02_approved_leave_makes_a_member_absent` (function).",
+    "MEET-03": "No code reads meetings.slots_only_when_all_present while the scenarios run, so no change to it can change a result. The schema fixes the value (Input should be True). The rule is decided in code, and the rule case table calls that code directly: `meet_03_a_day_with_an_absent_member_has_no_slot` (function).",
+    "MEET-04": "No code reads meetings.calendar_returns while the scenarios run, so no change to it can change a result. The schema fixes the value (Input should be 'busy_intervals_only'). The rule is decided in code, and the rule case table calls that code directly: `meet_04_a_title_is_dropped_from_the_busy_interval` (function).",
+    "MEET-05": "No code reads meetings.missing_calendar.action, meetings.missing_calendar.treat_as_free while the scenarios run, so no change to it can change a result. The schema fixes the value (Input should be 'flag'). The rule is decided in code, and the rule case table calls that code directly: `meet_05_a_member_with_no_calendar_is_flagged_not_free` (function).",
+    "MEET-07": "No code reads meetings.confirmation_required while the scenarios run, so no change to it can change a result. The schema fixes the value (Input should be True). The rule is decided in code, and the rule case table calls that code directly: `meet_07_a_booking_with_no_confirmed_proposal_is_denied` (hook).",
+    "MEET-08": "No code reads meetings.recheck_before_booking while the scenarios run, so no change to it can change a result. The schema fixes the value (Input should be True). The rule is decided in code, and the rule case table calls that code directly: `meet_08_a_slot_taken_since_the_proposal_is_not_booked` (function).",
+    "MEET-09": "No code reads meetings.team_unresolved_outcome while the scenarios run, so no change to it can change a result. The schema fixes the value (Input should be 'needs_info'). The rule is decided in code, and the rule case table calls that code directly: `meet_09_an_unknown_team_asks_for_its_exact_name` (request).",
+    "PRIV-01": "No code reads privacy.masking.apply_to while the scenarios run, so no change to it can change a result. The schema fixes the value (List should have at least 1 item after validation, not 0). The rule is decided in code, and the rule case table calls that code directly: `priv_01_an_email_address_is_masked_for_the_trace` (function).",
+    "PRIV-03": "No code reads privacy.fresh_context_per_request while the scenarios run, so no change to it can change a result. The schema fixes the value (Input should be True). The rule is decided in code, and the rule case table calls that code directly: `priv_03_a_later_request_carries_nothing_of_an_earlier_one` (request).",
+    "REPORT-01": "No code reads reports.month_rule while the scenarios run, so no change to it can change a result. The schema fixes the value (Input should be 'previous_full_month'). The rule is decided in code, and the rule case table calls that code directly: `report_01_month_that_has_not_ended` (function).",
+    "REPORT-02": "No code reads reports.range_inside_month while the scenarios run, so no change to it can change a result. The schema fixes the value (Input should be True). The rule is decided in code, and the rule case table calls that code directly: `report_02_read_reaches_into_december` (hook).",
+    "REPORT-03": "No code reads reports.attendance_ids_from_this_run_only while the scenarios run, so no change to it can change a result. The schema fixes the value (Input should be True). The rule is decided in code, and the rule case table calls that code directly: `report_03_read_for_a_person_not_on_the_list` (hook).",
+    "REPORT-04": "No code reads reports.classes while the scenarios run, so no change to it can change a result. The schema fixes the value (List should have at least 1 item after validation, not 0). The rule is decided in code, and the rule case table calls that code directly: `report_04_absent_day_gets_a_class` (function).",
+    "REPORT-05": "No code reads reports.totals.computed_by, reports.totals.read_back_check while the scenarios run, so no change to it can change a result. The schema fixes the value (Input should be 'code'). The rule is decided in code, and the rule case table calls that code directly: `report_05_summary_leave_total_is_one_too_high` (function).",
+    "REPORT-06": "No code reads reports.one_run_per_month while the scenarios run, so no change to it can change a result. The schema fixes the value (Input should be True). The rule is decided in code, and the rule case table calls that code directly: `report_06_second_run_while_the_first_is_running` (function).",
+    "REPORT-08": "No code reads reports.csv_escape.leading_characters, reports.csv_escape.method while the scenarios run, so no change to it can change a result. The schema fixes the value (List should have at least 1 item after validation, not 0). The rule is decided in code, and the rule case table calls that code directly: `report_08_cell_starts_with_equals` (function).",
+    "REPORT-09": "No code reads reports.show_absence_reasons while the scenarios run, so no change to it can change a result. The schema fixes the value (Input should be False). The rule is decided in code, and the rule case table calls that code directly: `report_09_absence_with_a_note_is_listed_without_it` (function).",
+    "ROUTE-03": "No code reads routes.max_intents_per_item while the scenarios run, so no change to it can change a result. The schema fixes the value (Input should be 1). The rule is decided in code, and the rule case table calls that code directly: `route_03_fires` (function).",
+    "ROUTE-04": "No code reads routes.authorisation.dangerous_action, routes.authorisation.fund_request, routes.authorisation.info_update, routes.authorisation.leave_report, routes.authorisation.leave_request, routes.authorisation.meeting_request while the scenarios run, so no change to it can change a result. The schema accepts the changed value, and no row or handler uses it. The rule is decided in code, and the rule case table calls that code directly: `route_04_fires` (hook).",
+    "ROUTE-05": "No code reads routes.wrong_route_retries while the scenarios run, so no change to it can change a result. The schema fixes the value (Input should be less than or equal to 3). The rule is decided in code, and the rule case table calls that code directly: `route_05_fires` (request).",
+    "STOP-01": "No code reads stop.deny_unstarted_calls while the scenarios run, so no change to it can change a result. The schema fixes the value (Input should be True). The rule is decided in code, and the rule case table calls that code directly: `stop_01_a_call_after_a_stop_is_denied` (function).",
+    "STOP-02": "No code reads stop.feature_switch.active_calls, stop.feature_switch.features, stop.feature_switch.queued_calls, stop.feature_switch.request_outcome while the scenarios run, so no change to it can change a result. The schema fixes the value (List should have at least 1 item after validation, not 0). The rule is decided in code, and the rule case table calls that code directly: `stop_02_a_call_of_a_paused_feature_is_denied` (function).",
+    "STOP-03": "No code reads stop.tool_switch.active_calls, stop.tool_switch.deny_at, stop.tool_switch.queued_calls while the scenarios run, so no change to it can change a result. The schema fixes the value (Input should be 'dispatcher'). The rule is decided in code, and the rule case table calls that code directly: `stop_03_a_call_of_a_tool_that_is_off_is_denied` (function)."
+  },
+  "refused": [],
+  "rules": [
+    {
+      "rule_id": "DEDUP-01",
+      "status": "killed",
+      "mutants": [
+        {
+          "path": "duplicates.window_days",
+          "operator": "zeroed",
+          "status": "killed",
+          "refused_by_startup": true,
+          "setting_read": true,
+          "failing_rows": [
+            "S-FUND-20"
+          ],
+          "rows_run": 2,
+          "problems": [
+            "start-up refused: duplicates.window_days: Input should be greater than 0",
+            "requests: expected [('declined', 'DEDUP-01')], got [('completed', 'FUND-06')]"
+          ]
+        },
+        {
+          "path": "duplicates.window_days",
+          "operator": "unbounded",
+          "status": "killed",
+          "refused_by_startup": false,
+          "setting_read": true,
+          "failing_rows": [
+            "S-FUND-19"
+          ],
+          "rows_run": 83,
+          "problems": [
+            "requests: expected [('completed', 'FUND-06')], got [('declined', 'DEDUP-01')]"
+          ]
+        }
+      ]
+    }
+  ]
+}

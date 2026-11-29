@@ -36,6 +36,8 @@ TABLES = {
     "meeting_proposals",
     "meeting_events",
     "chat_followups",
+    # DEDUP-01: the digest of each request's key, to tell a duplicate from a new request.
+    "request_keys",
 }
 
 

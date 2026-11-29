@@ -76,6 +76,7 @@ def all_cases() -> list[Case]:
     from handover.evals.rule_cases import (  # noqa: F401
         budget,
         daily,
+        dedupe,
         fund_info,
         leave,
         meeting,

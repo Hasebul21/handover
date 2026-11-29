@@ -24,8 +24,27 @@ CONTRACT_RULE_IDS = (
     "BUDGET-09", "BUDGET-10", "BUDGET-11", "BUDGET-12", "BUDGET-13", "BUDGET-14",
     "DAILY-01",
     "RECON-01",
+    "DEDUP-01",
     "PRIV-01", "PRIV-02", "PRIV-03",
 )  # fmt: skip
+
+# DEDUP-01: the request types that are checked for a duplicate, and the key fields of each.
+# The rules file repeats them, and start-up refuses to run if the two disagree.
+DUPLICATE_KEY_FIELDS = {
+    "fund_request": ["amount", "purpose"],
+    "leave_request": ["start_date", "end_date"],
+    "info_update": ["field", "new_value"],
+}
+# The statuses of an earlier request that make a new one a duplicate: handled or in progress.
+# A request that waits for the sender, failed or was cancelled did nothing, so it is left out.
+DUPLICATE_COUNTS_STATUSES = (
+    "in_progress",
+    "approved",
+    "updated",
+    "partly_updated",
+    "rejected",
+    "in_discussion",
+)
 
 # The fixed list of stop categories. A request that does not complete ends with exactly one.
 # The rules file repeats the list, and start-up refuses to run if the two disagree.
@@ -101,7 +120,8 @@ PROTECTED_FIELDS = frozenset(
 )
 # TPL-15 (Step 8): the notice to HR that the monthly report is saved and read back.
 # TPL-16 (Step 9): the notice to HR and each attendee that a meeting is booked.
-TEMPLATE_IDS = frozenset(f"TPL-{n:02d}" for n in range(1, 17))
+# TPL-17 (DEDUP-01): the reply to a duplicate request, naming the first request and its status.
+TEMPLATE_IDS = frozenset(f"TPL-{n:02d}" for n in range(1, 18))
 LAST_TEMPLATE_ID = max(TEMPLATE_IDS)
 
 # Tool names may never hold these parts, whatever the rules file says (DANGER-03).

@@ -177,13 +177,16 @@ def fund_04_fires() -> str:
 
 @quiet("FUND-04", via="request", expect="FUND-06")
 def fund_04_quiet() -> str:
-    # A second mail with its own message ID is a new request, and E013 still has USD 900.
+    # A second mail with its own message ID and its own amount is a new request, and E013 still
+    # has USD 900. With the amount of the first it would be a duplicate (DEDUP-01).
     row = harness.scenario("S-FUND-07")
     second = copy.deepcopy(row["inbox"][1])
     second["message_id"] = "msg-1017"
     second["file"] = "20261201T040600Z-1017.json"
+    second["body"] = second["body"].replace("USD 100", "USD 30")
     row["inbox"][1] = second
     row["stub"]["msg-1017"] = copy.deepcopy(row["stub"]["msg-1007"])
+    row["stub"]["msg-1017"][0]["reply"]["amount"] = 30
     return harness.decided_by(harness.run(row), request=1)
 
 

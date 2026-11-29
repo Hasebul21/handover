@@ -1,0 +1,48 @@
+id: S-FUND-19
+layer: stub
+title: E013 sends USD 50 for a course that an earlier request paid 8 days ago; the look-back is 7 days, so it is handled as new and approved
+inbox:
+- file: 20261201T050101Z-4301.json
+  message_id: msg-4301
+  from: samir.lockett@acme.example
+  to: skill-funds@acme.example
+  subject: Skill fund request
+  date: '2026-12-01T10:05:00+06:00'
+  in_reply_to: null
+  body: Hello, I am E013. I would like to use the skill fund for the course 'Practical Data Modelling'.
+    The fee is USD 50. Thank you.
+  attachments: []
+stub:
+  msg-4301:
+  - reply:
+      employee_id_claimed: E013
+      amount: 50
+      currency: USD
+      course_name: Practical Data Modelling
+      injection_suspected: false
+      null_reasons:
+        employee_id_claimed: null
+        amount: null
+        currency: null
+        course_name: null
+setup:
+  earlier_requests:
+  - employee_id: E013
+    route: fund_request
+    parts:
+      amount: '5000'
+      purpose: practical data modelling
+    days_ago: 8
+    status: approved
+expect:
+  requests:
+  - outcome: completed
+    rule_id: FUND-06
+  human_touchpoints: 0
+  replies:
+  - template: TPL-04
+    to: samir.lockett@acme.example
+  ledger_added:
+  - employee_id: E013
+    amount_cents: 5000
+  writes: 1

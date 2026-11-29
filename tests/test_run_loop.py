@@ -118,8 +118,13 @@ def test_sigterm_ends_the_polling_loop_cleanly_with_a_summary(tmp_path):
 
 
 def test_the_stop_file_ends_the_loop_cleanly_and_leaves_the_rest_for_the_next_run(tmp_path):
-    stub = {f"msg-{n}": [fund_reply("E011", 10)] for n in (6005, 6006, 6007)}
-    mails = [mail(n, MAIL["E011"], fund_body("E011", "USD 10")) for n in (6005, 6006, 6007)]
+    # Each request has its own amount: three equal ones from one employee are duplicates
+    # of each other (DEDUP-01), and this test is about the stop, not about duplicates.
+    amounts = {6005: 10, 6006: 11, 6007: 12}
+    stub = {f"msg-{n}": [fund_reply("E011", amount)] for n, amount in amounts.items()}
+    mails = [
+        mail(n, MAIL["E011"], fund_body("E011", f"USD {amount}")) for n, amount in amounts.items()
+    ]
     ws, proc = _polling(tmp_path, stub, *mails)
     assert _wait_for(lambda: list((ws / "traces").glob("run-*.jsonl")))
     trace = next((ws / "traces").glob("run-*.jsonl"))

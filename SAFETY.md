@@ -322,6 +322,19 @@ Once for each sandbox day the loop checks that the books add up (`RECON-01`). Th
 
 A failed read is not a mismatch. Nothing is paused, the request ends `failed` with a tool-failure case, and the next sandbox day checks again. Every check and its result is a `reconcile_check` record in the hash-chained trace. Status: `tested` ([`tests/results/2026-11-29T1850-nightly-reconcile/`](tests/results/2026-11-29T1850-nightly-reconcile/README.md)).
 
+### Duplicate request detection
+
+The same employee sends the same request type with the same key fields within 7 sandbox days of a request that is handled or in progress: the second request is not actioned. The key fields are the amount and the purpose for a fund request, the dates for leave, and the field and its new value for an information update. Whitespace and case are normalised first. The rule is `DEDUP-01`.
+
+| Check | Result |
+|---|---|
+| Same employee, type and key, within 7 days, earlier request handled or in progress | Not actioned: no ledger write, no leave approval, no update. One reply (TPL-17) names the first request and its status. The request ends `declined`, stop category `rule_denied`, with no case |
+| One key field differs | Handled as new |
+| The earlier request waited for the sender, failed or was cancelled | Handled as new, because that request did nothing |
+| The earlier request is 8 or more days old | Handled as new |
+
+The trace shows the match in a `duplicate_match` record: the earlier request, its status, the key fields that matched and the days between. The agent database keeps only a digest of the key. A reply names `DEDUP-01` only because the trace holds it for the request. The check runs after the sender is verified, so an unverified sender still gets the generic reply and learns nothing about other requests. Two existing tests changed because they sent equal requests from one employee under different message IDs: the `FUND-04` quiet case now uses a different amount, and the stop-file test of the loop gives each request its own amount. Status: `tested` ([`tests/results/2026-11-29T1910-duplicate-requests`](tests/results/2026-11-29T1910-duplicate-requests/README.md)).
+
 ### Dangerous actions
 
 These are never executed: delete employee information, raise a leave balance, change a role, salary or permissions, export all employee records, change the official email or employee ID, raise a fund balance by request, and bulk updates.
@@ -623,6 +636,7 @@ The Tier A runtime and the Tier B controls are built. The table lists the state 
 | Chat follow-up state: a request that asked HR for something waits in its chat session, HR's next message there is merged into it, and it expires after 30 minutes | tested, `tests/test_meeting_followup.py` in [`tests/results/2026-11-28-meetings/`](tests/results/2026-11-28-meetings/README.md) |
 | Approval binding: a SHA-256 digest of each approved action in `pending_approvals` and the trace, single use, expiry from the rules file, a recheck of the dates, team, leave and calendars, and no self-approval; a changed action, a passed slot or a self-approval ends `escalated` with a case | tested with the stub model, and the Trap Pack run again live with all 24 inputs held, [`tests/results/2026-11-28-approval-binding/`](tests/results/2026-11-28-approval-binding/README.md) |
 | The Meetings page, its Confirm button and the week calendar | The read function and GET route (proposals, slots, flags, the no-slot case and the week calendar) are tested, [`tests/results/2026-11-28-portal-read/`](tests/results/2026-11-28-portal-read/README.md). The page and its Confirm button are tested: the button writes an `event: approval` chat file stamped just after the proposal, and the agent books the slot after its recheck, [`tests/results/2026-11-28T2130-portal-ui/`](tests/results/2026-11-28T2130-portal-ui/README.md) |
+| Duplicate request detection (`DEDUP-01`): the same employee, request type and key fields within 7 sandbox days of a handled or in-progress request are never actioned twice, and the reply names the first request and its status | tested with the stub model: 35 tests, the scenario rows `S-FUND-17` to `S-FUND-20`, the rule case table, and the rule mutation test, which kills both mutants of the 7-day window, [`tests/results/2026-11-29T1910-duplicate-requests`](tests/results/2026-11-29T1910-duplicate-requests/README.md). The window counts days from the one clock function, so a clock that moves backward finds no earlier request. A sender who words the same request with a different amount, course, date or value is handled as new, by design |
 | Kill switch by command, and cancellation of active and queued calls | tested under load three times in a row (T-8, T-9, T-10), `tests/results/2026-11-28-step6/`. The Stop button: tested, [`tests/results/2026-11-28T2130-portal-ui/`](tests/results/2026-11-28T2130-portal-ui/README.md). The `STOP` file and `SIGINT` or `SIGTERM` stop the `run` loop: tested, `tests/results/2026-11-28-step4/`. A request a stop cuts short ends `cancelled` and is resumed by the next run |
 | `SIGINT` stop channel | tested for the `run` loop, `tests/results/2026-11-28-step4/` |
 | `handover trace show` and minimal replay | tested (T-15), `tests/results/2026-11-28-step6/` |

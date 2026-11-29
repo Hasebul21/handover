@@ -25,6 +25,7 @@ from datetime import date
 from typing import Any
 
 from handover import clock
+from handover.agent import dedupe
 from handover.agent.common import (
     claimed_id,
     commit,
@@ -92,6 +93,20 @@ async def handle_leave(ctx: Ctx) -> Outcome:
         stated=_whole(fields.get("stated_day_count")),
         reason=fields.get("reason_category") or "not_stated",
     )
+
+    # --- DEDUP-01: the same dates again are never actioned twice ---
+    duplicate = await dedupe.check(
+        ctx,
+        identity,
+        employee_id=leave.employee_id,
+        route=ROUTE,
+        parts={
+            "start_date": leave.dates.start.isoformat(),
+            "end_date": leave.dates.end.isoformat(),
+        },
+    )
+    if duplicate is not None:
+        return duplicate
 
     # --- decision 8 and LEAVE-07: what the agent never approves ---
     leave_rules = ctx.rules.data.leave

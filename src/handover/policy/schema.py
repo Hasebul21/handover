@@ -748,6 +748,18 @@ class Reconcile(Section):
     on_mismatch: ReconcileMismatch
 
 
+class Duplicates(Section):
+    """DEDUP-01: the same request twice is actioned once. The key fields and the statuses that
+    count are fixed by the design, and the cross-checks refuse a file that changes them."""
+
+    window_days: PosInt
+    key_fields: dict[Route, list[NonEmpty]]
+    normalise: list[Literal["whitespace", "case"]] = Field(min_length=2, max_length=2)
+    counts_statuses: list[NonEmpty] = Field(min_length=1)
+    outcome: Literal["declined"]
+    reply_template: Literal["TPL-17"]
+
+
 class StopCategories(Section):
     """The fixed list of stop categories. Every request that does not complete ends with
     exactly one, written on its `request_end` record by code."""
@@ -815,6 +827,7 @@ class RulesDocument(Section):
     stop: Stop
     daily_cap: DailyCap
     reconcile: Reconcile
+    duplicates: Duplicates
     stop_categories: StopCategories
     tool_registry: ToolRegistryRules
     feature_tool_allowlists: dict[Route, list[str]]

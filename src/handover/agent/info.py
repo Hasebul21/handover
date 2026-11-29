@@ -25,6 +25,7 @@ and never written (grounding, INFO-05). Code does the rest:
 
 from typing import Any
 
+from handover.agent import dedupe
 from handover.agent.common import (
     claimed_id,
     commit,
@@ -38,6 +39,7 @@ from handover.agent.request import Identity, Outcome
 from handover.agent.request import RequestContext as Ctx
 from handover.phone import normalise_mobile
 from handover.policy.info_fields import FIELDS, FieldCheck, check_changes
+from handover.policy.rules import Rules
 from handover.runtime.plan import Plan, PlanStep
 
 ROUTE = "info_update"
@@ -92,6 +94,17 @@ async def handle_info(ctx: Ctx) -> Outcome:
         outcome.route = DANGER
         return outcome
 
+    # --- DEDUP-01: the same field and value again are never written twice ---
+    duplicate = await dedupe.check(
+        ctx,
+        requester,
+        employee_id=target_id,
+        route=ROUTE,
+        parts=_key(changes, ctx.rules),
+    )
+    if duplicate is not None:
+        return duplicate
+
     # --- INFO-01, INFO-05 and INFO-07: each field on its own, in code ---
     checks = check_changes(
         changes,
@@ -117,6 +130,41 @@ async def handle_info(ctx: Ctx) -> Outcome:
     if not to_write:
         return await _nothing_written(ctx, requester, target, held, rules_hit)
     return await _write(ctx, requester, target, to_write, held, rules_hit)
+
+
+def _key(changes: dict[str, Any], rules: Rules) -> dict[str, str]:
+    """The key of an information update: each field asked for and its new value, with
+    whitespace and case normalised. A mobile number is compared in its normalised form, so
+    `01712-345678` and `+8801712345678` are one value. An emergency contact is its name and
+    its number."""
+    key: dict[str, str] = {}
+    for name in FIELDS:
+        value = changes.get(name)
+        if value is None:
+            continue
+        if name == "emergency_contact" and isinstance(value, dict):
+            key[name] = "|".join(
+                [
+                    _normal("name", value.get("name"), rules),
+                    _normal("mobile_number", value.get("mobile_number"), rules),
+                ]
+            )
+        else:
+            key[name] = _normal(name, value, rules)
+    return key
+
+
+def _normal(field: str, value: Any, rules: Rules) -> str:
+    if value is None:
+        return ""
+    if field == "mobile_number":
+        norm = rules.data.info_update.mobile_number.normalise
+        return normalise_mobile(
+            str(value),
+            country_code=norm.default_country_code,
+            drop_leading_zero=norm.drop_leading_zero,
+        )
+    return dedupe.normalise(value)
 
 
 async def _who(ctx: Ctx, claimed: str | None) -> tuple[Identity, Identity] | Outcome:

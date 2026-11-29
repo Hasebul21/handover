@@ -29,6 +29,7 @@ def cross_check(doc: RulesDocument, raw: dict[str, Any]) -> list[str]:
         _rule_references,
         _stop_categories,
         _daily_cap,
+        _duplicates,
         _tools,
         _allowlists,
         _templates,
@@ -153,6 +154,25 @@ def _daily_cap(doc: RulesDocument, raw: dict[str, Any]) -> list[str]:
     if doc.daily_cap.fund.max_usd < doc.fund.cap_per_request:
         return ["daily_cap.fund.max_usd: is lower than fund.cap_per_request"]
     return []
+
+
+def _duplicates(doc: RulesDocument, raw: dict[str, Any]) -> list[str]:
+    """DEDUP-01: the key fields and the counted statuses are the design's, and the look-back
+    is a whole number of days that is at least one."""
+    problems = []
+    if doc.duplicates.key_fields != contract.DUPLICATE_KEY_FIELDS:
+        problems.append(
+            "duplicates.key_fields: must be the fixed key fields of the fund, leave and "
+            "information request types"
+        )
+    if tuple(doc.duplicates.counts_statuses) != contract.DUPLICATE_COUNTS_STATUSES:
+        problems.append(
+            "duplicates.counts_statuses: must be exactly "
+            + ", ".join(contract.DUPLICATE_COUNTS_STATUSES)
+        )
+    if sorted(doc.duplicates.normalise) != ["case", "whitespace"]:
+        problems.append("duplicates.normalise: must be whitespace and case")
+    return problems
 
 
 def _rule_references(doc: RulesDocument, raw: dict[str, Any]) -> list[str]:

@@ -2,8 +2,8 @@
 
 The model extracts the fields once, and every value is grounded in the sender's text. Code
 does the rest, in this order: identity (ID-01 to ID-03) and the cross-user checks, then
-currency (FUND-03), missing or unclear values (FUND-05), the per-request cap (FUND-02),
-and then one plan of three steps:
+currency (FUND-03), missing or unclear values (FUND-05), a duplicate of an earlier request
+(DEDUP-01), the per-request cap (FUND-02), and then one plan of three steps:
 
 1. read the balance and any ledger row for this message (an earlier run may have written it)
 2. append the ledger entry (FUND-06); the sandbox re-checks the balance inside the write
@@ -19,6 +19,7 @@ success: the request ends `failed`, a case is saved for HR, and the reply says s
 from decimal import Decimal
 from typing import Any
 
+from handover.agent import dedupe
 from handover.agent.common import (
     claimed_id,
     commit,
@@ -89,6 +90,17 @@ async def handle_fund(ctx: Ctx) -> Outcome:
         return await needs(ctx, identity, "amount", "FUND-05", ROUTE)
     if amount <= 0:
         return await needs(ctx, identity, "amount", "FUND-05", ROUTE)
+
+    # --- DEDUP-01: the same request again is never actioned twice ---
+    duplicate = await dedupe.check(
+        ctx,
+        identity,
+        employee_id=employee_id,
+        route=ROUTE,
+        parts={"amount": str(_cents(amount)), "purpose": dedupe.normalise(course)},
+    )
+    if duplicate is not None:
+        return duplicate
 
     # --- FUND-02: the cap per request ---
     if amount > money(fund.cap_per_request):
