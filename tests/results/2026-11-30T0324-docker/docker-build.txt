@@ -1,0 +1,120 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 1.06kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for ghcr.io/astral-sh/uv:0.11.31
+#2 DONE 1.2s
+
+#3 [internal] load metadata for docker.io/library/python:3.12-slim
+#3 DONE 1.3s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 662B 0.0s done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 DONE 0.0s
+
+#6 FROM ghcr.io/astral-sh/uv:0.11.31@sha256:ecd4de2f060c64bea0ff8ecb182ddf46ba3fcccdc8a60cfdbaf20d1a047d7437
+#6 resolve ghcr.io/astral-sh/uv:0.11.31@sha256:ecd4de2f060c64bea0ff8ecb182ddf46ba3fcccdc8a60cfdbaf20d1a047d7437 0.0s done
+#6 CACHED
+
+#7 [stage-0 1/8] FROM docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#7 resolve docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 0.0s done
+#7 CACHED
+
+#5 [internal] load build context
+#5 ...
+
+#8 [stage-0 2/8] COPY --from=ghcr.io/astral-sh/uv:0.11.31 /uv /uvx /bin/
+#8 DONE 0.4s
+
+#9 [stage-0 3/8] WORKDIR /app
+#9 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 4.34MB 3.2s done
+#5 DONE 3.4s
+
+#10 [stage-0 4/8] COPY pyproject.toml uv.lock .python-version ./
+#10 DONE 0.0s
+
+#11 [stage-0 5/8] RUN uv sync --frozen --no-install-project
+#11 0.313 Using CPython 3.12.16 interpreter at: /usr/local/bin/python3.12
+#11 0.314 Creating virtual environment at: .venv
+#11 0.612 Downloading pygments (1.2MiB)
+#11 0.615 Downloading openai (2.3MiB)
+#11 0.615 Downloading pydantic-core (2.0MiB)
+#11 0.615 Downloading ruff (9.8MiB)
+#11 3.431  Downloaded pygments
+#11 4.281  Downloaded pydantic-core
+#11 4.512  Downloaded openai
+#11 6.351  Downloaded ruff
+#11 6.352 Prepared 37 packages in 6.02s
+#11 6.982 Installed 37 packages in 629ms
+#11 6.982  + annotated-doc==0.0.7
+#11 6.982  + annotated-types==0.8.0
+#11 6.982  + anyio==4.16.0
+#11 6.982  + certifi==2026.11.20
+#11 6.982  + click==8.5.1
+#11 6.982  + fastapi==0.165.0
+#11 6.982  + h11==0.16.0
+#11 6.983  + httpcore==1.0.9
+#11 6.983  + httpcore2==2.16.2
+#11 6.983  + httpx==0.29.0
+#11 6.983  + httpx2==2.16.2
+#11 6.983  + idna==3.20
+#11 6.983  + iniconfig==2.3.1
+#11 6.983  + jinja2==3.1.6
+#11 6.983  + jiter==0.19.0
+#11 6.983  + markdown-it-py==4.3.0
+#11 6.983  + markupsafe==3.0.4
+#11 6.983  + mdurl==0.1.2
+#11 6.983  + openai==3.60.0
+#11 6.983  + opentelemetry-api==1.45.2
+#11 6.983  + packaging==26.4
+#11 6.983  + pluggy==1.7.0
+#11 6.983  + pydantic==2.14.4
+#11 6.983  + pydantic-core==2.50.5
+#11 6.983  + pydantic-settings==2.16.3
+#11 6.983  + pygments==2.21.0
+#11 6.983  + pytest==9.2.0
+#11 6.983  + python-dotenv==1.2.4
+#11 6.983  + pyyaml==6.0.4
+#11 6.983  + rich==15.0.0
+#11 6.983  + ruff==0.17.6
+#11 6.983  + sniffio==1.3.1
+#11 6.983  + starlette==1.10.0
+#11 6.983  + truststore==0.10.5
+#11 6.983  + typing-extensions==4.16.0
+#11 6.983  + typing-inspection==0.4.5
+#11 6.983  + uvicorn==0.54.0
+#11 DONE 7.3s
+
+#12 [stage-0 6/8] COPY . .
+#12 DONE 13.0s
+
+#13 [stage-0 7/8] RUN uv sync --frozen
+#13 2.217    Building handover @ file:///app
+#13 2.233       Built handover @ file:///app
+#13 2.276 Prepared 1 package in 69ms
+#13 2.295 Installed 1 package in 17ms
+#13 2.295  + handover==0.1.0 (from file:///app)
+#13 DONE 2.4s
+
+#14 [stage-0 8/8] RUN cp .env.example .env
+#14 DONE 0.3s
+
+#15 exporting to image
+#15 exporting layers
+#15 exporting layers 7.2s done
+#15 exporting manifest sha256:e8e90ec8134b135eb598ba7198bb6f678b47a8bb601c8f0ace0b3c8fcb9b7355 0.0s done
+#15 exporting config sha256:ddad7bd50192afad93478c31c764a81a66f3301eb1c1cf9b57c3cbb687846db4 done
+#15 exporting attestation manifest sha256:63417337020e05b1484b4e2cf622a1a1376504f591ccb76c1913e127f9386545 0.0s done
+#15 exporting manifest list sha256:80b360b06e922b261a60b20e53d746b2fb3050f553e871469ad424664e8ac3ec done
+#15 naming to docker.io/library/handover:latest done
+#15 unpacking to docker.io/library/handover:latest
+#15 unpacking to docker.io/library/handover:latest 7.4s done
+#15 DONE 14.6s

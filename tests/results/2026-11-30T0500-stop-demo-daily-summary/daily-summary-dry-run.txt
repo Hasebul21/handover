@@ -1,0 +1,29 @@
+Subject: Daily summary for 2026-12-01
+
+Hello. Daily summary for 2026-12-01, built from the saved traces. Each line names its request or run and its trace file.
+
+Handled on its own, by kind:
+- fund_request (1): req-20261129-0007 in traces/run-20261129-0007.jsonl
+- info_update (1): req-20261129-0004 in traces/run-20261129-0004.jsonl
+- leave_request (1): req-20261129-0002 in traces/run-20261129-0002.jsonl
+- meeting_request (2): req-20261129-0008 in traces/run-20261129-0008.jsonl; req-20261129-0009 after 1 HR input in traces/run-20261129-0009.jsonl
+
+Escalated to a person:
+- req-20261129-0003 leave_request to E022 (HR Y), case file outputs/cases/E007/CASE-20261129-0001.json, in traces/run-20261129-0003.jsonl
+- req-20261129-0006 dangerous_action to E022 (HR Y) and E001 (the CEO), case file outputs/cases/E013/CASE-20261129-0002.json, in traces/run-20261129-0006.jsonl
+
+Denied, with the rule:
+- req-20261129-0001 fund_request denied by ID-01, ID-03, in traces/run-20261129-0001.jsonl
+
+Reconciliation:
+- none
+
+Runs stopped by the kill switch:
+- none
+
+Not finished:
+- req-20261129-0005 fund_request needs_info (FUND-05), in traces/run-20261129-0005.jsonl
+
+Sending this summary changed no record.
+
+dry run: nothing sent (daily summary 2026-12-01: not sent yet; runs read: 9)

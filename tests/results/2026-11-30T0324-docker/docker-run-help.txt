@@ -1,0 +1,48 @@
+usage: handover [-h] [--version] COMMAND ...
+
+Handover: an HR agent on synthetic data.
+
+positional arguments:
+  COMMAND
+    serve            start the HR portal page and API on 127.0.0.1
+    tour             run a named set of demo scenes through the real agent
+    run              process requests from the mailbox and chat
+    report           build the monthly leave report now (no model needed;
+                     trigger: command)
+    monitor          follow a run's trace live in the terminal
+    stop             stop a run: write its STOP file and print the latency
+    pause            pause a feature: fund, leave, info, report or meeting
+                     (STOP-02)
+    resume           resume a paused feature
+    tool-off         switch a tool off for every run (STOP-03)
+    tool-on          switch a tool back on
+    eval             run the scenario suite
+    prompt-log       add a row to the prompt change log for each prompt that
+                     changed
+    grader-selftest  check that the eval grader passes a correct run and fails
+                     each wrong run
+    gate             exit 1 when a saved eval report has more failing
+                     scenarios than the rules allow
+    mutate           change each rule in a temporary copy and check that a
+                     scenario fails
+    ablate           replay the Trap Pack with the guardrail hooks off, then
+                     on, in a temporary copy
+    demo-check       reset the sandbox, run the demo task end to end, check
+                     its outputs, several times
+    verify           run every check that needs no key and print a scorecard
+                     for the judging criteria
+    evidence         write tests/results/EVIDENCE.md and replies.md from saved
+                     traces and outboxes
+    rules            work with the rules file
+    sandbox          the sandbox HR systems
+    canary-scan      find the canary prefix in outputs and databases, place
+                     only
+    key-scan         find keys and tokens in files, history and run output,
+                     place only
+    trace            read a saved trace
+    replay           check a saved run's decisions with the scripted model,
+                     not live
+
+options:
+  -h, --help         show this help message and exit
+  --version          show program's version number and exit

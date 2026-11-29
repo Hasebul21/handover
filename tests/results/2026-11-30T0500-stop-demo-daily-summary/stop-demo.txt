@@ -1,0 +1,18 @@
+handover stop-demo: a real run on the scripted stub model (no key, no network)
+copy: <tmp>/handover-stop-demo-duea38kc (kept so you can read the trace; the repository is not changed)
+in this copy only, the sandbox holds each fund call for 20 s
+step 1: started the run with 2 requests in the inbox
+step 2: run-20261130-0001 has a fund read active and calls queued; stopping it now
+  stop requested for run-20261130-0001 at 2026-11-29T22:57:08.524Z
+  stop latency: 184 ms (target under 2000 ms, met; measured, not promised)
+  calls the stop found: cancelled 3
+step 3: what the trace and the HR database say
+  active and cancelled: c-0003 get_fund_balance (read)
+  queued, never started: c-0004 append_fund_ledger (write), c-0005 get_fund_balance (read)
+  stop latency: 184 ms from the request to the acknowledgement (target under 2000 ms, met; measured, not promised)
+  writes after the stop: none started (denied by the stop: save_case, send_message)
+  HR database: no row added, removed or changed in 13 tables
+  messages left for the next run: 2 of 2
+  trace: <tmp>/handover-stop-demo-duea38kc/traces/run-20261130-0001.jsonl (hash chain holds)
+  check it yourself: handover trace verify run-20261130-0001 --traces <tmp>/handover-stop-demo-duea38kc/traces --state <tmp>/handover-stop-demo-duea38kc/data/agent_state.db
+stop-demo: pass, 1 active call cancelled, 2 queued calls never started, stop latency 184 ms, no write after the stop

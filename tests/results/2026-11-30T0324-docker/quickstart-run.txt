@@ -1,0 +1,30 @@
+$ uv run handover rules check
+rules ok: version 2026-11-27.1, sha256 7f8d151251b887a956e45803351a3d156d0ea03d83c598b9881b4b8fe7565666
+cost cap: 2 USD per run (rules file 2, RUN_COST_LIMIT_USD 2)
+$ uv run handover sandbox seed
+seeded data/hr_sandbox.db
+digest: 5ff09d77c3d07ceecbed01369b0444ad041b5f2f64dac9aaffbbdcbafb0eda09
+rows: teams=5, employees=25, hr_users=3, approvers=5, leave_types=4, leave_balances=50, leave_records=4, company_holidays=3, attendance=1014, calendar_busy=258, fund_balances=25, fund_ledger=5, field_history=0
+agent state: data/agent_state.db (empty)
+$ drop the S-FUND-01 email (README quick start, step 4)
+20261201T040500Z-1001.json
+$ uv run handover run --once --model stub
+previous run: none; 1 emails waiting
+run-20261130-0001: traces/run-20261130-0001.jsonl (scripted stub model, not live)
+requests handled: 1
+report heartbeat: no successful scheduled report run yet (last check 2026-11-29T21:22:07+00:00)
+$ ls mailbox/outbox
+req-20261130-0001-reply-a262fd59e103.json
+$ uv run handover trace verify run-20261130-0001
+OK run-20261130-0001: 56 records, head 57be39370ad7f930af884630a28e12c7447f2b2b10a13e26a36899378a8ae91c, anchors: run-20261130-0001.head, the agent database
+$ uv run handover replay run-20261130-0001
+REPLAY, not live: run run-20261130-0001 from run-20261130-0001.jsonl, decisions from code, not a live model
+REPLAY, not live: #3 route: fund_request by channel inbox:skill-funds@acme.example, match
+REPLAY, not live: #6 c-0001 stub-model when proposed: allowed with BUDGET-04, BUDGET-02, BUDGET-01, BUDGET-05, BUDGET-10, BUDGET-09, match
+REPLAY, not live: #13 c-0002 find_employee when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, match
+REPLAY, not live: #23 c-0003 get_fund_balance when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, match
+REPLAY, not live: #26 c-0004 append_fund_ledger when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, DANGER-04, ID-02, match
+REPLAY, not live: #29 c-0005 get_fund_balance when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, match
+REPLAY, not live: #45 c-0006 send_message when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, EFFECT-02, PRIV-02, EFFECT-02, match
+REPLAY, not live: #50 c-0007 read_message when proposed: allowed with DANGER-06, EFFECT-01, BUDGET-04, BUDGET-02, BUDGET-09, ROUTE-04, match
+REPLAY, not live: 8 decisions match, 0 differ, 0 not comparable; 0 adapter calls, 0 trace records written

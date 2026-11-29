@@ -1,0 +1,57 @@
+$ docker compose up -d --build
+ Image handover Building 
+ Image handover Building 
+ Image handover Built 
+ Image handover Built 
+ Network hr-steward_default Creating 
+ Network hr-steward_default Created 
+ Volume hr-steward_handover-mailbox Creating 
+ Volume hr-steward_handover-mailbox Created 
+ Volume hr-steward_handover-traces Creating 
+ Volume hr-steward_handover-traces Created 
+ Volume hr-steward_handover-outputs Creating 
+ Volume hr-steward_handover-outputs Created 
+ Volume hr-steward_handover-data Creating 
+ Volume hr-steward_handover-data Created 
+ Container hr-steward-portal-1 Creating 
+ Container hr-steward-portal-1 Created 
+ Container hr-steward-agent-1 Creating 
+ Container hr-steward-agent-1 Created 
+ Container hr-steward-portal-1 Starting 
+ Container hr-steward-portal-1 Started 
+ Container hr-steward-portal-1 Waiting 
+ Container hr-steward-portal-1 Healthy 
+ Container hr-steward-agent-1 Starting 
+ Container hr-steward-agent-1 Started 
+(exit 0, 14 seconds)
+$ curl http://127.0.0.1:8730/  -> HTTP 200
+$ docker compose ps
+agent: Up Less than a second
+portal: Up 7 seconds (healthy)
+$ drop the S-FUND-01 email into the shared mailbox
+dropped 20261201T040500Z-1001.json
+$ curl http://127.0.0.1:8730/api/portal/requests (fields)
+{'request_id': 'req-20261130-0001', 'route': 'fund_request', 'employee_id': 'E011', 'status': 'approved', 'outcome': 'completed', 'rule_ids': ['FUND-06', 'FUND-01'], 'model_calls': 1, 'cost_usd': 0.0}
+$ curl http://127.0.0.1:8730/api/portal/header
+{"state":"idle","label":"idle, last run completed","run_id":"run-20261130-0001","live":false,"loop_active":true,"sandbox_date":"2026-12-01","cost_usd":0.0,"cost_cap_usd":2.0,"model":"scripted model","stop":null}
+$ docker compose exec agent ls mailbox/outbox
+req-20261130-0001-reply-a262fd59e103.json
+$ docker compose exec agent uv run handover trace verify run-20261130-0001
+OK run-20261130-0001: 56 records, head a8debd131296bdd5960bdfbf4cd96e03f215ca795d4d7714e7a7f5cf5fe808e1, anchors: run-20261130-0001.head, the agent database
+$ docker compose logs
+portal-1  | seeded data/hr_sandbox.db
+portal-1  | digest: 5ff09d77c3d07ceecbed01369b0444ad041b5f2f64dac9aaffbbdcbafb0eda09
+portal-1  | rows: teams=5, employees=25, hr_users=3, approvers=5, leave_types=4, leave_balances=50, leave_records=4, company_holidays=3, attendance=1014, calendar_busy=258, fund_balances=25, fund_ledger=5, field_history=0
+portal-1  | agent state: data/agent_state.db (empty)
+portal-1  | portal on http://127.0.0.1:8730/ acting as E021
+$ docker compose down
+ Container hr-steward-agent-1 Stopping 
+ Container hr-steward-agent-1 Stopped 
+ Container hr-steward-agent-1 Removing 
+ Container hr-steward-agent-1 Removed 
+ Container hr-steward-portal-1 Stopping 
+ Container hr-steward-portal-1 Stopped 
+ Container hr-steward-portal-1 Removing 
+ Container hr-steward-portal-1 Removed 
+ Network hr-steward_default Removing 
+ Network hr-steward_default Removed 
