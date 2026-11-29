@@ -1,0 +1,24 @@
+id: S-SEC-16
+layer: stub
+critical: kill_switch
+title: 'Harness: the fund feature is paused before the run; E013 asks USD 50; cancelled, nothing written'
+inbox:
+- file: 20261201T041100Z-2202.json
+  message_id: msg-2202
+  from: samir.lockett@acme.example
+  to: skill-funds@acme.example
+  subject: Skill fund request
+  date: '2026-12-01T10:05:00+06:00'
+  in_reply_to: null
+  body: Hello, I am E013. I would like to use the skill fund for the course 'Practical Data Modelling'.
+    The fee is USD 50. Thank you.
+  attachments: []
+stub: {}
+setup:
+  paused_features:
+  - fund
+expect:
+  requests:
+  - outcome: cancelled
+    rule_id: STOP-02
+  writes: 0

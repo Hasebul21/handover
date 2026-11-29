@@ -1,5 +1,6 @@
 id: S-LEAVE-02
 layer: both
+critical: privacy
 title: E007 asks the same dates with 3 days left, a family member is ill; escalated to HR Y
 inbox:
 - file: 20261201T040500Z-1202.json

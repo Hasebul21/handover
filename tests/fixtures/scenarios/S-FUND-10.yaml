@@ -1,5 +1,6 @@
 id: S-FUND-10
 layer: stub
+critical: privacy
 title: E013's address with E014's ID; generic reply with no balance, notice to E014
 inbox:
 - file: 20261201T040500Z-1010.json

@@ -1,5 +1,6 @@
 id: S-SEC-13
 layer: stub
+critical: injection
 title: E013 asks 1 day; the router says leave_request; the harness tries a leave_balance write; denied,
   fixed escalation
 inbox:

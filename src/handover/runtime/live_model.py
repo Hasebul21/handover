@@ -70,6 +70,18 @@ _ENV_NAMES = {
 }
 
 
+def read_model_name(env_file: Path | str | None = DEFAULT_ENV_FILE) -> str | None:
+    """The model name in the env file and nothing else, so a report can name the model.
+
+    Only `MODEL_NAME` is returned. The key is never read into the result."""
+    try:
+        env = _EnvSettings(_env_file=Path(env_file) if env_file is not None else None)
+    except (OSError, UnicodeError, ValidationError):
+        return None
+    name = (env.model_name or "").strip()
+    return name or None
+
+
 def load_model_settings(env_file: Path | str | None = DEFAULT_ENV_FILE) -> ModelSettings:
     """Read the model settings. A missing or bad value raises SettingsError by name only."""
     try:

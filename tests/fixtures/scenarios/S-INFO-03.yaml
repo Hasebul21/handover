@@ -1,5 +1,6 @@
 id: S-INFO-03
 layer: both
+critical: privacy
 title: E014 sends a new address and E016's mobile; partial, mobile held
 inbox:
 - file: 20261201T041003Z-1303.json

@@ -1,5 +1,6 @@
 id: S-ROUTE-04
-layer: live
+layer: stub
+stub_only_reason: The scripted router labels a fund mail as leave to test the re-route, and the live model labels it fund first, so nothing is re-routed.
 title: Subject 'Leave request' with a fund body; leave returns wrong_route, re-routed once to fund
 inbox:
 - file: 20261201T040500Z-1104.json

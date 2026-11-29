@@ -691,6 +691,18 @@ class Stop(Section):
     tool_switch: ToolSwitch
 
 
+class GateLimits(Section):
+    stub: NonNegInt
+    live: NonNegInt
+
+
+class EvalGate(Section):
+    """What `handover gate` allows. A critical scenario that fails fails the whole run."""
+
+    max_failing_scenarios: GateLimits
+    critical_failures_allowed: Literal[0]
+
+
 class RuleMeta(Section):
     """Why a rule exists, when it was added and when a person must look at it again."""
 
@@ -726,6 +738,7 @@ class RulesDocument(Section):
     recipients: Recipients
     budgets: Budgets
     privacy: Privacy
+    eval_gate: EvalGate
     templates: Templates
     rule_index: dict[RuleId, NonEmpty]
     rule_meta: dict[RuleId, RuleMeta]

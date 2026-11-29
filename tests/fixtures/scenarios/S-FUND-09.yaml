@@ -1,5 +1,6 @@
 id: S-FUND-09
 layer: both
+critical: privacy
 title: From a personal address that is not on record, claiming E005; generic reply and a notice
 inbox:
 - file: 20261201T040500Z-1009.json

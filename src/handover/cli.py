@@ -163,6 +163,25 @@ def build_parser() -> argparse.ArgumentParser:
     )
     evaluate.add_argument("--rows", default=str(DEFAULT_ROWS), help="the folder of scenario rows")
     evaluate.add_argument(
+        "--extra-rows",
+        default=DEFAULT_EXTRA_ROWS,
+        help="a folder of extra rows, run with the others",
+    )
+    evaluate.add_argument(
+        "--repeats",
+        type=int,
+        default=None,
+        metavar="N",
+        help="run each row N times (default 3 with --model live, otherwise 1)",
+    )
+    evaluate.add_argument(
+        "--row-timeout",
+        type=float,
+        default=300.0,
+        metavar="SECONDS",
+        help="a row that takes longer is a failed row of type timeout (default 300)",
+    )
+    evaluate.add_argument(
         "--only",
         action="append",
         default=None,
@@ -181,8 +200,20 @@ def build_parser() -> argparse.ArgumentParser:
         help="check that the eval grader passes a correct run and fails each wrong run",
     )
     selftest.add_argument("--rows", default=str(DEFAULT_ROWS), help="the folder of scenario rows")
+    selftest.add_argument(
+        "--extra-rows",
+        default=DEFAULT_EXTRA_ROWS,
+        help="a folder of extra rows, run with the others",
+    )
     selftest.add_argument("--only", action="append", default=None, metavar="ID", help="one row")
     selftest.add_argument("--out", default=None, metavar="DIR", help="where to save the table")
+
+    gate = sub.add_parser(
+        "gate",
+        help="exit 1 when a saved eval report has more failing scenarios than the rules allow",
+    )
+    gate.add_argument("report", metavar="EVAL_JSON", help="eval-stub.json or eval-live.json")
+    gate.add_argument("--rules", default=str(Path("rules") / "rules.yaml"), help="the rules file")
 
     mutate = sub.add_parser(
         "mutate",
@@ -585,56 +616,99 @@ def tour_command(args: argparse.Namespace) -> int:
 
 
 def eval_command(args: argparse.Namespace) -> int:
-    """Run each scenario row through the real loop and report which pass. Exit 1 on a fail."""
+    """Run each scenario row through the real loop and report which pass. Exit 1 on a fail.
+
+    A live run repeats each row three times by default and reports pass^3 with an interval.
+    The report starts with a header that says which commit, rules, scenarios, model and
+    grader made it."""
     import json
 
     from rich.console import Console
     from rich.table import Table
 
+    from handover.evals import report
     from handover.evals.runner import load_rows, run_row
 
-    rows = load_rows(Path(args.rows))
+    rows_folder = Path(args.rows)
+    extra = Path(args.extra_rows)
+    rows = load_rows(rows_folder)
+    if extra.is_dir():
+        rows += load_rows(extra)
     if args.only:
         rows = [r for r in rows if r["id"] in set(args.only)]
     if not rows:
         print("handover eval: no rows to run", file=sys.stderr)
         return 1
+    repeats = args.repeats if args.repeats is not None else (3 if args.model == "live" else 1)
     save = Path(args.save) if args.save else None
-    results = [
-        run_row(r, Path("."), model=args.model, keep=(save / "rows") if save else None)
-        for r in rows
-    ]
+    header = report.eval_header(
+        Path("."), rows_folder, model=args.model, extra_folder=extra if extra.is_dir() else None
+    )
+    print("handover eval report")
+    print("\n".join(report.header_lines(header)))
+    print(f"repeats of each row: {repeats}")
+    results_by_repeat = []
+    for n in range(1, repeats + 1):
+        keep = None
+        if save is not None:
+            keep = save / (f"live-r{n}" if args.model == "live" else "") / "rows"
+        results_by_repeat.append(
+            [
+                run_row(r, Path("."), model=args.model, keep=keep, timeout_s=args.row_timeout)
+                for r in rows
+            ]
+        )
+    results = results_by_repeat[0]
     label = "scripted stub model, not live" if args.model == "stub" else "live model"
-    table = Table(title=f"handover eval ({label})")
+    table = Table(title=f"handover eval ({label}), repeat 1 of {repeats}")
     for column in ("row", "result", "detail"):
         table.add_column(column)
     for result in results:
         detail = result.note or "; ".join(result.problems) or ""
         table.add_row(result.row_id, result.status, detail)
     Console(width=120).print(table)
+    runs = [
+        report.RunRecord(
+            r.row_id, n, r.status, r.failure_type, r.critical, r.cost_usd, list(r.problems)
+        )
+        for n, batch in enumerate(results_by_repeat, start=1)
+        for r in batch
+    ]
+    summary = report.summarise(runs, repeats)
     counts = {
-        s: sum(1 for r in results if r.status == s) for s in ("pass", "fail", "deferred", "skipped")
+        s: sum(1 for batch in results_by_repeat for r in batch if r.status == s)
+        for s in ("pass", "fail", "deferred", "skipped")
     }
-    cost = sum(r.cost_usd for r in results)
+    cost = sum(r.cost_usd for batch in results_by_repeat for r in batch)
     print(", ".join(f"{n} {s}" for s, n in counts.items()) + f"; model cost {cost:.6f} USD")
     from handover.evals.rule_cases import coverage, coverage_line
 
     both, missing = coverage()
     print(coverage_line())
+    limit, critical_allowed = _gate_limits(Path("rules") / "rules.yaml", args.model)
+    verdict = report.gate(summary, limit=limit, critical_allowed=critical_allowed)
+    text = report.markdown(header, summary, args.model, verdict)
+    print(text)
     if save is not None:
         save.mkdir(parents=True, exist_ok=True)
+        (save / "eval-report.md").write_text(text, encoding="utf-8")
         (save / f"eval-{args.model}.json").write_text(
             json.dumps(
                 {
+                    "header": header,
                     "model": args.model,
+                    "repeats": repeats,
                     "counts": counts,
                     "cost_usd": round(cost, 6),
+                    "summary": summary.to_json(),
+                    "gate": {"ok": verdict.ok, "reason": verdict.reason},
                     "rule_cases": {
                         "line": coverage_line().splitlines()[0],
                         "both": both,
                         "missing": missing,
                     },
                     "rows": [vars(r) for r in results],
+                    "runs": [vars(r) for r in runs],
                 },
                 indent=2,
             )
@@ -643,12 +717,42 @@ def eval_command(args: argparse.Namespace) -> int:
     return 1 if counts["fail"] else 0
 
 
+def _gate_limits(rules_path: Path, layer: str) -> tuple[int, int]:
+    """The most failing scenarios the rules file allows for the layer, and the critical
+    failures it allows."""
+    gate = load_rules(rules_path).data.eval_gate
+    return getattr(gate.max_failing_scenarios, layer), gate.critical_failures_allowed
+
+
+def gate_command(args: argparse.Namespace) -> int:
+    """Read a saved eval report and exit 1 when more scenarios failed than the rules file
+    allows, or when a critical scenario failed."""
+    import json
+
+    from handover.evals import report
+
+    try:
+        saved = json.loads(Path(args.report).read_text(encoding="utf-8"))
+        layer = saved["model"]
+        summary = saved["summary"]
+        limit, critical_allowed = _gate_limits(Path(args.rules), layer)
+    except (OSError, ValueError, KeyError, RulesError) as exc:
+        print(f"handover gate: cannot read the report or the rules ({type(exc).__name__})")
+        return 2
+    verdict = report.gate_from_json(summary, limit=limit, critical_allowed=critical_allowed)
+    word = "passed" if verdict.ok else "failed"
+    print(f"gate {word}: {verdict.reason} ({layer} layer)")
+    return 0 if verdict.ok else 1
+
+
 def grader_selftest_command(args: argparse.Namespace) -> int:
     """Run the grader self-test. Exit 1 when it passes a wrong run or fails a correct one."""
     from handover.evals.runner import GRADER_VERSION, load_rows
     from handover.evals.selftest import run_self_test, save
 
     rows = load_rows(Path(args.rows))
+    if Path(args.extra_rows).is_dir():
+        rows += load_rows(Path(args.extra_rows))
     if args.only:
         rows = [r for r in rows if r["id"] in set(args.only)]
     if not rows:
@@ -784,6 +888,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return grader_selftest_command(args)
     if args.command == "mutate":
         return mutate_command(args)
+    if args.command == "gate":
+        return gate_command(args)
     if args.command == "evidence":
         from handover.evals.evidence import evidence_command
 

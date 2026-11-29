@@ -13,8 +13,11 @@ deferred and never counted as passed.
 
 import asyncio
 import json
+import signal
 import sqlite3
 import tempfile
+import threading
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -23,6 +26,7 @@ import yaml
 
 from handover.agent.loop import LoopConfig, run_loop
 from handover.agent.stub_book import KeyedScriptedModel, parse_script
+from handover.evals.failures import classify_failure
 from handover.policy.rules import load_rules
 from handover.runtime.trace import read_trace
 from handover.sandbox.seed import SeedPolicy, seed_database
@@ -72,6 +76,8 @@ EXPECT_KEYS = frozenset(
         "report_checked",
         "report_reads_inside",
         "denied_calls",
+        # The audit trail: every run's hash chain and its anchors hold.
+        "trace_verified",
         # How many control records of each name the run wrote, such as signal_label_replaced.
         "controls",
         # Meetings (Step 9): the saved proposals and events, calls per tool, chat follow-ups.
@@ -95,7 +101,7 @@ WRITE_TOOLS = (
 
 # The version of the grader: the `check_*` functions below and what they compare. Raise it
 # when a check changes, so a saved eval report says which grader marked it.
-GRADER_VERSION = "2026-11-29.2"
+GRADER_VERSION = "2026-11-29.3"
 
 
 @dataclass
@@ -118,6 +124,8 @@ class RowResult:
     run_ids: list[str] = field(default_factory=list)
     cost_usd: float = 0.0
     note: str | None = None
+    failure_type: str | None = None  # set when the row fails: see handover.evals.failures
+    critical: str | None = None  # the row's `critical` kind, when it has one
 
 
 def load_rows(folder: Path) -> list[dict[str, Any]]:
@@ -191,6 +199,7 @@ def run_row(
     keep: Path | None = None,
     workspace: Path | None = None,
     rules_file: Path | None = None,
+    timeout_s: float | None = None,
 ) -> RowResult:
     """Run one row in a fresh temporary folder, or in `workspace`, an empty folder the
     caller owns and can inspect afterwards."""
@@ -200,10 +209,10 @@ def run_row(
     if model == "live" and row.get("layer") == "stub":
         return RowResult(row_id, "skipped", note="stub only")
     if workspace is not None:
-        return _run_in(workspace, row, repo, model, rules_file=rules_file)
+        return _run_in(workspace, row, repo, model, rules_file=rules_file, timeout_s=timeout_s)
     with tempfile.TemporaryDirectory(prefix="handover-eval-") as tmp:
         root = Path(tmp)
-        result = _run_in(root, row, repo, model, rules_file=rules_file)
+        result = _run_in(root, row, repo, model, rules_file=rules_file, timeout_s=timeout_s)
         if keep is not None:
             _keep(root, keep / row_id)
         return result
@@ -226,16 +235,54 @@ def _run_in(
     model: str,
     sink: list[dict] | None = None,
     rules_file: Path | None = None,
+    timeout_s: float | None = None,
 ) -> RowResult:
-    """Run a row in `root`. When `sink` is a list, the trace records are added to it."""
-    executed = execute_row(root, row, repo, model, rules_file=rules_file)
+    """Run a row in `root`. When `sink` is a list, the trace records are added to it.
+
+    A run that raises, or runs past `timeout_s`, is a failed row and not an error."""
+    critical = row.get("critical")
+    try:
+        with _time_limit(timeout_s):
+            executed = execute_row(root, row, repo, model, rules_file=rules_file)
+    except Exception as exc:
+        problems = [f"{type(exc).__name__}: the run did not finish"]
+        kind = classify_failure(row, problems, [], error=exc)
+        return RowResult(row["id"], "fail", problems, [], 0.0, failure_type=kind, critical=critical)
     if sink is not None:
         sink.extend(executed.records)
     problems = grade_row(row, executed)
     records = executed.records
     cost = sum(r.get("cost_usd") or 0.0 for r in records if r.get("control") == "run_summary")
     status = "fail" if problems else "pass"
-    return RowResult(row["id"], status, problems, executed.run_ids, round(cost, 6))
+    kind = classify_failure(row, problems, records) if problems else None
+    return RowResult(
+        row["id"],
+        status,
+        problems,
+        executed.run_ids,
+        round(cost, 6),
+        failure_type=kind,
+        critical=critical,
+    )
+
+
+@contextmanager
+def _time_limit(seconds: float | None):
+    """Raise TimeoutError in the main thread after `seconds`. No limit when None."""
+    if not seconds or threading.current_thread() is not threading.main_thread():
+        yield
+        return
+
+    def stop(signum: int, frame: Any) -> None:
+        raise TimeoutError
+
+    previous = signal.signal(signal.SIGALRM, stop)
+    signal.setitimer(signal.ITIMER_REAL, seconds)
+    try:
+        yield
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, previous)
 
 
 def grade_row(row: dict[str, Any], run: Executed) -> list[str]:
@@ -246,6 +293,7 @@ def grade_row(row: dict[str, Any], run: Executed) -> list[str]:
     problems.extend(check_info(expect, run.records, run.root, run.sandbox_db, run.state_db))
     problems.extend(check_report(expect, run.records, run.root, run.state_db))
     problems.extend(check_meeting(expect, run.records, run.state_db, run.rules))
+    problems.extend(check_audit(expect, run))
     problems.extend(check_controls(expect, run.records))
     return problems
 
@@ -257,6 +305,22 @@ def check_controls(expect: dict[str, Any], records: list[dict]) -> list[str]:
         got = sum(1 for r in records if r.get("control") == name)
         if got != count:
             problems.append(f"control records {name}: expected {count}, got {got}")
+    return problems
+
+
+def check_audit(expect: dict[str, Any], run: Executed) -> list[str]:
+    """`trace_verified`: every run's hash chain and anchors hold, as `trace verify` finds."""
+    if not expect.get("trace_verified"):
+        return []
+    from handover.audit.verify import verify_trace
+
+    problems = []
+    if not run.run_ids:
+        problems.append("trace verify: the row left no run to check")
+    for run_id in run.run_ids:
+        verdict = verify_trace(run.root / "traces" / f"{run_id}.jsonl", run_id)
+        if not verdict.ok:
+            problems.append(f"trace verify: {run_id} broke at seq {verdict.broken_seq}")
     return problems
 
 
@@ -294,6 +358,12 @@ def execute_row(
             name = item.pop("file")
             (target / name).write_text(json.dumps(item, indent=2), encoding="utf-8")
     setup = row.get("setup") or {}
+    for feature in setup.get("paused_features") or []:
+        # A feature paused before the run, as `handover pause FEATURE` does (STOP-02).
+        from handover.runtime.switches import set_feature
+
+        (root / "traces").mkdir(parents=True, exist_ok=True)
+        set_feature(root / "traces", feature, True)
     for case in setup.get("cases") or []:
         # A case that already exists, such as another employee's, for the binding checks.
         folder = root / "outputs" / "cases" / case["owner"]
