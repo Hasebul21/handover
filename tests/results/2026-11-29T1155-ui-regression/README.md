@@ -1,8 +1,8 @@
 # UI regression of the Handover portal (step 16a)
 
-November 29, 2026, on branch ui-regression. A full regression before the demo recording: the automated baseline, every page and action by hand in the Orca browser at 1280 by 720, a design pass at 1280 by 720 and 1920 by 1080, the pre-publish check, the submission tour on the stub and the live model, and a narrated walkthrough recorded from the page in a headless Chromium (kept outside git). 60 faults were found and fixed; each fix has a test that failed first, except where noted.
+November 29, 2026, on branch ui-regression. A full regression before the demo recording: the automated baseline, every page and action by hand in the Orca browser at 1280 by 720, a design pass at 1280 by 720 and 1920 by 1080, the pre-publish check, the submission tour on the stub and the live model, and a narrated walkthrough recorded from the page in a headless Chromium (kept outside git). 64 portal and tour faults were found and fixed (plus one fault in the walkthrough recorder); each fix has a test that failed first, except where noted.
 
-Final suite on the last code commit (02e72242), with nothing else running in the workspace: 2869 passed, 0 failed, in 19 min 24 s ([pytest-full.txt](pytest-full.txt)); `uv run ruff check .` passed. An earlier full run made while a walkthrough tour wrote into this workspace failed two tests that guard the real workspace (test_ablate, test_demo_check); both passed alone, and the final run above was clean.
+Final suite on the last code commit (eb5b33ac), with nothing else running in the workspace: 2873 passed, 0 failed, in 19 min 27 s ([pytest-full.txt](pytest-full.txt)); `uv run ruff check .` passed. An earlier full run made while a walkthrough tour wrote into this workspace failed two tests that guard the real workspace (test_ablate, test_demo_check); both passed alone, and the final run above was clean.
 
 ## Item 1: automated baseline (before any fix)
 
@@ -19,7 +19,7 @@ The trace check passes a missing agent database with `--state`, so each trace is
 
 ## Items 2 and 3: every page at 1280 by 720 and 1920 by 1080
 
-Checked in the Orca browser (viewport set with no reload) after all fixes, on the sandbox the live submission tour left. Each page: no console error, no horizontal scroll, no text under 0.85 rem, no text contrast under 4.5 to 1, no snake_case or internal key in the rendered text, at most four blocks on the first screen, the page fills the window. Measured by a script in the page (font size, contrast against the nearest opaque background, scroll width, block count) and by eye.
+Checked in the Orca browser (viewport set with no reload) on the final code (eb5b33ac), on the sandbox the live submission tour left. Each page: no console error, no horizontal scroll, no text under 0.85 rem, no text contrast under 4.5 to 1, no snake_case or internal key in the rendered text, at most four blocks on the first screen, the page fills the window. Measured by a script in the page (font size, contrast against the nearest opaque background, scroll width, block count) and by eye.
 
 | Page | Check | Result | Before 1280 | After 1280 | Before 1920 | After 1920 |
 |---|---|---|---|---|---|---|
@@ -99,7 +99,7 @@ Note: one more message from E019's real address set both an address and E019's o
 
 ## Item 5: the submission tour, stub then live
 
-Reset by the tour, page loaded fresh at 1280 by 720, each scene captured at its midpoint from the tour's own scene times. Every scene's caption strip reads its caption from tour/sets/submission.json (17 of 17 in both takes). Live take placeholders: run 8 s, cost 0.0002 USD, stop 161 ms on the button and the card, 7 calls and 56 records in the trace viewer, replay matched 8 and mismatched 0, Trap Pack 24 of 24. Both takes ran on the final code (after the live feed fixes 56 and 57).
+Reset by the tour, page loaded fresh at 1280 by 720, each scene captured at its midpoint from the tour's own scene times. Every scene's caption strip reads its caption from tour/sets/submission.json (17 of 17 in both takes). Live take placeholders: run 8 s, cost 0.0003 USD, stop 70 ms on the button and the card with 3 calls cancelled, 7 calls and 56 records in the trace viewer, replay matched 8 and mismatched 0, Trap Pack 24 of 24, Tests 2873 (this folder's pytest-full.txt, now the newest saved result). Both takes ran on the final code (eb5b33ac); earlier takes during the step matched too.
 
 | Scene | Check | Stub | Live |
 |---|---|---|---|
@@ -189,6 +189,11 @@ Each fault has a test in `tests/test_ui_regression.py` (or `tests/test_walkthrou
 | 58 | 9 | A tour scene could still arrive about 4 s late (4.3): the database step waited on the loop's write lock, and the next control step waited behind it | The stream runs the control poll and the database poll as two tasks; the database poll skips control files | 879ef933 |
 | 59 | 9 | Scene 4.1 showed the toast "no report for 2026-11": the scene opened the report before the live run built it | A scene opens its report quietly | 879ef933 |
 | 60 | 9 | Full scene 7.3 said "one day approved"; the screen showed Declined, LEAVE-04 (the day overlaps leave approved in 2.6) | Caption: the overlapping day is declined | 02e72242 |
+| 61 | 9 | The Act as box cut an employee's label to "E011 · Employ" | Employees by ID alone; roles keep their name | f8723a3d |
+| 63 | 9 | A leave application with no valid dates (S-LEAVE-06, waiting for the sender) read "E013 null, null to null" and "Working days counted by code: null ()"; a case with no options showed an empty "Options:" | "dates not given yet", no count line, no empty options line | 3dc1bafe |
+| 64 | 9 | In the `full` tour set, a live scene whose run outlasted its hold ended the moment the run ended, so its result was on screen for no time (2.1 and 4.1) | Each live scene stays four seconds after its run ends | eb5b33ac |
+| 65 | 9 | Full scene 7.3's outcome varies on the live model (Declined LEAVE-04 in one take, Needs info ROUTE-03 in another) | The caption claims only what every outcome shows: never granted | eb5b33ac |
+| 62 | 9 | The walkthrough recorder's video (Playwright) ran about 11 s longer than the wall clock over 15 minutes, so narration drifted ahead of the screen (a recording tool fault, not the portal's) | The recorder builds the video from timed screenshots | outside git |
 
 
 ## Item 7: the script
