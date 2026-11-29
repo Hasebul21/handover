@@ -98,7 +98,7 @@ document.addEventListener("alpine:init", () => {
     monitorLines: [],
     tryScenarios: [], tryTitles: {}, rules: {}, tryWatch: null, tryLatest: null,
     resetAsk: false, toasts: [], drawer: { open: false, kind: null, title: "", data: null, records: [] },
-    feed: null, lastEvent: null, timers: {}, waitAfter: null, pinnedRun: null,
+    feed: null, lastEvent: null, timers: {}, waitAfter: null, pinnedRun: null, seenControl: {},
 
     async init() {
       window.addEventListener("hashchange", () => this.go(hashPage(), false));
@@ -198,6 +198,12 @@ document.addEventListener("alpine:init", () => {
       }
     },
     onControl(r) {
+      // A new feed connection may send a recent record again: apply each one once.
+      const key = (r.run_id || "") + ":" + (r.seq == null ? "" : r.seq);
+      if (r.seq != null) {
+        if (this.seenControl[key]) return;
+        this.seenControl = { ...this.seenControl, [key]: true };
+      }
       if (r.control === "act_as_changed") {
         this.loadMe().then(() => { this.connect(); this.refresh(); });
         this.toast("Act as is now " + r.act_as);

@@ -24,6 +24,7 @@ import json
 import re
 import sqlite3
 import time
+from datetime import datetime
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -92,6 +93,10 @@ POLL_S = 0.2
 DROP_FOLDERS = {"inbox": "inbox", "chat": "chat"}
 LIVE_POLL_S = 0.25
 LIVE_MAX_S = 55.0
+# A new connection sends the control records of the last few seconds again: the browser
+# reconnects a second after a stream ends, and a tour scene written in that gap must not be lost.
+# The page skips a record it has already applied.
+CONTROL_REPLAY_S = 5.0
 SECURITY_HEADERS = {
     # Alpine.js evaluates its attribute expressions with Function(), so scripts need
     # 'unsafe-eval'; every script is a file from this server, and the page binds text only.
@@ -522,6 +527,28 @@ def drop_scenario(ws: Workspace, scenario_id: str) -> list[str]:
     return [target.name for target, _ in planned]
 
 
+def _recent_offset(path: Path, since: float) -> int:
+    """The byte offset of the first record in a control trace written at or after `since`
+    (seconds since the epoch), or the end of the file when there is none."""
+    offset = 0
+    try:
+        with path.open("rb") as handle:
+            for raw in handle:
+                if not raw.endswith(b"\n"):
+                    break
+                try:
+                    stamp = str(json.loads(raw).get("ts") or "")
+                    when = datetime.fromisoformat(stamp.replace("Z", "+00:00")).timestamp()
+                except (ValueError, AttributeError):
+                    when = None
+                if when is not None and when >= since:
+                    return offset
+                offset += len(raw)
+    except OSError:
+        return 0
+    return offset
+
+
 class LiveFeed:
     """What one live-feed connection has sent: the last status event number and how far it
     has read the focus run's trace and each control trace. It starts at the end of every
@@ -541,8 +568,12 @@ class LiveFeed:
             self.after = events.last_event(self.ws)
         self._after_a_reset()
         self.run_id = live.focus_run(self.ws)
+        since = time.time() - CONTROL_REPLAY_S
         for path in self._files():
-            self.offsets[path] = path.stat().st_size if path.exists() else 0
+            if path.name.startswith("run-"):
+                self.offsets[path] = path.stat().st_size if path.exists() else 0
+            else:
+                self.offsets[path] = _recent_offset(path, since)
 
     def _after_a_reset(self) -> None:
         """A reset seeds the agent database again, so event numbers start over at 1. A page

@@ -1002,3 +1002,71 @@ def test_a_meeting_flag_reads_as_words():
     # Proposals showed the flag "E010 no_calendar".
     [flag] = call_helpers(["flagText", {"employee_id": "E010", "flag": "no_calendar"}])
     assert flag == "E010 no calendar"
+
+
+# --- the live feed: a control record written while the page reconnects is never lost ---
+
+
+def test_a_new_feed_connection_sends_the_control_records_of_the_last_seconds(tmp_path):
+    # Each stream ends after 55 s and the browser comes back a second later. The new
+    # connection started at the end of every file, so a tour scene written in that gap was
+    # never sent, and the page stayed on the last scene.
+    from datetime import UTC, datetime, timedelta
+
+    from handover.web.app import LiveFeed
+
+    root = demo_workspace(tmp_path)
+    ws = Workspace.at(root)
+    ws.traces.mkdir(parents=True, exist_ok=True)
+    now = datetime.now(UTC)
+    old = (now - timedelta(minutes=1)).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+    new = now.isoformat(timespec="milliseconds").replace("+00:00", "Z")
+    path = ws.traces / "control-tour-20261201T000000Z.jsonl"
+    path.write_text(
+        _json.dumps(
+            {
+                "run_id": "control-tour-20261201T000000Z",
+                "seq": 1,
+                "ts": old,
+                "control": "tour_scene",
+                "scene_id": "W1",
+            }
+        )
+        + "\n"
+        + _json.dumps(
+            {
+                "run_id": "control-tour-20261201T000000Z",
+                "seq": 2,
+                "ts": new,
+                "control": "tour_scene",
+                "scene_id": "W2",
+            }
+        )
+        + "\n"
+    )
+    feed = LiveFeed(ws, None)
+    feed.prime()
+    from handover.portal.viewer import viewer_for
+
+    sent = [d for e, d, _ in feed.poll(viewer_for(ws, "E021")) if e == "control"]
+    assert [d["scene_id"] for d in sent] == ["W2"]
+
+
+def test_the_page_applies_a_control_record_once_when_it_is_sent_again():
+    if NODE is None:
+        pytest.skip("node is not installed")
+    record = {"run_id": "control-portal-20261201T000000Z", "seq": 4, "control": "portal_reset"}
+    spec = {
+        "steps": [["onControl", record], ["onControl", record]],
+        "settle_ms": 100,
+        "pick": ["toasts.length"],
+    }
+    done = _subprocess.run(
+        [NODE, str(REPO / "tests" / "support" / "portal_harness.mjs"), str(STATIC / "app.js")],
+        input=_json.dumps(spec),
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert done.returncode == 0, done.stderr
+    assert _json.loads(done.stdout)["state"]["toasts.length"] == 1
