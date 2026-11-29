@@ -1070,3 +1070,30 @@ def test_the_page_applies_a_control_record_once_when_it_is_sent_again():
     )
     assert done.returncode == 0, done.stderr
     assert _json.loads(done.stdout)["state"]["toasts.length"] == 1
+
+
+def test_the_feed_sends_control_records_without_waiting_on_the_database(tmp_path, monkeypatch):
+    # In the walkthrough, W0 and W2 reached the page 5 to 10 s late: each poll read the agent
+    # database first, and a read waits up to 10 s while the loop writes.
+    from handover.portal import events as portal_events
+    from handover.portal import live as portal_live
+    from handover.portal.viewer import viewer_for
+    from handover.web.app import LiveFeed
+
+    root = demo_workspace(tmp_path)
+    ws = Workspace.at(root)
+    ws.traces.mkdir(parents=True, exist_ok=True)
+    feed = LiveFeed(ws, None)
+    feed.prime()
+    (ws.traces / "control-tour-20261201T000000Z.jsonl").write_text(
+        _json.dumps({"run_id": "control-tour-20261201T000000Z", "seq": 1,
+                     "control": "tour_scene", "scene_id": "W0"}) + "\n"
+    )
+
+    def no_database(*args, **kwargs):
+        raise AssertionError("the control step read the database")
+
+    monkeypatch.setattr(portal_events, "events_since", no_database)
+    monkeypatch.setattr(portal_live, "header", no_database)
+    sent = feed.poll_control(viewer_for(ws, "E021"))
+    assert [d["scene_id"] for e, d, _ in sent if e == "control"] == ["W0"]

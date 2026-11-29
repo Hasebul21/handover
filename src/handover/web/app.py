@@ -388,6 +388,11 @@ def create_app(ws: Workspace, *, act_as: str) -> FastAPI:
             while time.monotonic() < deadline:
                 if await request.is_disconnected():
                     return
+                # Control records first, from the files alone: a database read can wait while
+                # the loop writes, and a tour scene must reach the page at once.
+                for event, data, _id in await asyncio.to_thread(feed.poll_control, viewer()):
+                    text = json.dumps(scrub(data, hide=hide), separators=(",", ":"))
+                    yield f"event: {event}\ndata: {text}\n\n"
                 for event, data, event_id in await asyncio.to_thread(feed.poll, viewer()):
                     text = json.dumps(scrub(data, hide=hide), separators=(",", ":"))
                     head = f"id: {event_id}\n" if event_id is not None else ""
@@ -604,6 +609,18 @@ class LiveFeed:
                     out.append(json.loads(raw))
                 except ValueError:
                     continue
+        return out
+
+    def poll_control(self, who: Viewer) -> list[tuple[str, Any, int | None]]:
+        """New control records only (a stop, a reset, Act as, a tour scene). It reads no
+        database, so a write lock held by the running loop never delays a tour scene; `poll`
+        then skips what this already sent."""
+        out: list[tuple[str, Any, int | None]] = []
+        for path in control_files(self.ws.traces):
+            for record in self._new_lines(path):
+                record.pop("prev_hash", None)
+                record.pop("hash", None)
+                out.append(("control", record, None))
         return out
 
     def poll(self, who: Viewer) -> list[tuple[str, Any, int | None]]:
