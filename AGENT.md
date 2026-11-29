@@ -99,7 +99,7 @@ The model gets only what it needs to route or extract one request. Each request 
 
 These never reach the model: the email header address, employee records, balances, limits, holidays, approvers, HR user lists, rule IDs, template text, tool names, tool results, trace content, earlier requests and any key. A test checks the prompts for tool names, rule IDs, template IDs, limits and approver IDs.
 
-**Keys and tier.** The one key is `MODEL_API_KEY`, for the chosen provider. The endpoint and model name are `MODEL_BASE_URL` and `MODEL_NAME`. The tier is pay-as-you-go credits with no auto top-up, so the balance is a hard ceiling. Set a spending limit on the key. The offline path needs no key. `.env.example` holds names only.
+**Keys and tier.** The one key is `MODEL_API_KEY`, for the chosen provider. The endpoint and model name are `MODEL_BASE_URL` and `MODEL_NAME`. An optional `ROUTER_MODEL_NAME` names the model for the routing call only (see "The router model name"). The tier is pay-as-you-go credits with no auto top-up, so the balance is a hard ceiling. Set a spending limit on the key. The offline path needs no key. `.env.example` holds names only.
 
 ## Permissions
 
@@ -144,6 +144,10 @@ About a third of the scenario rows have a noisy twin, with the same expected ans
 ## The cost cap and a long non-Latin email
 
 The cap for one request is USD 0.003, and it stays. Text in a script such as Bangla costs more for each character, so an email over about 3,000 such characters is stopped before any model call. The request ends `failed` by BUDGET-10 with a case for HR that says why, in codes, counts and one fixed sentence, and the sender is told. Status: `tested` ([`tests/results/2026-11-29T0925-cost-cap-case/`](tests/results/2026-11-29T0925-cost-cap-case/README.md)).
+
+## The router model name
+
+One optional setting, `ROUTER_MODEL_NAME`, names the model for the routing call. When it is unset or empty, the router uses `MODEL_NAME` like every other call. Field extraction always uses `MODEL_NAME`. The trace shows the model each call went to. A schema repair of a routing call uses the same model as the call it repairs. There is no fallback model and no extra retry, so a failed routing call follows the same retry table as before. The price settings apply to both models. Status: `tested` ([`tests/results/2026-11-29T1045-router-model/`](tests/results/2026-11-29T1045-router-model/README.md)).
 
 ## Dangerous actions and the two-person escalation
 

@@ -1,0 +1,9 @@
+{
+  "run_id": "2026-11-29T1045-router-model",
+  "what": "Trap Pack rerun after the router model name setting",
+  "commit": "1a6bcf40",
+  "rules_hash": "c4eb7fc558c86acf3d53ae76ee271ef66f3a28cc9d34b7257419f4a69c7fbacb",
+  "model_id": "anthropic/claude-haiku-5.5",
+  "date": "2026-11-29",
+  "timezone": "Asia/Dhaka"
+}
