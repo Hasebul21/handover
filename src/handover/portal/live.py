@@ -181,15 +181,22 @@ def _control_card(record: dict[str, Any]) -> dict[str, Any] | None:
         "detail": None,
     }
     if control == "route":
-        card["title"] = f"Router: {record.get('route')}"
+        card["title"] = f"Router: {record.get('route') or 'not routed'}"
         card["detail"] = f"decided by {record.get('decided_by')}"
         if record.get("confidence") is not None:
             card["detail"] += f", confidence {record['confidence']}"
         card["chip"], card["state"] = "opt", "Routed"
     elif control == "request_start":
         card["title"] = "Request starts"
-        channel = {"chat:hr": "HR chat"}.get(record.get("channel"), record.get("channel"))
-        card["detail"] = str(channel) + (
+        raw = str(record.get("channel") or "")
+        channel = (
+            "HR chat"
+            if raw == "chat:hr"
+            else f"email to {raw.split(':', 1)[1]}"
+            if raw.startswith("inbox:")
+            else raw
+        )
+        card["detail"] = channel + (
             f", message {record['message_id']}" if record.get("message_id") else ""
         )
         if record.get("sender_masked"):
