@@ -24,7 +24,8 @@ flowchart TD
     reply["Reply notice and case file<br/>mailbox/outbox/, outputs/cases/"]
     stopsw["Kill switch<br/>STOP file, pause, tool-off"] -.->|stops and cancels| disp
     portal["Portal<br/>web/ and portal/"] -.->|reads| trace
-    portal -.->|writes chat, confirm, stop files| chat
+    portal -.->|writes chat and confirm files| chat
+    portal -.->|writes the STOP file| stopsw
 ```
 
 ## The parts
@@ -63,7 +64,7 @@ Code fills a fixed template from typed slot values and writes one JSON notice, o
 
 ### Kill switch
 
-Three sizes. `handover stop RUN_ID` writes the run's STOP file. `handover pause FEATURE` and `handover tool-off NAME` write `traces/switches.json`. The run watches both files, cancels queued calls and an active read, and denies every new call (STOP-01, STOP-02 and STOP-03). Why: a file outside the process works from the terminal, the portal and a script alike, and the trace says who stopped the run. Module: [`src/handover/runtime/stopfile.py`](src/handover/runtime/stopfile.py), with [`src/handover/runtime/switches.py`](src/handover/runtime/switches.py).
+Three sizes. `handover stop RUN_ID` writes the run's STOP file. `handover pause FEATURE` and `handover tool-off NAME` write `traces/switches.json`. The run watches both files and cancels queued calls and an active read. A stopped run, a paused feature and a tool that is off each deny their new calls (STOP-01, STOP-02 and STOP-03). Why: a file outside the process works from the terminal, the portal and a script alike, and the trace says who stopped the run. Module: [`src/handover/runtime/stopfile.py`](src/handover/runtime/stopfile.py), with [`src/handover/runtime/switches.py`](src/handover/runtime/switches.py).
 
 ### Portal
 
