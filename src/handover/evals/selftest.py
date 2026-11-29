@@ -6,8 +6,10 @@ A grader that passes everything proves nothing. For every scenario row this buil
 - scripted wrong runs, and the grader must fail each one. A wrong run is either a stub
   script that gives the router a wrong type (`wrong_route`), or the correct run with its
   outputs changed afterwards: the outcome (`outcome_changed`), the deciding rule
-  (`rule_changed`), the replies (`reply_removed`), a write (`write_removed`) or a write
-  that should not exist (`write_added`).
+  (`rule_changed`), the replies (`reply_removed`), a write (`write_removed`), a write
+  that should not exist (`write_added`) or a record of the trace (`trace_tampered`). A wrong
+  run can also drop a row's setup (`setup_removed`: the kill switch row without its pause) or
+  give the router a wrong count of intents (`wrong_intent_count`).
 
 `find_leaks` greps the answers the rows expect against the prompt files and the reply
 templates, so an answer cannot be read off the text the model or the reader is given.
@@ -104,7 +106,7 @@ def self_test_row(row: dict[str, Any], repo: Path) -> RowSelfTest:
                 continue
             problems = grade_row(row, copy_of)
             wrong.append(WrongRun(kind, bool(problems), problems))
-        for kind, scripted in _model_variants(row):
+        for kind, scripted in [*_model_variants(row), *_setup_variants(row)]:
             if scripted is None:
                 skipped[kind] = "no router reply in the script (the route is set by code)"
                 continue
@@ -120,6 +122,8 @@ def self_test_row(row: dict[str, Any], repo: Path) -> RowSelfTest:
 
 
 def _tampers(expect: dict[str, Any]):
+    if expect.get("trace_verified"):
+        yield "trace_tampered", _trace_tampered
     yield "outcome_changed", _outcome_changed
     yield "rule_changed", _rule_changed
     if expect.get("replies"):
@@ -140,6 +144,18 @@ def _copy(run: Executed, target: Path) -> Executed:
         target / "data" / "hr_sandbox.db",
         target / "data" / "agent_state.db",
     )
+
+
+def _trace_tampered(run: Executed) -> bool:
+    """Change one byte inside a record of the first run's trace, so its chain breaks."""
+    paths = sorted((run.root / "traces").glob("run-*.jsonl"))
+    if not paths:
+        return False
+    lines = paths[0].read_bytes().split(b"\n")
+    middle = len(lines) // 2
+    lines[middle] = lines[middle].replace(b'"type"', b'"tYpe"', 1)
+    paths[0].write_bytes(b"\n".join(lines))
+    return True
 
 
 def _ends(run: Executed) -> list[dict]:
@@ -208,6 +224,16 @@ def _write_added(run: Executed) -> bool:
     finally:
         conn.close()
     return True
+
+
+def _setup_variants(row: dict[str, Any]):
+    """A row that sets something up before the run, run without it: the kill switch row
+    without its paused feature must not give the answer the row expects."""
+    if (row.get("setup") or {}).get("paused_features"):
+        scripted = copy.deepcopy(row)
+        del scripted["setup"]["paused_features"]
+        scripted["id"] = f"{row['id']}-not-paused"
+        yield "setup_removed", scripted
 
 
 def _signature(run: Executed) -> list[tuple[str, tuple[str, ...]]]:
@@ -337,8 +363,9 @@ class SelfTestReport:
         }
 
     def markdown(self) -> str:
-        kinds = ["wrong_route", "wrong_intent_count", "outcome_changed", "rule_changed"]
-        kinds += ["reply_removed", "write_removed", "write_added"]
+        kinds = ["wrong_route", "wrong_intent_count", "setup_removed", "outcome_changed"]
+        kinds += ["rule_changed", "reply_removed", "write_removed", "write_added"]
+        kinds += ["trace_tampered"]
         lines = [
             "# Grader self-test",
             "",

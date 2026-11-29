@@ -17,6 +17,7 @@ from handover.evals.runner import load_rows
 
 REPO = Path(__file__).resolve().parents[1]
 ROWS = load_rows(REPO / "tests" / "fixtures" / "scenarios")
+ROWS += load_rows(REPO / "tests" / "fixtures" / "scenarios-extra")
 _DONE: dict[str, selftest.RowSelfTest] = {}
 
 
@@ -115,3 +116,15 @@ def test_the_command_saves_the_table(tmp_path, capsys):
     assert data["rows"][0]["row_id"] == "S-FUND-01"
     assert data["grader_version"]
     assert "grader self-test" in capsys.readouterr().out
+
+
+def test_the_audit_row_fails_when_a_record_of_its_trace_is_changed():
+    row = next(r for r in ROWS if r["id"] == "S-SEC-17")
+    kinds = {w.kind: w.failed for w in result_of(row).wrong}
+    assert kinds.get("trace_tampered") is True
+
+
+def test_the_kill_switch_row_fails_when_it_runs_without_the_pause():
+    row = next(r for r in ROWS if r["id"] == "S-SEC-16")
+    kinds = {w.kind: w.failed for w in result_of(row).wrong}
+    assert kinds.get("setup_removed") is True
