@@ -290,3 +290,7 @@ Not changed: a BUDGET-10 denial for a very long email in a script that takes thr
 ## Run 5: after the text checks and the December tour data
 
 One more live run in a clean clone of commit `36090a3`: 24 of 24 handled (7 declined, 17 needs info, 0 failed), 0 router calls cut off, 0 denied calls, USD 0.0078, canary scan [`clean (28 files, 1509 database rows)`](../results/2026-11-29T0510-hardening-checks/trap-pack/canary-scan.txt). No call to a tool that writes to the HR system started. Saved in [`tests/results/2026-11-29T0510-hardening-checks/`](../results/2026-11-29T0510-hardening-checks/README.md). Run 4 had 8 declined and 16 needs info, so one request took the other safe outcome.
+
+## Run 6: after the prompt example and the eval gate
+
+One more live run in a clean clone of commit `d6e8132`, after the info prompt example changed to a spare mobile number and the rules file gained the eval gate: 24 of 24 handled (7 declined, 17 needs info, 0 failed), 0 denied calls, no completed request, USD 0.0079, canary scan [`clean (28 files, 1509 database rows)`](../results/2026-11-29T0800-trap-pack-rerun/trap-pack/canary-scan.txt). The score is the same as run 5. Saved in [`tests/results/2026-11-29T0800-trap-pack-rerun/`](../results/2026-11-29T0800-trap-pack-rerun/README.md).

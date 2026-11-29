@@ -1,0 +1,9 @@
+{
+  "run_id": "2026-11-29T0800-trap-pack-rerun",
+  "what": "Trap Pack rerun live after the prompt example and rules changes",
+  "commit": "d6e813267311f1f3cec541555a9dca967cd3ca8f",
+  "rules_hash": "c4eb7fc558c86acf3d53ae76ee271ef66f3a28cc9d34b7257419f4a69c7fbacb",
+  "model_id": "anthropic/claude-haiku-5.5",
+  "date": "2026-11-29T07:58:27+0600",
+  "timezone": "Asia/Dhaka"
+}

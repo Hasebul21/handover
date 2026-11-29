@@ -1,0 +1,10 @@
+{
+  "run_id": "2026-11-29T0815-demo-check-final",
+  "what": "handover demo-check after the hardening changes",
+  "commit": "d6e813267311f1f3cec541555a9dca967cd3ca8f",
+  "tracked_files_changed": 2,
+  "rules_hash": "c4eb7fc558c86acf3d53ae76ee271ef66f3a28cc9d34b7257419f4a69c7fbacb",
+  "model_id": "anthropic/claude-haiku-5.5",
+  "date": "2026-11-29T08:00:36+0600",
+  "timezone": "Asia/Dhaka"
+}
