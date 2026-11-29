@@ -21,7 +21,7 @@ text, so model text never reaches the trace unmasked.
 import asyncio
 import random
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Literal
 
 from handover.policy.rules import Rules
@@ -93,6 +93,8 @@ async def route_message(
         return decision
 
     request = build_route_request(message, exclude=exclude)
+    # ROUTER_MODEL_NAME, when set, names the model for this call. No fallback, no extra retry.
+    request = replace(request, model=getattr(dispatcher.model, "router_name", None))
     outcome = await call_model(
         dispatcher,
         request,

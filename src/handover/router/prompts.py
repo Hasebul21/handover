@@ -328,6 +328,7 @@ def build_repair_request(
         schema_name=original.schema_name,
         max_tokens=original.max_tokens,
         prompt_id="P-REPAIR",
+        model=original.model,
     )
 
 

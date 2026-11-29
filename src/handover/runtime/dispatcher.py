@@ -273,6 +273,11 @@ class Dispatcher:
     def max_attempts(self) -> int:
         return self._max_attempts
 
+    def _model_name(self, proposal: Proposal) -> str:
+        """The model a model call goes to: the one the request names, or the client's own."""
+        named = proposal.request.model if proposal.request is not None else None
+        return named or self._model.name
+
     def request_stats(self, request_id: str) -> tuple[int, float]:
         """The number of calls a request made and what its model calls cost."""
         with self._writer.lock:
@@ -770,7 +775,7 @@ class Dispatcher:
             snapshot, max_cost, request_cost = override
             return CallContext(
                 kind=proposal.kind,
-                name=self._model.name if is_model else proposal.name,
+                name=self._model_name(proposal) if is_model else proposal.name,
                 args=dict(proposal.args),
                 effect=spec.effect if spec is not None else None,
                 request_id=proposal.request_id,
@@ -785,7 +790,7 @@ class Dispatcher:
             )
         return CallContext(
             kind=proposal.kind,
-            name=self._model.name if is_model else proposal.name,
+            name=self._model_name(proposal) if is_model else proposal.name,
             args=dict(proposal.args),
             effect=spec.effect if spec is not None else None,
             request_id=proposal.request_id,
@@ -1138,7 +1143,9 @@ class Dispatcher:
     def _proposed_fields(self, proposal: Proposal, spec: ToolSpec | None) -> dict[str, Any]:
         fields: dict[str, Any] = {
             "kind": proposal.kind,
-            "name": safe_name(proposal.name) if proposal.kind == "tool" else self._model.name,
+            "name": safe_name(proposal.name)
+            if proposal.kind == "tool"
+            else self._model_name(proposal),
             "step": proposal.step,
             "feature": proposal.feature,
             "route": proposal.route,

@@ -35,6 +35,9 @@ class ModelRequest:
     max_tokens: int = 512
     prompt_id: str | None = None
     schema_name: str | None = None
+    # A model name for this call only. None means the client's own model. It is not part of
+    # `canonical_bytes`, so the prompt hash stays the same whichever model answers.
+    model: str | None = None
 
     def canonical_bytes(self) -> bytes:
         body = {"messages": self.messages, "schema": self.schema, "max_tokens": self.max_tokens}

@@ -38,6 +38,8 @@ class ModelSettings(BaseModel):
 
     base_url: str = Field(min_length=1)
     model: str = Field(min_length=1)
+    # The model for the routing call only. None means the router uses `model`.
+    router_model: str | None = Field(default=None, min_length=1)
     api_key: SecretStr
     price_input_per_mtok: float = Field(gt=0, allow_inf_nan=False)
     price_output_per_mtok: float = Field(gt=0, allow_inf_nan=False)
@@ -52,6 +54,7 @@ class _EnvSettings(BaseSettings):
 
     model_base_url: str | None = None
     model_name: str | None = None
+    router_model_name: str | None = None
     model_api_key: SecretStr | None = None
     model_price_input_usd_per_mtok: str | None = None
     model_price_output_usd_per_mtok: str | None = None
@@ -62,6 +65,7 @@ class _EnvSettings(BaseSettings):
 _ENV_NAMES = {
     "base_url": "MODEL_BASE_URL",
     "model": "MODEL_NAME",
+    "router_model": "ROUTER_MODEL_NAME",
     "api_key": "MODEL_API_KEY",
     "price_input_per_mtok": "MODEL_PRICE_INPUT_USD_PER_MTOK",
     "price_output_per_mtok": "MODEL_PRICE_OUTPUT_USD_PER_MTOK",
@@ -92,6 +96,7 @@ def load_model_settings(env_file: Path | str | None = DEFAULT_ENV_FILE) -> Model
     values: dict[str, Any] = {
         "base_url": env.model_base_url,
         "model": env.model_name,
+        "router_model": (env.router_model_name or "").strip() or None,
         "api_key": key if key is not None and key.get_secret_value().strip() else None,
         "price_input_per_mtok": _number(env.model_price_input_usd_per_mtok),
         "price_output_per_mtok": _number(env.model_price_output_usd_per_mtok),
@@ -155,6 +160,11 @@ class LiveModel:
         return str(self._settings.base_url)
 
     @property
+    def router_name(self) -> str | None:
+        """The model for the routing call, or None when `ROUTER_MODEL_NAME` is unset."""
+        return self._settings.router_model
+
+    @property
     def sdk_max_retries(self) -> int:
         return self._client.max_retries
 
@@ -168,7 +178,7 @@ class LiveModel:
         """The keyword arguments of the SDK call. The key is not among them."""
         # Order: what stays the same between calls first (the model, then the schema), then
         # the messages, whose last part is the email. No tools: the model never calls one.
-        body: dict[str, Any] = {"model": self._settings.model}
+        body: dict[str, Any] = {"model": request.model or self._settings.model}
         if request.schema is not None:
             body["response_format"] = {
                 "type": "json_schema",
