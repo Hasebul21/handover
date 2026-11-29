@@ -1,0 +1,8 @@
+full: 50 tour_scene records, tour finished
+fund: 7 tour_scene records, tour finished
+info: 6 tour_scene records, tour finished
+leave: 7 tour_scene records, tour finished
+meeting: 6 tour_scene records, tour finished
+report: 6 tour_scene records, tour finished
+submission-plus: 24 tour_scene records, tour finished
+submission: 17 tour_scene records, tour finished

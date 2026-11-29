@@ -1154,3 +1154,13 @@ def test_full_scene_7_3_says_the_overlapping_day_is_declined():
 
     caption = {s["scene_id"]: s for s in load_set(REPO, "full")["scenes"]}["7.3"]["caption"]
     assert "approved" not in caption and "declined" in caption
+
+
+def test_the_act_as_choice_fits_its_box():
+    # The Act as box showed "E011 · Employ": an employee's label was cut off at 8.5 rem.
+    [hr, employee] = call_helpers(
+        ["personText", {"employee_id": "E021", "label": "HR X"}],
+        ["personText", {"employee_id": "E011", "label": "Employee"}],
+    )
+    assert hr == "E021 · HR X" and employee == "E011"
+    assert 'x-text="personText(p)"' in HTML

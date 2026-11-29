@@ -1,0 +1,18 @@
+1 failed, 2805 passed in 1153.80s (0:19:13)
+_ test_the_header_names_the_commit_the_rules_the_scenarios_the_model_the_grader_and_the_date _
+
+    def test_the_header_names_the_commit_the_rules_the_scenarios_the_model_the_grader_and_the_date():
+        header = report.eval_header(REPO, REPO / "tests" / "fixtures" / "scenarios", model="stub")
+        assert set(header) == {
+            "commit",
+            "rules_hash",
+            "scenario_set_hash",
+            "model_id",
+            "grader_version",
+            "date",
+        }
+>       assert len(header["commit"]) == 40
+E       AssertionError: assert 7 == 40
+E        +  where 7 = len('unknown')
+
+tests/test_eval_report.py:39: AssertionError

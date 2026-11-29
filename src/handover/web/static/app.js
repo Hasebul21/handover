@@ -586,6 +586,8 @@ document.addEventListener("alpine:init", () => {
     chipClass(c) { return CHIPS[c] || c || "grey"; },
     plain(text) { return plainWords(text); },
     capital(text) { return capital(text); },
+    // An Act as choice: an employee by ID alone, so it fits the box; a role by ID and name.
+    personText(p) { return p.label && p.label !== "Employee" ? p.employee_id + " · " + p.label : p.employee_id; },
     ledgerNewestFirst() { return [...(this.fund.ledger || [])].sort((a, b) => (b.ledger_id || "").localeCompare(a.ledger_id || "")); },
     // A request with no route yet reads "Routing" while it runs, and "Not routed" once it ends.
     routeText(r, status) { return r ? ROUTE_TEXT[r] || capital(plainWords(r)) : status === "in_progress" ? "Routing" : "Not routed"; },

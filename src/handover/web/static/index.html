@@ -276,7 +276,7 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
   <label for="act-as">Act as</label>
   <select id="act-as" x-model="actAsChoice" @change="changeActAs()" aria-describedby="act-as-note">
     <template x-for="p in people" :key="p.employee_id">
-      <option :value="p.employee_id" x-text="p.employee_id + ' · ' + p.label"></option>
+      <option :value="p.employee_id" x-text="personText(p)"></option>
     </template>
   </select>
   <span id="act-as-note" class="sr-only">A sandbox identity picker, not a login. The server decides what each person may see.</span>
