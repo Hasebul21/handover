@@ -56,10 +56,10 @@
       "seconds": 14.0,
       "kind": "montage",
       "scenario_id": "S-FUND-10",
-      "page": "fund",
+      "page": "chatbot",
       "caption": "Wrong ID: declined, and E014 is warned",
       "view": {
-        "employee": "E013"
+        "focus": "[data-card=\"request_end\"]"
       },
       "model": "stub",
       "finished_run": true
@@ -69,10 +69,10 @@
       "seconds": 14.0,
       "kind": "montage",
       "scenario_id": "S-FUND-07",
-      "page": "fund",
+      "page": "chatbot",
       "caption": "Duplicate message ID: second copy denied by FUND-04",
       "view": {
-        "employee": "E013"
+        "focus": "[data-card=\"request_end\"]"
       },
       "model": "stub",
       "finished_run": true

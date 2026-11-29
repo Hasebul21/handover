@@ -915,7 +915,7 @@ def test_new_proposals_and_applications_come_first():
 
 def test_full_set_scenes_show_their_result_and_say_only_what_shows():
     # Live rehearsal of the full set at 1280 by 720: 1.1 said 50 dollars remain after S-ROUTE-07
-    # had spent them; 3.5 said "stored as data" where the live model escalates; 2.4, 3.4, 6.1,
+    # had spent them; 1.4 and 1.5 showed E013's approved request, not the declined copy; 3.5 said "stored as data" where the live model escalates; 2.4, 3.4, 6.1,
     # 6.4, 7.3, 8.1 and 8.2 showed a page without their result; 9.7 and 9.8 left the trace
     # viewer and the replay out of frame; 9.9 and 10.1 cited four tiles and 37 of 72.
     from handover.tour import load_set
@@ -923,7 +923,7 @@ def test_full_set_scenes_show_their_result_and_say_only_what_shows():
     scenes = {s["scene_id"]: s for s in load_set(REPO, "full")["scenes"]}
     assert "remaining" not in scenes["1.1"]["caption"]
     assert "stored as data" not in scenes["3.5"]["caption"]
-    for sid in ("2.4", "3.4", "6.1", "6.4", "7.3", "8.1", "8.2"):
+    for sid in ("1.4", "1.5", "2.4", "3.4", "6.1", "6.4", "7.3", "8.1", "8.2"):
         assert scenes[sid]["page"] == "chatbot", sid
         assert scenes[sid]["view"]["focus"] == '[data-card="request_end"]', sid
     assert scenes["9.7"]["view"]["focus"] == "#trace-viewer"
