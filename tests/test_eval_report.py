@@ -57,12 +57,13 @@ def test_the_scenario_set_hash_changes_when_any_row_changes(tmp_path):
 
 def test_a_live_header_gives_the_model_name_from_the_env_file_and_never_a_key(tmp_path):
     env = tmp_path / ".env"
-    env.write_text("MODEL_NAME=vendor/some-model\nMODEL_API_KEY=sk-should-never-appear\n")
+    fake_key = "sk-" + "made-up-" + "x" * 20  # built at run time, so no key shape is in the file
+    env.write_text(f"MODEL_NAME=vendor/some-model\nMODEL_API_KEY={fake_key}\n")
     header = report.eval_header(
         REPO, REPO / "tests" / "fixtures" / "scenarios", model="live", env_file=env
     )
     assert header["model_id"] == "vendor/some-model"
-    assert "sk-should-never-appear" not in json.dumps(header)
+    assert fake_key not in json.dumps(header)
 
 
 def test_the_eval_command_prints_the_header_first_and_saves_it_first(tmp_path, capsys):
