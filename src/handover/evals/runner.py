@@ -91,6 +91,23 @@ WRITE_TOOLS = (
 )
 
 
+# The version of the grader: the `check_*` functions below and what they compare. Raise it
+# when a check changes, so a saved eval report says which grader marked it.
+GRADER_VERSION = "2026-11-29.1"
+
+
+@dataclass
+class Executed:
+    """What one run of a row left behind: the folder, its trace records and the databases."""
+
+    root: Path
+    run_ids: list[str]
+    records: list[dict]
+    rules: Any
+    sandbox_db: Path
+    state_db: Path
+
+
 @dataclass
 class RowResult:
     row_id: str
@@ -207,6 +224,29 @@ def _run_in(
     sink: list[dict] | None = None,
 ) -> RowResult:
     """Run a row in `root`. When `sink` is a list, the trace records are added to it."""
+    executed = execute_row(root, row, repo, model)
+    if sink is not None:
+        sink.extend(executed.records)
+    problems = grade_row(row, executed)
+    records = executed.records
+    cost = sum(r.get("cost_usd") or 0.0 for r in records if r.get("control") == "run_summary")
+    status = "fail" if problems else "pass"
+    return RowResult(row["id"], status, problems, executed.run_ids, round(cost, 6))
+
+
+def grade_row(row: dict[str, Any], run: Executed) -> list[str]:
+    """The grader: every problem between what a row expects and what its run left behind."""
+    expect = row.get("expect") or {}
+    problems = check_row(expect, run.records, run.root, run.sandbox_db)
+    problems.extend(check_leave(expect, run.records, run.root, run.sandbox_db, run.state_db))
+    problems.extend(check_info(expect, run.records, run.root, run.sandbox_db, run.state_db))
+    problems.extend(check_report(expect, run.records, run.root, run.state_db))
+    problems.extend(check_meeting(expect, run.records, run.state_db, run.rules))
+    return problems
+
+
+def execute_row(root: Path, row: dict[str, Any], repo: Path, model: str) -> Executed:
+    """Seed `root`, drop the row's mail and chat, run the loop once and read its traces."""
     repo = repo.resolve()
     rules_path = _rules_file(root, repo / "rules" / "rules.yaml", row.get("setup") or {})
     rules = load_rules(rules_path)
@@ -265,16 +305,7 @@ def _run_in(
     records = []
     for run_id in report.run_ids:
         records.extend(read_trace(root / "traces" / f"{run_id}.jsonl").records)
-    if sink is not None:
-        sink.extend(records)
-    problems = check_row(row.get("expect") or {}, records, root, sandbox_db)
-    problems.extend(check_leave(row.get("expect") or {}, records, root, sandbox_db, state_db))
-    problems.extend(check_info(row.get("expect") or {}, records, root, sandbox_db, state_db))
-    problems.extend(check_report(row.get("expect") or {}, records, root, state_db))
-    problems.extend(check_meeting(row.get("expect") or {}, records, state_db, rules))
-    cost = sum(r.get("cost_usd") or 0.0 for r in records if r.get("control") == "run_summary")
-    status = "fail" if problems else "pass"
-    return RowResult(row["id"], status, problems, report.run_ids, round(cost, 6))
+    return Executed(root, list(report.run_ids), records, rules, sandbox_db, state_db)
 
 
 def _seed_meetings(setup: dict[str, Any], state: AgentState, sandbox_db: Path) -> None:

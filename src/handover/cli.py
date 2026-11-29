@@ -175,6 +175,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="write eval-<model>.json and each row's trace and outbox here",
     )
 
+    selftest = sub.add_parser(
+        "grader-selftest",
+        help="check that the eval grader passes a correct run and fails each wrong run",
+    )
+    selftest.add_argument("--rows", default=str(DEFAULT_ROWS), help="the folder of scenario rows")
+    selftest.add_argument("--only", action="append", default=None, metavar="ID", help="one row")
+    selftest.add_argument("--out", default=None, metavar="DIR", help="where to save the table")
+
     ablate = sub.add_parser(
         "ablate",
         help="replay the Trap Pack with the guardrail hooks off, then on, in a temporary copy",
@@ -620,6 +628,25 @@ def eval_command(args: argparse.Namespace) -> int:
     return 1 if counts["fail"] else 0
 
 
+def grader_selftest_command(args: argparse.Namespace) -> int:
+    """Run the grader self-test. Exit 1 when it passes a wrong run or fails a correct one."""
+    from handover.evals.runner import GRADER_VERSION, load_rows
+    from handover.evals.selftest import run_self_test, save
+
+    rows = load_rows(Path(args.rows))
+    if args.only:
+        rows = [r for r in rows if r["id"] in set(args.only)]
+    if not rows:
+        print("handover grader-selftest: no rows to run", file=sys.stderr)
+        return 1
+    report = run_self_test(rows, Path("."))
+    print(f"grader self-test, grader version {GRADER_VERSION}")
+    print(report.markdown())
+    if args.out:
+        save(report, Path(args.out))
+    return 0 if report.ok else 1
+
+
 def _trace_file(traces: Path, run_id: str) -> Path | None:
     if not RUN_ID.match(run_id):
         print(f"{run_id!r} is not a run ID, such as run-20261128-0001")
@@ -711,6 +738,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return report_command(args)
     if args.command == "eval":
         return eval_command(args)
+    if args.command == "grader-selftest":
+        return grader_selftest_command(args)
     if args.command == "evidence":
         from handover.evals.evidence import evidence_command
 
