@@ -159,7 +159,7 @@ def _rules(record: dict[str, Any]) -> list[str]:
 
 
 def _count(n: Any, noun: str) -> str:
-    """"1 call", "2 calls": a count with its noun in the singular when it is one."""
+    """ "1 call", "2 calls": a count with its noun in the singular when it is one."""
     return f"{n} {noun}" if n == 1 else f"{n} {noun}s"
 
 
@@ -188,7 +188,10 @@ def _control_card(record: dict[str, Any]) -> dict[str, Any] | None:
         card["chip"], card["state"] = "opt", "Routed"
     elif control == "request_start":
         card["title"] = "Request starts"
-        card["detail"] = f"{record.get('channel')}, message {record.get('message_id') or '-'}"
+        channel = {"chat:hr": "HR chat"}.get(record.get("channel"), record.get("channel"))
+        card["detail"] = str(channel) + (
+            f", message {record['message_id']}" if record.get("message_id") else ""
+        )
         if record.get("sender_masked"):
             card["detail"] += f", from {record['sender_masked']}"
         card["chip"], card["state"] = "wait", "In progress"
@@ -201,7 +204,10 @@ def _control_card(record: dict[str, Any]) -> dict[str, Any] | None:
         )
     elif control == "notice_sent":
         card["title"] = f"Notice {record.get('template')} to {record.get('address_masked')}"
-        card["detail"] = f"{record.get('purpose')}, read back: {record.get('read_back')}"
+        back = record.get("read_back")
+        card["detail"] = f"{record.get('purpose')}, read back: " + (
+            "yes" if back is True else "no" if back is False else str(back)
+        )
         card["chip"], card["state"] = "ok", "Sent"
     elif control == "case_saved":
         card["title"] = f"Case {record.get('case_id')} saved"
@@ -385,7 +391,8 @@ def header(ws: Workspace) -> dict[str, Any]:
     cap = rules.budgets.cost_cap_usd_per_run
     run_id = focus_run(ws)
     live = run_id is not None and is_live(ws, run_id)
-    state, label = ("idle", "idle") if loop_active(ws) else ("off", "agent not running")
+    # The page writes "agent: " before the label, so the label never starts with "agent".
+    state, label = ("idle", "idle") if loop_active(ws) else ("off", "not running")
     cost = 0.0
     outcome = None
     stop: dict[str, Any] | None = None
