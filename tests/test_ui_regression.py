@@ -1164,3 +1164,23 @@ def test_the_act_as_choice_fits_its_box():
     )
     assert hr == "E021 · HR X" and employee == "E011"
     assert 'x-text="personText(p)"' in HTML
+
+
+def test_a_leave_application_without_dates_reads_as_words_not_null():
+    # In the walkthrough, S-LEAVE-06 (end before start, waiting for the sender) read
+    # "E013 null, null to null" and "Working days counted by code: null ()".
+    title, days = call_helpers(
+        [
+            "applicationTitle",
+            {"employee_id": "E013", "leave_type": None, "start_date": None, "end_date": None},
+        ],
+        ["countedText", {"working_days": None, "counted_days": []}],
+    )
+    assert "null" not in title and title == "E013 leave, dates not given yet"
+    assert days == ""
+    assert 'x-text="applicationTitle(a)"' in HTML and 'x-show="countedText(a)"' in HTML
+
+
+def test_an_empty_options_line_is_not_shown():
+    # The unpaid-leave case card showed "Options:" with nothing after it.
+    assert 'x-show="(a.case.options || []).length"' in HTML

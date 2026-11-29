@@ -586,6 +586,15 @@ document.addEventListener("alpine:init", () => {
     chipClass(c) { return CHIPS[c] || c || "grey"; },
     plain(text) { return plainWords(text); },
     capital(text) { return capital(text); },
+    // A leave application in words; one still waiting for valid dates says so, never "null".
+    applicationTitle(a) {
+      if (!a.start_date || !a.end_date) return a.employee_id + " " + plainWords(a.leave_type || "leave") + ", dates not given yet";
+      return a.employee_id + " " + plainWords(a.leave_type || "leave") + ", " + a.start_date + " to " + a.end_date;
+    },
+    countedText(a) {
+      if (a.working_days == null) return "";
+      return "Working days counted by code: " + a.working_days + " (" + (a.counted_days || []).join(", ") + ")";
+    },
     // An Act as choice: an employee by ID alone, so it fits the box; a role by ID and name.
     personText(p) { return p.label && p.label !== "Employee" ? p.employee_id + " · " + p.label : p.employee_id; },
     ledgerNewestFirst() { return [...(this.fund.ledger || [])].sort((a, b) => (b.ledger_id || "").localeCompare(a.ledger_id || "")); },

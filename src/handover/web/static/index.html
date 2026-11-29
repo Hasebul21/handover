@@ -577,9 +577,9 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
         <template x-for="a in applicationsNewestFirst()" :key="(a.leave_id || '') + (a.request_id || '')">
           <li class="card" :class="flashIds[a.request_id] ? 'fresh' : ''">
             <div class="row"><span class="chip" :class="chipClass(a.chip)" x-text="a.status_label"></span>
-              <span class="title" x-text="a.employee_id + ' ' + a.leave_type + ', ' + a.start_date + ' to ' + a.end_date"></span>
+              <span class="title" x-text="applicationTitle(a)"></span>
               <span class="rule" x-show="a.rule_id" x-text="a.rule_id"></span></div>
-            <div class="small" x-text="'Working days counted by code: ' + a.working_days + ' (' + (a.counted_days || []).join(', ') + ')'"></div>
+            <div class="small" x-show="countedText(a)" x-text="countedText(a)"></div>
             <div class="small" x-show="a.request_id"><a href="#" @click.prevent="openRequest(a.request_id)" x-text="'Request ' + a.request_id + ' and its trace'"></a></div>
             <template x-if="a.case">
               <div class="card case" style="margin-top:6px">
@@ -587,7 +587,7 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
                   <span class="title" x-text="a.case.case_id + ' ' + caseType(a.case.case_type)"></span></div>
                 <div class="small" x-text="'with ' + assignees(a.case.assigned_to)"></div>
                 <div class="small" x-show="a.case.detail" x-text="caseDetail(a.case)"></div>
-                <div class="small">Options: <template x-for="o in a.case.options || []" :key="o"><span class="chip grey" x-text="optionText(o)"></span></template></div>
+                <div class="small" x-show="(a.case.options || []).length">Options: <template x-for="o in a.case.options || []" :key="o"><span class="chip grey" x-text="optionText(o)"></span></template></div>
               </div>
             </template>
           </li>
