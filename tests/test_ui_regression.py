@@ -807,3 +807,22 @@ def test_long_cells_wrap_and_the_ledger_has_room_for_its_request_link():
     assert "1.1fr" in " ".join(css_rules(".grid.two.fund-grid"))
     assert '<td class="small" x-text="h.held ?' in HTML
     assert '<td class="mono"><a href="#" x-show="l.request_id"' not in HTML
+
+
+def test_a_request_the_router_has_not_decided_yet_reads_routing():
+    # In C5 the chat turn read "Not routed" while the router was still deciding.
+    deciding, ended = call_helpers(
+        ["routeText", None, "in_progress"], ["routeText", None, "rejected"]
+    )
+    assert deciding == "Routing" and ended == "Not routed"
+    assert HTML.count("routeText(t.route, t.status)") == 1
+    assert HTML.count("routeText(r.route, r.status)") == 2
+
+
+def test_channel_keys_inside_log_lines_read_as_words():
+    # The replay log read "fund request by channel inbox:skill-funds@acme.example".
+    [line] = call_helpers(
+        ["plain", "route: fund_request by channel inbox:skill-funds@acme.example and chat:hr"]
+    )
+    assert "inbox:" not in line and "chat:hr" not in line
+    assert "the skill-funds@acme.example inbox" in line and "HR chat" in line

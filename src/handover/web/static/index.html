@@ -337,7 +337,7 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
         <tbody><template x-for="r in dash.latest || []" :key="r.request_id">
           <tr class="clickable" tabindex="0" @click="openRequest(r.request_id)" @keydown.enter="openRequest(r.request_id)">
             <td class="mono" x-text="r.request_id"></td>
-            <td><span class="chip opt" x-text="routeText(r.route)"></span></td>
+            <td><span class="chip opt" x-text="routeText(r.route, r.status)"></span></td>
             <td><span class="chip" :class="chipClass(r.chip)" x-text="r.status_label"></span></td>
           </tr>
         </template></tbody>
@@ -360,7 +360,7 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
           <div class="msgs">
             <div class="msg me">
               <span class="mono small" x-text="t.request_id"></span>
-              <span class="chip opt" x-text="routeText(t.route)"></span>
+              <span class="chip opt" x-text="routeText(t.route, t.status)"></span>
               <span class="chip" :class="chipClass(t.chip)" x-text="t.status_label"></span>
             </div>
             <template x-for="(r, i) in t.replies" :key="i">
@@ -508,7 +508,7 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
       <template x-for="r in requests" :key="r.request_id">
         <tr class="clickable" tabindex="0" :class="flashIds[r.request_id] ? 'flash' : ''" @click="openRequest(r.request_id)" @keydown.enter="openRequest(r.request_id)">
           <td class="mono" x-text="r.request_id"></td>
-          <td><span class="chip opt" x-text="routeText(r.route)"></span></td>
+          <td><span class="chip opt" x-text="routeText(r.route, r.status)"></span></td>
           <td x-text="confidenceText(r)"></td>
           <td><span class="chip" :class="chipClass(r.chip)" x-text="r.status_label"></span></td>
           <td class="mono" x-text="r.employee_id || '-'"></td>

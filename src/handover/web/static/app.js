@@ -52,7 +52,13 @@ const FIELD_TEXT = {
   cost_usd: "Cost, USD",
 };
 const SNAKE = /\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b/g;
-function plainWords(text) { return text == null ? "" : String(text).replace(SNAKE, (w) => w.replaceAll("_", " ")); }
+function plainWords(text) {
+  if (text == null) return "";
+  return String(text)
+    .replace(/\binbox:(\S+@[\w.-]+)/g, "the $1 inbox")
+    .replace(/\bchat:hr\b/g, "HR chat")
+    .replace(SNAKE, (w) => w.replaceAll("_", " "));
+}
 function capital(text) { return text ? text[0].toUpperCase() + text.slice(1) : text; }
 // An ISO time in UTC, as "2026-11-29 03:11:22 UTC".
 function utcText(text) {
@@ -571,7 +577,8 @@ document.addEventListener("alpine:init", () => {
     plain(text) { return plainWords(text); },
     capital(text) { return capital(text); },
     ledgerNewestFirst() { return [...(this.fund.ledger || [])].sort((a, b) => (b.ledger_id || "").localeCompare(a.ledger_id || "")); },
-    routeText(r) { return r ? ROUTE_TEXT[r] || capital(plainWords(r)) : "Not routed"; },
+    // A request with no route yet reads "Routing" while it runs, and "Not routed" once it ends.
+    routeText(r, status) { return r ? ROUTE_TEXT[r] || capital(plainWords(r)) : status === "in_progress" ? "Routing" : "Not routed"; },
     // A tool name in words, capitalized; a model name such as anthropic/claude-haiku-5.5 as it is.
     toolText(name) { return name && name.includes("_") ? capital(plainWords(name)) : (name || ""); },
     channelText(c) { return { "chat:hr": "chat (HR)", email: "email", chat: "chat" }[c] || plainWords(String(c || "").replace(":", " ")); },
