@@ -41,6 +41,7 @@ def meetings_page(ws: Workspace, viewer: Viewer, week: str | None = None) -> dic
             "status FROM meeting_events ORDER BY start_at, event_id",
         )
     teams = _teams(ws)
+    booked_at = {(e["proposal_id"], e["start_at"]) for e in events}
     shown_proposals = []
     for p in proposals:
         members = json.loads(p["members"])
@@ -59,7 +60,12 @@ def meetings_page(ws: Workspace, viewer: Viewer, week: str | None = None) -> dic
                 "duration_minutes": p["duration_minutes"],
                 "members": members,
                 "slots": [
-                    {"slot_id": s["slot_id"], "start": s["start"], "end": s["end"]}
+                    {
+                        "slot_id": s["slot_id"],
+                        "start": s["start"],
+                        "end": s["end"],
+                        "booked": (p["proposal_id"], s["start"]) in booked_at,
+                    }
                     for s in json.loads(p["slots"])
                 ],
                 "flags": [
