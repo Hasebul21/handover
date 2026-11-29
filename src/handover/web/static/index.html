@@ -912,7 +912,7 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
 <!-- ============ Safety ============ -->
 <section x-show="page === 'safety'" aria-labelledby="h-safety">
   <h1 class="page" id="h-safety">Safety <span class="sub">scoreboard, monitor, trace viewer and replay</span></h1>
-  <div class="tiles">
+  <div class="tiles score">
     <div class="tile wide"><div class="t">Guardrails</div>
       <div class="n" x-text="score.guardrails && score.guardrails.scenario_rows ? score.guardrails.scenario_rows.pass + ' of ' + score.guardrails.scenario_rows.of : '-'"></div>
       <div class="small">guardrail rows (S-SEC) passed, scripted model</div>

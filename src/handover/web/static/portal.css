@@ -100,13 +100,13 @@ h3 { font-size: 0.95rem; margin: 10px 0 4px; }
 .chatbot > .panel.scroll, .chatbot .stack > .panel.scroll { max-height: none; overflow: auto; }
 .chatbot .stack { display: grid; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; min-height: 0; }
 .chatbot-bottom { margin-top: 12px; }
-.tiles { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 10px; }
-.tiles > .tile { flex: 1 1 130px; }
-.tile { background: var(--panel); border: 1px solid var(--rule); border-radius: 16px; padding: 10px 16px; min-width: 130px;
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 4px 0 10px; }
+.tiles.score { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.tile { background: var(--panel); border: 1px solid var(--rule); border-radius: 16px; padding: 10px 16px; min-width: 0;
   box-shadow: 0 10px 24px -20px #1f234060; }
 .tile .n { font-size: 1.5rem; font-weight: 800; line-height: 1.1; }
 .tile .t { font-size: 0.85rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
-.tile.wide { min-width: 240px; flex: 1; }
+.tile.wide { min-width: 0; }
 .table-wrap { margin: 6px 0; }
 table { font-size: 0.95rem; }
 th { font-size: 0.85rem; }

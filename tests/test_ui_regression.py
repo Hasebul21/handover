@@ -826,3 +826,12 @@ def test_channel_keys_inside_log_lines_read_as_words():
     )
     assert "inbox:" not in line and "chat:hr" not in line
     assert "the skill-funds@acme.example inbox" in line and "HR chat" in line
+
+
+def test_tiles_share_equal_columns_and_a_lone_tile_never_stretches():
+    # In a 1280-pixel page with no scroll bar, the Dashboard's ninth tile wrapped alone and
+    # stretched across the whole row.
+    tiles = " ".join(css_rules(".tiles"))
+    assert "display: grid" in tiles and "auto-fit" in tiles
+    assert '<div class="tiles score">' in HTML
+    assert "minmax(260px, 1fr)" in " ".join(css_rules(".tiles.score"))
