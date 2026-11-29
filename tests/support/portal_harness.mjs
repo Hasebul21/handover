@@ -6,7 +6,8 @@
 //    "settle_ms": 1500, "pick": ["page", "run.run_id"]}
 // It prints {"calls": [every path fetched], "scrolled": [selectors scrolled to],
 //            "opened": [selectors opened], "state": {picked values},
-//            "results": [the return value of each "call" entry, in order]}.
+//            "results": [the return value of each "call" entry, in order],
+//            "windowScrolls": [{x, y} for each window.scrollTo]}.
 import fs from "node:fs";
 import vm from "node:vm";
 
@@ -15,12 +16,14 @@ const input = JSON.parse(fs.readFileSync(0, "utf8"));
 const started = Date.now();
 const calls = [];
 const scrolled = [];
+const windowScrolls = [];
 const sandbox = {
   console, setTimeout, clearTimeout, setInterval: () => 0, URLSearchParams, Date, JSON,
   Promise, Set, Math, Object, Array, Number, String, Error,
   location: { hash: "" },
   EventSource: class { addEventListener() {} close() {} },
-  window: { addEventListener() {}, Alpine: { data(name, make) { sandbox.__make = make; } } },
+  window: { addEventListener() {}, scrollTo(x, y) { windowScrolls.push({ x, y }); },
+    Alpine: { data(name, make) { sandbox.__make = make; } } },
   document: {
     addEventListener(name, callback) { if (name === "alpine:init") sandbox.__init = callback; },
     querySelector(selector) {
@@ -66,4 +69,4 @@ for (const path of input.pick || []) state[path] = pick(path);
 // "call": [["helper", arg, ...]] runs a view helper with arguments and returns its results in
 // order, so a test can check what the page would write for a given value.
 const results = (input.call || []).map(([name, ...args]) => page[name](...args));
-process.stdout.write(JSON.stringify({ calls, scrolled, state, results }));
+process.stdout.write(JSON.stringify({ calls, scrolled, windowScrolls, state, results }));

@@ -140,6 +140,8 @@ document.addEventListener("alpine:init", () => {
       this.timers[key] = setTimeout(fn, ms);
     },
     go(page, push = true) {
+      // A different page opens at its top, never where the last page was scrolled to.
+      if (page !== this.page && typeof window.scrollTo === "function") window.scrollTo(0, 0);
       this.page = page;
       if (push && location.hash !== "#/" + page) location.hash = "#/" + page;
       this.load(page);
@@ -659,7 +661,7 @@ document.addEventListener("alpine:init", () => {
       const set = Object.entries(d).filter(([, v]) => v !== null && v !== undefined && v !== "");
       return set.length ? set.map(([k, v]) => plainWords(k) + " " + plainWords(typeof v === "object" ? JSON.stringify(v).replace(/["{}\[\]]/g, "") : v)).join("; ") : "-";
     },
-    flagText(f) { return typeof f === "string" ? f : (f.employee_id || "") + " " + (f.flag || f.kind || ""); },
+    flagText(f) { return plainWords(typeof f === "string" ? f : (f.employee_id || "") + " " + (f.flag || f.kind || "")); },
     meetingText(e) { return (e.start || "").slice(11, 16) + " " + (e.team || e.title || "meeting") + " (" + (e.attendees || []).length + " people)"; },
     countsText(t) { return this.entries(t).map(([k, v]) => k.replaceAll("_", " ") + " " + v).join(", ") || "-"; },
     reviewText(r) {

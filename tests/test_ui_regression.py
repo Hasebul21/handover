@@ -979,3 +979,26 @@ def test_the_tour_bar_shows_the_result_of_a_harness_case_run_apart():
     # no part of the page showed. The tour record carries the result.
     assert "tour.result" in HTML
     assert "'ran in its own sandbox: ' + tour.result" in HTML
+
+
+def test_a_new_page_opens_at_its_top():
+    # In the walkthrough, W0 to W3 opened the Chatbot page still scrolled to where the Safety
+    # page had been, so the run's cards were out of frame.
+    if NODE is None:
+        pytest.skip("node is not installed")
+    spec = {"state": {"page": "safety"}, "steps": [["go", "chatbot"]], "settle_ms": 100}
+    done = _subprocess.run(
+        [NODE, str(REPO / "tests" / "support" / "portal_harness.mjs"), str(STATIC / "app.js")],
+        input=_json.dumps(spec),
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert done.returncode == 0, done.stderr
+    assert {"x": 0, "y": 0} in _json.loads(done.stdout)["windowScrolls"]
+
+
+def test_a_meeting_flag_reads_as_words():
+    # Proposals showed the flag "E010 no_calendar".
+    [flag] = call_helpers(["flagText", {"employee_id": "E010", "flag": "no_calendar"}])
+    assert flag == "E010 no calendar"
