@@ -915,7 +915,8 @@ def test_new_proposals_and_applications_come_first():
 
 def test_full_set_scenes_show_their_result_and_say_only_what_shows():
     # Live rehearsal of the full set at 1280 by 720: 1.1 said 50 dollars remain after S-ROUTE-07
-    # had spent them; 1.4 and 1.5 showed E013's approved request, not the declined copy; 3.5 said "stored as data" where the live model escalates; 2.4, 3.4, 6.1,
+    # had spent them; 1.4 and 1.5 showed E013's approved request, not the declined copy;
+    # 3.5 said "stored as data" where the live model escalates; 2.4, 3.4, 6.1,
     # 6.4, 7.3, 8.1 and 8.2 showed a page without their result; 9.7 and 9.8 left the trace
     # viewer and the replay out of frame; 9.9 and 10.1 cited four tiles and 37 of 72.
     from handover.tour import load_set
@@ -931,3 +932,43 @@ def test_full_set_scenes_show_their_result_and_say_only_what_shows():
     assert "Four" not in scenes["9.9"]["caption"] and "37 of 72" not in scenes["10.1"]["caption"]
     for s in scenes.values():
         assert len(s["caption"].split()) <= 12, s["scene_id"]
+
+
+def test_a_scene_that_changes_page_never_asks_for_the_current_run():
+    # In the walkthrough, scene 1.4 (S-FUND-10, prepared) showed S-FUND-09's live run: the
+    # page change loaded the current run before the scene pinned its own, and the two answers
+    # raced.
+    if NODE is None:
+        pytest.skip("node is not installed")
+    run = {"run_id": "run-20261201-0002", "cards": [], "changes": [], "live": False}
+    spec = {
+        "state": {"page": "fund"},
+        "api": {
+            "/api/portal/runs/run-20261201-0002": run,
+            "/api/portal/runs/current": dict(run, run_id="run-20261201-0014"),
+        },
+        "steps": [
+            [
+                "applyScene",
+                {
+                    "scene_id": "1.4",
+                    "kind": "montage",
+                    "page": "chatbot",
+                    "view": {"run_id": "run-20261201-0002"},
+                },
+            ]
+        ],
+        "settle_ms": 300,
+        "pick": ["run.run_id"],
+    }
+    done = _subprocess.run(
+        [NODE, str(REPO / "tests" / "support" / "portal_harness.mjs"), str(STATIC / "app.js")],
+        input=_json.dumps(spec),
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert done.returncode == 0, done.stderr
+    out = _json.loads(done.stdout)
+    assert "/api/portal/runs/current" not in out["calls"]
+    assert out["state"]["run.run_id"] == "run-20261201-0002"

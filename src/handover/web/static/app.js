@@ -227,16 +227,17 @@ document.addEventListener("alpine:init", () => {
         this.waitAfter = null;
       }
       if (r.caption) this.caption = r.caption;
-      if (r.page && r.page !== this.page) this.go(r.page);
       const v = r.view || {};
+      // A scene that names a run shows that run until the next scene. Without the pin, the
+      // reload of the page below (and every live record) would show the newest run instead.
+      // The pin is set before the page changes, so the page's own load asks for that run too.
+      this.pinnedRun = v.run_id && r.page === "chatbot" ? v.run_id : null;
+      if (r.page && r.page !== this.page) this.go(r.page);
       if (v.employee) {
         if (r.page === "fund") this.fundFilter.employee = v.employee;
         if (r.page === "leave") this.leaveFilter.employee = v.employee;
       }
       if (v.month && r.page === "leave") this.leaveFilter.month = v.month;
-      // A scene that names a run shows that run until the next scene. Without the pin, the
-      // reload of the page below (and every live record) would show the newest run instead.
-      this.pinnedRun = v.run_id && r.page === "chatbot" ? v.run_id : null;
       if (this.pinnedRun) this.loadRun(this.pinnedRun);
       if (v.trace_run) this.openTrace(v.trace_run);
       if (v.replay) setTimeout(() => this.runReplay(), 400);
