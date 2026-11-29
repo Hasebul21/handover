@@ -5,7 +5,8 @@
 //   {"api": {"/api/portal/x": {...}}, "elements": ["#id"], "steps": [["applyScene", {...}]],
 //    "settle_ms": 1500, "pick": ["page", "run.run_id"]}
 // It prints {"calls": [every path fetched], "scrolled": [selectors scrolled to],
-//            "opened": [selectors opened], "state": {picked values}}.
+//            "opened": [selectors opened], "state": {picked values},
+//            "results": [the return value of each "call" entry, in order]}.
 import fs from "node:fs";
 import vm from "node:vm";
 
@@ -48,6 +49,9 @@ page.me = { is_hr: true, employee_id: "E021" };
 page.$nextTick = (callback) => { if (callback) callback(); return Promise.resolve(); };
 page.$refs = {};
 Object.assign(page, input.state || {});
+// The step ["useApi", {...}] swaps answers in the fake API table, so a test can show the
+// server's state before and after a write.
+page.useApi = (table) => { input.api = { ...(input.api || {}), ...table }; };
 for (const [method, ...args] of input.steps || []) {
   await page[method](...args);
   await new Promise((resolve) => setTimeout(resolve, 20));
@@ -59,4 +63,7 @@ const pick = (path) => {
 };
 const state = {};
 for (const path of input.pick || []) state[path] = pick(path);
-process.stdout.write(JSON.stringify({ calls, scrolled, state }));
+// "call": [["helper", arg, ...]] runs a view helper with arguments and returns its results in
+// order, so a test can check what the page would write for a given value.
+const results = (input.call || []).map(([name, ...args]) => page[name](...args));
+process.stdout.write(JSON.stringify({ calls, scrolled, state, results }));

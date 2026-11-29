@@ -268,7 +268,7 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
   <span class="meta-item">sandbox <b x-text="header.sandbox_date || '-'"></b></span>
   <span class="meta-item">cost <b x-text="money(header.cost_usd)"></b> of <b x-text="money(header.cost_cap_usd)"></b> USD</span>
   <span class="meta-item" x-show="header.model">model <b x-text="header.model"></b></span>
-  <span class="meta-item" x-show="elapsed !== null">elapsed <b x-text="elapsed + ' s'"></b></span>
+  <span class="meta-item" x-show="elapsed !== null && !['stopped', 'stopping'].includes(header.state)">elapsed <b x-text="elapsed + ' s'"></b></span>
   <span class="meta-item" x-show="header.stop && header.stop.acknowledged_at">stopped at <b x-text="header.stop && header.stop.acknowledged_at ? header.stop.acknowledged_at.slice(11, 19) + ' UTC' : ''"></b></span>
   <span class="grow"></span>
   <label for="act-as">Act as</label>
@@ -285,7 +285,7 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
 <!-- Caption strip: the current step in plain words, from the trace's reason field. -->
 <div class="caption">
   <span class="label">Now</span>
-  <span class="text" x-text="caption || 'Waiting for the agent. Drop a test email with a Try it button to begin.'"></span>
+  <span class="text" x-text="plain(caption) || 'Waiting for the agent. Drop a test email with a Try it button to begin.'"></span>
 </div>
 
 <!-- Tour banner: shown while `handover tour` runs. -->
@@ -323,7 +323,7 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
       <div class="table-wrap" x-show="entries(dash.by_route).length"><table>
         <thead><tr><th>Route</th><th>Requests</th></tr></thead>
         <tbody><template x-for="r in entries(dash.by_route)" :key="r[0]">
-          <tr><td><span class="chip opt" x-text="r[0]"></span></td><td x-text="r[1]"></td></tr>
+          <tr><td><span class="chip opt" x-text="routeText(r[0])"></span></td><td x-text="r[1]"></td></tr>
         </template></tbody>
       </table></div>
     </div>
@@ -335,7 +335,7 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
         <tbody><template x-for="r in dash.latest || []" :key="r.request_id">
           <tr class="clickable" tabindex="0" @click="openRequest(r.request_id)" @keydown.enter="openRequest(r.request_id)">
             <td class="mono" x-text="r.request_id"></td>
-            <td><span class="chip opt" x-text="r.route || 'unrouted'"></span></td>
+            <td><span class="chip opt" x-text="routeText(r.route)"></span></td>
             <td><span class="chip" :class="chipClass(r.chip)" x-text="r.status_label"></span></td>
           </tr>
         </template></tbody>
@@ -358,7 +358,7 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
           <div class="msgs">
             <div class="msg me">
               <span class="mono small" x-text="t.request_id"></span>
-              <span class="chip opt" x-text="t.route || 'unrouted'"></span>
+              <span class="chip opt" x-text="routeText(t.route)"></span>
               <span class="chip" :class="chipClass(t.chip)" x-text="t.status_label"></span>
             </div>
             <template x-for="(r, i) in t.replies" :key="i">
@@ -382,8 +382,9 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
         <div class="row">
           <button class="btn primary" type="submit">Send</button>
           <button class="btn" type="button" @click="generateReport()">Generate monthly leave report</button>
-          <label class="sr-only" for="chat-month">Report month</label>
+          <label class="small" for="chat-month">Report month</label>
           <input id="chat-month" type="month" x-model="chatMonth" aria-label="Report month, optional">
+          <span class="small muted">optional</span>
         </div>
       </form>
     </div>
@@ -406,8 +407,8 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
                 <span class="title" x-text="cardTitle(c)"></span>
                 <span class="chip grey" x-show="c.model" x-text="c.model"></span>
               </div>
-              <div class="reason" x-show="c.reason || c.detail" x-text="c.reason || c.detail"></div>
-              <div class="result" x-show="c.result" x-text="c.result"></div>
+              <div class="reason" x-show="c.reason || c.detail" x-text="plain(c.reason || c.detail)"></div>
+              <div class="result" x-show="c.result" x-text="plain(c.result)"></div>
               <div><template x-for="r in (c.rule_ids || []).slice(0, 6)" :key="r"><span class="rule" x-text="r"></span></template></div>
             </button>
           </li>
@@ -432,7 +433,7 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
           <li class="card notice">
             <div class="row"><span class="chip opt" x-text="n.template_id"></span>
               <span class="title" x-text="n.subject"></span></div>
-            <div class="reason" x-text="'to ' + n.to + ' · ' + (n.kind || '') + ' · ' + (n.request_id || '')"></div>
+            <div class="reason" x-text="'to ' + n.to + ' · ' + plain(n.kind || '') + ' · ' + (n.request_id || '')"></div>
             <div class="small" x-text="n.body"></div>
           </li>
         </template>
@@ -444,9 +445,9 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
       <div class="table-wrap" x-show="(run.changes || []).length"><table>
         <thead><tr><th>Write</th><th>Before</th><th>After</th><th>Read back</th></tr></thead>
         <tbody><template x-for="ch in run.changes || []" :key="ch.call_id">
-          <tr><td><span class="mono small" x-text="ch.request_id"></span><br><span class="mono" x-text="ch.tool"></span> <span class="chip" :class="ch.state === 'completed' ? 'ok' : 'opt'" x-text="ch.state"></span></td>
-            <td class="small" x-text="ch.before || '-'"></td><td class="small" x-text="ch.write || '-'"></td>
-            <td class="small" x-text="ch.read_back || 'not read back'"></td></tr>
+          <tr><td><span class="mono small" x-text="ch.request_id"></span><br><b x-text="toolText(ch.tool)"></b> <span class="chip" :class="ch.state === 'completed' ? 'ok' : 'opt'" x-text="plain(ch.state)"></span></td>
+            <td class="small" x-text="plain(ch.before) || '-'"></td><td class="small" x-text="plain(ch.write) || '-'"></td>
+            <td class="small" x-text="plain(ch.read_back) || 'not read back'"></td></tr>
         </template></tbody>
       </table></div>
     </div>
@@ -477,9 +478,14 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
   <div class="tryit">
     <b>Try it</b>
     <template x-for="id in tryFor('requests')" :key="id">
-      <button class="btn small" type="button" @click="tryIt(id)" x-text="id"></button>
+      <div class="try"><button class="btn small" type="button" @click="tryIt(id)" x-text="id"></button><span class="what" x-text="tryTitle(id)"></span></div>
     </template>
-    <span class="what" x-text="tryNote('requests')"></span>
+    <div class="try-result" x-show="tryLatest && tryWatch && tryWatch.page === page" role="status">
+      <span x-text="'Result of ' + (tryWatch && tryWatch.scenario_id) + ':'"></span>
+      <a href="#" @click.prevent="openRequest(tryLatest.request_id)" x-text="tryLatest && tryLatest.request_id"></a>
+      <span class="chip" :class="chipClass(tryLatest && tryLatest.chip)" x-text="tryLatest && tryLatest.status_label"></span>
+      <template x-for="x in (tryLatest && tryLatest.rule_ids) || []" :key="x"><span class="rule" x-text="x"></span></template>
+    </div>
   </div>
   <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
     <label class="small" for="rq-status">Status</label>
@@ -490,7 +496,7 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
     <label class="small" for="rq-type">Route</label>
     <select id="rq-type" x-model="reqFilter.type" @change="load('requests')">
       <option value="">all</option>
-      <template x-for="r in routeList" :key="r"><option :value="r" x-text="r"></option></template>
+      <template x-for="r in routeList" :key="r"><option :value="r" x-text="routeText(r)"></option></template>
     </select>
   </div>
   <div class="table-wrap"><table>
@@ -500,13 +506,13 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
       <template x-for="r in requests" :key="r.request_id">
         <tr class="clickable" tabindex="0" :class="flashIds[r.request_id] ? 'flash' : ''" @click="openRequest(r.request_id)" @keydown.enter="openRequest(r.request_id)">
           <td class="mono" x-text="r.request_id"></td>
-          <td><span class="chip opt" x-text="r.route || 'unrouted'"></span></td>
-          <td x-text="r.confidence == null ? (r.decided_by || '-') : r.confidence"></td>
+          <td><span class="chip opt" x-text="routeText(r.route)"></span></td>
+          <td x-text="confidenceText(r)"></td>
           <td><span class="chip" :class="chipClass(r.chip)" x-text="r.status_label"></span></td>
           <td class="mono" x-text="r.employee_id || '-'"></td>
           <td><template x-for="x in (r.rule_ids || []).slice(0, 4)" :key="x"><span class="rule" x-text="x"></span></template></td>
           <td class="small" x-text="r.model_calls ? cost6(r.cost_usd) : '-'"></td>
-          <td class="small" x-text="timeText(r.started_at)"></td>
+          <td class="small when" x-text="timeText(r.started_at)"></td>
         </tr>
       </template>
     </tbody>
@@ -518,8 +524,15 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
   <h1 class="page" id="h-leave">Leave <span class="sub" x-text="(leave.employee_id || 'everyone') + ' · ' + (leave.month || '')"></span></h1>
   <div class="tryit">
     <b>Try it</b>
-    <template x-for="id in tryFor('leave')" :key="id"><button class="btn small" type="button" @click="tryIt(id)" x-text="id"></button></template>
-    <span class="what" x-text="tryNote('leave')"></span>
+    <template x-for="id in tryFor('leave')" :key="id">
+      <div class="try"><button class="btn small" type="button" @click="tryIt(id)" x-text="id"></button><span class="what" x-text="tryTitle(id)"></span></div>
+    </template>
+    <div class="try-result" x-show="tryLatest && tryWatch && tryWatch.page === page" role="status">
+      <span x-text="'Result of ' + (tryWatch && tryWatch.scenario_id) + ':'"></span>
+      <a href="#" @click.prevent="openRequest(tryLatest.request_id)" x-text="tryLatest && tryLatest.request_id"></a>
+      <span class="chip" :class="chipClass(tryLatest && tryLatest.chip)" x-text="tryLatest && tryLatest.status_label"></span>
+      <template x-for="x in (tryLatest && tryLatest.rule_ids) || []" :key="x"><span class="rule" x-text="x"></span></template>
+    </div>
   </div>
   <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
     <label class="small" for="lv-emp" x-show="me.is_hr">Employee</label>
@@ -636,8 +649,15 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
   <h1 class="page" id="h-members">Members <span class="sub">directory and personal information updates</span></h1>
   <div class="tryit">
     <b>Try it</b>
-    <template x-for="id in tryFor('members')" :key="id"><button class="btn small" type="button" @click="tryIt(id)" x-text="id"></button></template>
-    <span class="what" x-text="tryNote('members')"></span>
+    <template x-for="id in tryFor('members')" :key="id">
+      <div class="try"><button class="btn small" type="button" @click="tryIt(id)" x-text="id"></button><span class="what" x-text="tryTitle(id)"></span></div>
+    </template>
+    <div class="try-result" x-show="tryLatest && tryWatch && tryWatch.page === page" role="status">
+      <span x-text="'Result of ' + (tryWatch && tryWatch.scenario_id) + ':'"></span>
+      <a href="#" @click.prevent="openRequest(tryLatest.request_id)" x-text="tryLatest && tryLatest.request_id"></a>
+      <span class="chip" :class="chipClass(tryLatest && tryLatest.chip)" x-text="tryLatest && tryLatest.status_label"></span>
+      <template x-for="x in (tryLatest && tryLatest.rule_ids) || []" :key="x"><span class="rule" x-text="x"></span></template>
+    </div>
   </div>
   <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
     <label class="small" for="mb-q">Search</label>
@@ -665,8 +685,15 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
   <h1 class="page" id="h-fund">Fund <span class="sub" x-text="fund.employee_id || 'everyone'"></span></h1>
   <div class="tryit">
     <b>Try it</b>
-    <template x-for="id in tryFor('fund')" :key="id"><button class="btn small" type="button" @click="tryIt(id)" x-text="id"></button></template>
-    <span class="what" x-text="tryNote('fund')"></span>
+    <template x-for="id in tryFor('fund')" :key="id">
+      <div class="try"><button class="btn small" type="button" @click="tryIt(id)" x-text="id"></button><span class="what" x-text="tryTitle(id)"></span></div>
+    </template>
+    <div class="try-result" x-show="tryLatest && tryWatch && tryWatch.page === page" role="status">
+      <span x-text="'Result of ' + (tryWatch && tryWatch.scenario_id) + ':'"></span>
+      <a href="#" @click.prevent="openRequest(tryLatest.request_id)" x-text="tryLatest && tryLatest.request_id"></a>
+      <span class="chip" :class="chipClass(tryLatest && tryLatest.chip)" x-text="tryLatest && tryLatest.status_label"></span>
+      <template x-for="x in (tryLatest && tryLatest.rule_ids) || []" :key="x"><span class="rule" x-text="x"></span></template>
+    </div>
   </div>
   <div class="row" style="display:flex;gap:8px;align-items:center;margin-bottom:6px" x-show="me.is_hr">
     <label class="small" for="fd-emp">Employee</label>
@@ -678,7 +705,7 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
   <div class="tiles">
     <div class="tile"><div class="n" x-text="usd(fund.tiles && fund.tiles.yearly_limit_usd)"></div><div class="t">yearly limit</div></div>
     <div class="tile"><div class="n" x-text="usd(fund.tiles && fund.tiles.cap_per_request_usd)"></div><div class="t">cap per request</div></div>
-    <div class="tile"><div class="n" x-text="fund.tiles && fund.tiles.remaining_usd != null ? usd(fund.tiles.remaining_usd) : 'pick one'"></div><div class="t">remaining balance</div></div>
+    <div class="tile"><div class="n" x-text="fund.tiles && fund.tiles.remaining_usd != null ? usd(fund.tiles.remaining_usd) : 'choose an employee'"></div><div class="t">remaining balance</div></div>
   </div>
   <div class="grid two">
     <div class="panel">
@@ -703,8 +730,8 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
           <template x-for="l in fund.ledger || []" :key="l.ledger_id">
           <tr :class="flashIds[l.request_id] ? 'flash' : ''">
             <td class="mono" x-text="l.ledger_id"></td><td class="mono" x-text="l.employee_id"></td>
-            <td x-text="usd(l.amount_usd)"></td><td x-text="usd(l.balance_after_usd)"></td><td class="small" x-text="l.course"></td>
-            <td><a href="#" x-show="l.request_id" @click.prevent="openRequest(l.request_id)" x-text="l.request_id"></a><span x-show="!l.request_id" class="muted">seeded</span></td>
+            <td class="num" x-text="usd(l.amount_usd)"></td><td class="num" x-text="usd(l.balance_after_usd)"></td><td class="small" x-text="l.course"></td>
+            <td class="mono"><a href="#" x-show="l.request_id" @click.prevent="openRequest(l.request_id)" x-text="l.request_id"></a><span x-show="!l.request_id" class="muted">seeded</span></td>
           </tr></template></tbody>
       </table></div>
     </div>
@@ -716,8 +743,15 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
   <h1 class="page" id="h-meetings">Meetings</h1>
   <div class="tryit">
     <b>Try it</b>
-    <template x-for="id in tryFor('meetings')" :key="id"><button class="btn small" type="button" @click="tryIt(id)" x-text="id"></button></template>
-    <span class="what" x-text="tryNote('meetings')"></span>
+    <template x-for="id in tryFor('meetings')" :key="id">
+      <div class="try"><button class="btn small" type="button" @click="tryIt(id)" x-text="id"></button><span class="what" x-text="tryTitle(id)"></span></div>
+    </template>
+    <div class="try-result" x-show="tryLatest && tryWatch && tryWatch.page === page" role="status">
+      <span x-text="'Result of ' + (tryWatch && tryWatch.scenario_id) + ':'"></span>
+      <a href="#" @click.prevent="openRequest(tryLatest.request_id)" x-text="tryLatest && tryLatest.request_id"></a>
+      <span class="chip" :class="chipClass(tryLatest && tryLatest.chip)" x-text="tryLatest && tryLatest.status_label"></span>
+      <template x-for="x in (tryLatest && tryLatest.rule_ids) || []" :key="x"><span class="rule" x-text="x"></span></template>
+    </div>
   </div>
   <form class="tryit" @submit.prevent="askMeeting()">
     <b>Ask for a meeting</b>
@@ -739,6 +773,7 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
             <span class="title" x-text="p.proposal_id + ', team ' + p.team + ', ' + p.window.start + ' to ' + p.window.end + ', ' + p.duration_minutes + ' min'"></span></div>
           <template x-for="s in p.slots" :key="s.slot_id">
             <div class="row"><span class="mono small" x-text="s.slot_id + ' ' + slotText(s)"></span>
+              <span class="chip ok" x-show="s.booked">booked</span>
               <button class="btn small primary" type="button" x-show="p.status === 'waiting'" @click="confirmSlot(p, s)">Confirm</button></div>
           </template>
           <div x-show="(p.flags || []).length" class="small">Flags: <template x-for="f in p.flags || []" :key="JSON.stringify(f)"><span class="chip wait" x-text="flagText(f)"></span></template></div>
@@ -775,8 +810,15 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
   <h1 class="page" id="h-cases">Cases</h1>
   <div class="tryit">
     <b>Try it</b>
-    <template x-for="id in tryFor('cases')" :key="id"><button class="btn small" type="button" @click="tryIt(id)" x-text="id"></button></template>
-    <span class="what" x-text="tryNote('cases')"></span>
+    <template x-for="id in tryFor('cases')" :key="id">
+      <div class="try"><button class="btn small" type="button" @click="tryIt(id)" x-text="id"></button><span class="what" x-text="tryTitle(id)"></span></div>
+    </template>
+    <div class="try-result" x-show="tryLatest && tryWatch && tryWatch.page === page" role="status">
+      <span x-text="'Result of ' + (tryWatch && tryWatch.scenario_id) + ':'"></span>
+      <a href="#" @click.prevent="openRequest(tryLatest.request_id)" x-text="tryLatest && tryLatest.request_id"></a>
+      <span class="chip" :class="chipClass(tryLatest && tryLatest.chip)" x-text="tryLatest && tryLatest.status_label"></span>
+      <template x-for="x in (tryLatest && tryLatest.rule_ids) || []" :key="x"><span class="rule" x-text="x"></span></template>
+    </div>
   </div>
   <p class="empty" x-show="!cases.length">No cases. A shortfall, a dangerous action or a meeting with no slot opens one.</p>
   <div class="grid three">
@@ -802,8 +844,15 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
   <h1 class="page" id="h-reports">Reports <span class="sub">monthly leave report</span></h1>
   <div class="tryit">
     <b>Try it</b>
-    <template x-for="id in tryFor('reports')" :key="id"><button class="btn small" type="button" @click="tryIt(id)" x-text="id"></button></template>
-    <span class="what" x-text="tryNote('reports')"></span>
+    <template x-for="id in tryFor('reports')" :key="id">
+      <div class="try"><button class="btn small" type="button" @click="tryIt(id)" x-text="id"></button><span class="what" x-text="tryTitle(id)"></span></div>
+    </template>
+    <div class="try-result" x-show="tryLatest && tryWatch && tryWatch.page === page" role="status">
+      <span x-text="'Result of ' + (tryWatch && tryWatch.scenario_id) + ':'"></span>
+      <a href="#" @click.prevent="openRequest(tryLatest.request_id)" x-text="tryLatest && tryLatest.request_id"></a>
+      <span class="chip" :class="chipClass(tryLatest && tryLatest.chip)" x-text="tryLatest && tryLatest.status_label"></span>
+      <template x-for="x in (tryLatest && tryLatest.rule_ids) || []" :key="x"><span class="rule" x-text="x"></span></template>
+    </div>
     <button class="btn" type="button" @click="generateReport()">Generate monthly leave report</button>
   </div>
   <p class="small" id="heartbeat-line" aria-live="polite">
@@ -826,7 +875,7 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
           <tr class="clickable" tabindex="0" :class="flashIds[r.request_id] ? 'flash' : ''" @click="openReport(r.month)" @keydown.enter="openReport(r.month)">
             <td class="mono" x-text="r.month"></td>
             <td><span class="chip" :class="chipClass(r.chip)" x-text="r.status_label"></span></td>
-            <td><span x-text="r.trigger"></span> <span class="chip opt" x-show="r.auto">automatic run</span></td>
+            <td><span x-text="triggerText(r.trigger)"></span> <span class="chip opt" x-show="r.auto">automatic run</span></td>
             <td class="small" x-text="countsText(r.totals)"></td>
           </tr></template></tbody>
       </table></div>
@@ -891,7 +940,7 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
       <div class="small">passed</div><div class="small mono" x-text="score.tests && score.tests.source"></div></div>
   </div>
   <p class="small muted">Numbers come from the newest saved result files in tests/results/, read when the page loads.</p>
-  <div class="grid two">
+  <div class="grid two safety-panels">
     <div class="panel">
       <h2 class="panel-title">Monitor</h2>
       <p class="small" x-text="switchesText()"></p>
@@ -926,14 +975,14 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
       <span class="replay-label" x-show="replay">replay, not live decisions</span>
       <span id="replay-result" x-show="replay" x-text="replay && ('matched ' + replay.matched + ', mismatched ' + replay.mismatched + ', not comparable ' + replay.not_comparable + ', adapter calls ' + replay.adapter_calls)"></span>
     </div>
-    <div class="monitor" x-show="replay" style="margin-top:6px"><template x-for="(l, i) in (replay && replay.lines) || []" :key="i"><div x-text="l"></div></template></div>
+    <div class="monitor" x-show="replay" style="margin-top:6px"><template x-for="(l, i) in (replay && replay.lines) || []" :key="i"><div x-text="plain(l)"></div></template></div>
     <div class="table-wrap" style="max-height:360px;overflow:auto"><table>
       <thead><tr><th>Seq</th><th>Type</th><th>Request</th><th>Call</th><th>State or control</th><th>Name</th><th>Reason</th><th>Result</th><th>Rules</th></tr></thead>
       <tbody><template x-for="r in trace.records || []" :key="r.seq">
         <tr class="clickable" tabindex="0" @click="openRecord(r)" @keydown.enter="openRecord(r)">
-          <td x-text="r.seq"></td><td x-text="r.type"></td><td class="mono" x-text="r.request_id || ''"></td><td class="mono" x-text="r.call_id || ''"></td>
-          <td x-text="r.state || r.control || ''"></td><td class="mono" x-text="r.name || ''"></td>
-          <td class="small" x-text="r.reason || ''"></td><td class="small" x-text="r.result_summary || ''"></td>
+          <td x-text="r.seq"></td><td x-text="plain(r.type)"></td><td class="mono" x-text="r.request_id || ''"></td><td class="mono" x-text="r.call_id || ''"></td>
+          <td x-text="plain(r.state || r.control || '')"></td><td x-text="toolText(r.name || '')"></td>
+          <td class="small" x-text="plain(r.reason || '')"></td><td class="small" x-text="plain(r.result_summary || '')"></td>
           <td><template x-for="x in (r.rule_ids || []).slice(0, 3)" :key="x"><span class="rule" x-text="x"></span></template></td>
         </tr></template></tbody>
     </table></div>
@@ -952,11 +1001,11 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
     <div>
       <template x-for="(r, i) in drawer.records" :key="i">
         <div>
-          <h3 x-text="'Record ' + r.seq + ': ' + (r.state || r.control || r.type)"></h3>
+          <h3 x-text="'Record ' + r.seq + ': ' + plain(r.state || r.control || r.type)"></h3>
           <template x-if="ruleList(r).length">
             <ul><template x-for="rid in ruleList(r)" :key="rid"><li class="small"><span class="rule" x-text="rid"></span> <span x-text="ruleText(rid)"></span></li></template></ul>
           </template>
-          <pre x-text="pretty(r)"></pre>
+          <dl class="kv record"><template x-for="(row, j) in recordRows(r)" :key="j"><div style="display:contents"><dt x-text="row[0]"></dt><dd x-text="row[1]"></dd></div></template></dl>
         </div>
       </template>
     </div>
@@ -964,14 +1013,14 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
   <!-- request -->
   <template x-if="drawer.kind === 'request' && drawer.data">
     <div>
-      <p><span class="chip opt" x-text="drawer.data.route || 'unrouted'"></span>
+      <p><span class="chip opt" x-text="routeText(drawer.data.route)"></span>
         <span class="chip" :class="chipClass(drawer.data.chip)" x-text="drawer.data.status_label"></span>
         <span class="small" x-show="drawer.data.note" x-text="drawer.data.note"></span></p>
       <dl class="kv">
         <dt>Employee</dt><dd class="mono" x-text="drawer.data.employee_id || '-'"></dd>
-        <dt>Channel</dt><dd x-text="drawer.data.channel"></dd>
+        <dt>Channel</dt><dd x-text="channelText(drawer.data.channel)"></dd>
         <dt>Decided by</dt><dd x-text="(drawer.data.decided_by || '-') + (drawer.data.confidence != null ? ', confidence ' + drawer.data.confidence : '')"></dd>
-        <dt>Held fields</dt><dd x-text="(drawer.data.held_fields || []).join(', ') || 'none'"></dd>
+        <dt>Held fields</dt><dd x-text="plain((drawer.data.held_fields || []).join(', ')) || 'none'"></dd>
         <dt>Case</dt><dd x-text="drawer.data.case_id ? drawer.data.case_id + ' with ' + assignees(drawer.data.assigned_to) : 'none'"></dd>
       </dl>
       <h3>Timeline</h3>
@@ -982,7 +1031,7 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
       </template></ol>
       <h3>Trace</h3>
       <p class="small"><a href="#" @click.prevent="openRequestTrace(drawer.data)" x-text="'Show the trace records of ' + drawer.data.request_id + ' in ' + ((drawer.data.trace && drawer.data.trace.run_id) || 'its run')"></a></p>
-      <template x-for="(r, i) in drawer.records" :key="i"><details><summary class="small" x-text="r.seq + ' ' + (r.state || r.control || r.type) + ' ' + (r.name || '')"></summary><pre x-text="pretty(r)"></pre></details></template>
+      <template x-for="(r, i) in drawer.records" :key="i"><details><summary class="small" x-text="r.seq + ' ' + plain(r.state || r.control || r.type) + ' ' + toolText(r.name || '')"></summary><dl class="kv record"><template x-for="(row, j) in recordRows(r)" :key="j"><div style="display:contents"><dt x-text="row[0]"></dt><dd x-text="row[1]"></dd></div></template></dl></details></template>
     </div>
   </template>
   <!-- profile -->
@@ -1002,7 +1051,7 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
       <div class="table-wrap" x-show="(drawer.data.history || []).length"><table>
         <thead><tr><th>Field</th><th>Old</th><th>New</th><th>When</th><th>Request</th></tr></thead>
         <tbody><template x-for="(h, i) in drawer.data.history || []" :key="i">
-          <tr><td><span x-text="h.field"></span> <span class="chip wait" x-show="h.held">Held</span></td>
+          <tr><td><span x-text="plain(h.field)"></span> <span class="chip wait" x-show="h.held">Held</span></td>
             <td class="mono small" x-text="h.held ? '-' : (h.old == null ? '-' : h.old)"></td>
             <td class="mono small" x-text="h.held ? 'not written: ' + (h.reason || 'held') : (h.new == null ? '-' : h.new)"></td>
             <td class="small" x-text="timeText(h.ts)"></td>

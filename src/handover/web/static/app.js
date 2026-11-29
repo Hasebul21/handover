@@ -37,6 +37,28 @@ const STATUS_TEXT = {
   cancelled: "Cancelled",
 };
 
+// Internal keys are written as words on the page: a route, a tool, an outcome or a field name
+// is never shown in its snake_case form.
+const ROUTE_TEXT = {
+  fund_request: "Fund request", leave_request: "Leave request", info_update: "Personal details",
+  meeting_request: "Meeting request", leave_report: "Leave report", dangerous_action: "Dangerous action",
+  other: "Other",
+};
+const TRIGGER_TEXT = { button: "Generate button", command: "command line", auto: "monthly schedule", chat: "chat message" };
+// Trace field names that read better in full than as words.
+const FIELD_TEXT = {
+  ts: "Time", seq: "Sequence", prev_hash: "Previous hash", run_id: "Run ID", request_id: "Request ID",
+  call_id: "Call ID", rule_ids: "Rule IDs", prompt_sha256: "Prompt SHA-256", max_cost_usd: "Most it may cost, USD",
+  cost_usd: "Cost, USD",
+};
+const SNAKE = /\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b/g;
+function plainWords(text) { return text == null ? "" : String(text).replace(SNAKE, (w) => w.replaceAll("_", " ")); }
+function capital(text) { return text ? text[0].toUpperCase() + text.slice(1) : text; }
+// An ISO time in UTC, as "2026-11-29 03:11:22 UTC".
+function utcText(text) {
+  return String(text).replace(/(\d{4}-\d\d-\d\d)T(\d\d:\d\d:\d\d)(?:\.\d+)?(?:\+00:00|Z)/g, "$1 $2 UTC");
+}
+
 function hashPage() {
   const id = (location.hash || "").replace(/^#\/?/, "").split("?")[0];
   return PAGES.some((p) => p.id === id) ? id : "dashboard";
@@ -68,7 +90,7 @@ document.addEventListener("alpine:init", () => {
     reports: {}, report: null, progress: {}, heartbeat: {},
     safety: {}, score: {}, runs: [], traceRun: null, trace: {}, replay: null, replayBusy: false,
     monitorLines: [],
-    tryScenarios: [], tryTitles: {}, rules: {},
+    tryScenarios: [], tryTitles: {}, rules: {}, tryWatch: null, tryLatest: null,
     resetAsk: false, toasts: [], drawer: { open: false, kind: null, title: "", data: null, records: [] },
     feed: null, lastEvent: null, timers: {}, waitAfter: null, pinnedRun: null,
 
@@ -76,6 +98,8 @@ document.addEventListener("alpine:init", () => {
       window.addEventListener("hashchange", () => this.go(hashPage(), false));
       setInterval(() => this.tick(), 1000);
       await Promise.all([this.loadMe(), this.loadHeader(), this.loadTry(), this.loadRules()]);
+      // The caption strip starts with the newest run's last step, not the first-use hint.
+      await this.loadRun();
       this.connect();
       this.go(this.page, false);
     },
@@ -142,7 +166,7 @@ document.addEventListener("alpine:init", () => {
       else if (r.control) this.caption = this.recordCaption(r) || this.caption;
       const line = [r.seq, r.type, r.request_id || "", r.call_id || "", r.state || r.control || "", r.name || "", (r.rule_ids || []).slice(0, 3).join(" ")]
         .filter((x) => x !== "").join("  ");
-      this.monitorLines = [line, ...this.monitorLines].slice(0, 200);
+      this.monitorLines = [plainWords(line), ...this.monitorLines].slice(0, 200);
       if (r.call_id) this.freshKeys = { ...this.freshKeys, ["c:" + r.call_id]: true };
       else this.freshKeys = { ...this.freshKeys, ["s" + r.seq]: true };
       this.later("run", () => this.loadRun(), 200);
@@ -152,14 +176,14 @@ document.addEventListener("alpine:init", () => {
     },
     recordCaption(r) {
       switch (r.control) {
-        case "route": return "Router: " + r.request_id + " is a " + r.route + " (" + (r.rule_ids || []).join(", ") + ")";
+        case "route": return "Router: " + r.request_id + " is a " + this.routeText(r.route).toLowerCase() + " (" + (r.rule_ids || []).join(", ") + ")";
         case "request_start": return "Request " + r.request_id + " starts";
-        case "request_end": return "Request " + r.request_id + " ends " + r.outcome;
+        case "request_end": return "Request " + r.request_id + " ends " + plainWords(r.outcome);
         case "notice_sent": return "Notice " + r.template + " sent to the sandbox outbox";
         case "case_saved": return "Case " + r.case_id + " saved for a person to decide";
         case "stop_requested": return "Stop requested by " + r.source;
         case "stop_acknowledged": return "Stop acknowledged in " + r.latency_ms + " ms";
-        case "run_summary": return "Run ended: " + r.outcome;
+        case "run_summary": return "Run ended: " + plainWords(r.outcome);
         default: return null;
       }
     },
@@ -169,6 +193,7 @@ document.addEventListener("alpine:init", () => {
         this.toast("Act as is now " + r.act_as);
       } else if (r.control === "portal_reset") {
         this.toast("The sandbox was reset");
+        this.caption = "";
         this.run = { cards: [], changes: [] };
         this.monitorLines = [];
         this.refresh();
@@ -259,6 +284,7 @@ document.addEventListener("alpine:init", () => {
     // ---------- loaders ----------
     async load(page) {
       try {
+        if (this.tryWatch && this.tryWatch.page === page) this.loadTryLatest();
         switch (page) {
           case "dashboard": this.dash = await this.api("/api/portal/dashboard"); break;
           case "chatbot": await Promise.all([this.loadChat(), this.loadRun(), this.loadSide(), this.loadMeetings()]); break;
@@ -327,8 +353,20 @@ document.addEventListener("alpine:init", () => {
         this.toast(PAGES.find((p) => p.id === page).name + ": " + err.message);
       }
     },
+    async loadTryLatest() {
+      const after = this.tryWatch.after;
+      const list = (await this.api("/api/portal/requests")).requests || [];
+      const fresh = list.filter((r) => r.request_id > after);
+      this.tryLatest = fresh.length ? fresh[fresh.length - 1] : null;
+    },
     async loadMe() {
       this.me = await this.api("/api/portal/me");
+      // An employee sees only their own data: drop whatever an HR view loaded before.
+      if (!this.me.is_hr) {
+        this.run = { cards: [], changes: [] };
+        this.outbox = []; this.cases = []; this.chat = { sessions: [] }; this.meetings = {};
+        this.caption = "";
+      }
       const p = await this.api("/api/portal/people");
       this.people = p.people;
       this.actAsChoice = p.act_as;
@@ -373,6 +411,7 @@ document.addEventListener("alpine:init", () => {
       try {
         await this.post("/api/act-as", { employee_id: this.actAsChoice });
         await this.loadMe();
+        await this.loadRun();
         this.connect();
         this.refresh();
       } catch (err) { this.toast("Act as: " + err.message); }
@@ -395,11 +434,18 @@ document.addEventListener("alpine:init", () => {
     },
     async tryIt(id) {
       try {
+        // The newest request before the drop: the first one after it is this Try it's request,
+        // and the Try it bar shows its status as it changes.
+        const known = (await this.api("/api/portal/requests")).requests || [];
+        this.tryWatch = { page: this.page, scenario_id: id, after: known.length ? known[0].request_id : "" };
+        this.tryLatest = null;
         await this.post("/api/demo/try/" + id, {});
+        // The page shows the employee the scenario is about, or everyone when it is about
+        // nobody on record, so the new request is always in view.
         const s = this.tryTitles[id];
-        if (s && s.employee_id) {
-          if (this.page === "fund") this.fundFilter.employee = s.employee_id;
-          if (this.page === "leave") this.leaveFilter.employee = s.employee_id;
+        if (s) {
+          if (this.page === "fund") this.fundFilter.employee = s.employee_id || "";
+          if (this.page === "leave") this.leaveFilter.employee = s.employee_id || "";
         }
         this.toast(id + " dropped in the inbox" + (this.header.loop_active ? "; the agent picks it up next" : "; start `handover run` so the agent picks it up"));
         this.load(this.page);
@@ -495,7 +541,7 @@ document.addEventListener("alpine:init", () => {
     // The heartbeat sentence from the server, split so the run ID can be a link.
     heartbeatParts() {
       const h = this.heartbeat || {};
-      const line = h.line || "";
+      const line = utcText(h.line || "");
       const id = h.run && h.run.run_id;
       if (!line) return [];
       const at = id ? line.indexOf(id) : -1;
@@ -509,6 +555,22 @@ document.addEventListener("alpine:init", () => {
 
     // ---------- view helpers (text only) ----------
     chipClass(c) { return CHIPS[c] || c || "grey"; },
+    plain(text) { return plainWords(text); },
+    routeText(r) { return r ? ROUTE_TEXT[r] || capital(plainWords(r)) : "Not routed"; },
+    // A tool name in words, capitalized; a model name such as anthropic/claude-haiku-5.5 as it is.
+    toolText(name) { return name && name.includes("_") ? capital(plainWords(name)) : (name || ""); },
+    channelText(c) { return { "chat:hr": "chat (HR)", email: "email", chat: "chat" }[c] || plainWords(String(c || "").replace(":", " ")); },
+    confidenceText(r) { return r.confidence == null ? (r.decided_by ? "by " + r.decided_by : "-") : String(r.confidence); },
+    triggerText(t) { return TRIGGER_TEXT[t] || plainWords(t); },
+    // A trace record as label and value rows, in words, for the drawer.
+    recordRows(r) {
+      const value = (v) => (v !== null && typeof v === "object"
+        ? JSON.stringify(v).replace(/["{}\[\]]/g, "").replaceAll(",", ", ").replaceAll(":", ": ")
+        : String(v));
+      return Object.entries(r || {})
+        .filter(([, v]) => v !== null && v !== undefined && v !== "")
+        .map(([k, v]) => [FIELD_TEXT[k] || capital(plainWords(k)), plainWords(utcText(value(v)))]);
+    },
     outcomeChip(o) { return OUTCOME_CHIPS[o] || "grey"; },
     stateChip() {
       return { running: "wait", stopping: "todo", stopped: "grey", idle: "ok", off: "grey" }[this.header.state] || "grey";
@@ -526,6 +588,7 @@ document.addEventListener("alpine:init", () => {
     statusText(s) { return STATUS_TEXT[s] || s; },
     scopeText() { return this.me.is_hr ? "everyone, as " + (this.me.label || this.me.employee_id) : "only " + this.me.employee_id + "'s own data"; },
     timeText(ts) { return ts ? ts.replace("T", " ").slice(0, 19) : ""; },
+    tryTitle(id) { return (this.tryTitles[id] || {}).title || ""; },
     pretty(r) { return JSON.stringify(r, null, 2); },
     pick(o, k) { return o && o[k] != null ? o[k] : "-"; },
     tryFor(page) { return TRY[page] || []; },
@@ -534,8 +597,8 @@ document.addEventListener("alpine:init", () => {
     },
     cardsNewestFirst() { return [...(this.run.cards || [])].reverse(); },
     cardTitle(c) {
-      if (c.kind === "call") return (c.call_kind === "model" ? "model call" : c.name) + " " + (c.call_id || "") + (c.request_id ? " · " + c.request_id : "");
-      return c.title + (c.request_id ? " · " + c.request_id : "");
+      if (c.kind === "call") return (c.call_kind === "model" ? "Model call" : this.toolText(c.name)) + " " + (c.call_id || "") + (c.request_id ? " · " + c.request_id : "");
+      return plainWords(c.title) + (c.request_id ? " · " + c.request_id : "");
     },
     chatTurns() {
       const out = [];
@@ -555,7 +618,9 @@ document.addEventListener("alpine:init", () => {
       if (d.shortfall_days != null) return "days " + d.working_days + ", balance " + d.remaining_days + ", shortfall " + d.shortfall_days;
       if (d.action_class) return "action: " + d.action_class.replaceAll("_", " ") + "; nothing was changed";
       if (d.unavailable) return d.unavailable.map((u) => u.employee_id + " " + (u.kind === "absent" ? "on leave" : u.kind) + " " + (u.dates || []).length + " days").join("; ");
-      return Object.keys(d).length ? JSON.stringify(d) : "-";
+      // Any other detail: its set values as words, or a dash when none is set.
+      const set = Object.entries(d).filter(([, v]) => v !== null && v !== undefined && v !== "");
+      return set.length ? set.map(([k, v]) => plainWords(k) + " " + plainWords(typeof v === "object" ? JSON.stringify(v).replace(/["{}\[\]]/g, "") : v)).join("; ") : "-";
     },
     flagText(f) { return typeof f === "string" ? f : (f.employee_id || "") + " " + (f.flag || f.kind || ""); },
     meetingText(e) { return (e.start || "").slice(11, 16) + " " + (e.team || e.title || "meeting") + " (" + (e.attendees || []).length + " people)"; },
@@ -565,11 +630,11 @@ document.addEventListener("alpine:init", () => {
       return [r.employee_id, r.day || r.date || (r.dates || []).join(", "), (r.class || r.kind || "").replaceAll("_", " "), (r.why || "").replaceAll("_", " ")].filter(Boolean).join(" · ");
     },
     ruleList(r) { return [...new Set([...(r.rule_ids || []), r.decider].filter((x) => x && this.rules[x]))]; },
-    ruleText(id) { const r = this.rules[id]; return r ? r.text + " (" + r.setting + ")" : ""; },
+    ruleText(id) { const r = this.rules[id]; return r ? r.text : ""; },
     balanceTiles() {
       const b = this.leave.balances || {};
       const id = this.leave.employee_id;
-      if (id && b[id]) return Object.entries(b[id]).map(([k, v]) => ({ k: k + " days left", v }));
+      if (id && b[id]) return Object.entries(b[id]).map(([k, v]) => ({ k: plainWords(k) + " days left", v }));
       return [{ k: "employees", v: Object.keys(b).length }];
     },
     calendarCells() {

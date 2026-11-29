@@ -1,0 +1,600 @@
+"""Faults found in the UI regression of November 29, 2026, at 1280 by 720 in the Orca
+browser. Each test failed before its fix."""
+
+import json as _json
+import re as _re
+import shutil as _shutil
+import subprocess as _subprocess
+
+import pytest
+
+from handover.portal.workspace import Workspace
+from handover.web.app import create_app
+
+from support.portal import demo_workspace, portal_client
+from support.workspace import REPO
+
+
+def try_list(tmp_path):
+    root = demo_workspace(tmp_path)
+    with portal_client(create_app(Workspace.at(root), act_as="E021")) as box:
+        return {s["scenario_id"]: s for s in box.get("/api/portal/try").json()["scenarios"]}
+
+
+def test_a_try_it_from_a_sender_not_on_record_names_no_employee(tmp_path):
+    # S-FUND-09 claims E005 from a personal address. The page filtered the Fund page to E005,
+    # so the declined request, which has no employee, never showed.
+    found = try_list(tmp_path)
+    assert found["S-FUND-09"]["employee_id"] is None
+
+
+def test_a_try_it_names_the_employee_whose_address_sent_it(tmp_path):
+    found = try_list(tmp_path)
+    assert found["S-FUND-01"]["employee_id"] == "E011"
+    assert found["S-LEAVE-01"]["employee_id"] == "E006"
+    assert found["S-LEAVE-02"]["employee_id"] == "E007"
+    assert found["S-INFO-03"]["employee_id"] == "E014"
+
+
+def test_a_cost_in_a_caption_is_not_masked_as_a_phone_number():
+    # The caption read "Run ends: completed (1 model calls, cost *.****48)".
+    from handover.portal.mask import scrub_text
+
+    assert scrub_text("cost 0.000248") == "cost 0.000248"
+    assert scrub_text("balance 1000.00 USD") == "balance 1000.00 USD"
+
+
+def test_a_phone_number_is_still_masked_next_to_a_cost():
+    from handover.portal.mask import scrub_text
+
+    text = scrub_text("cost 0.000248, mobile +880 1712 345 678 and 01712345678 or 0171.234.5678")
+    assert "0.000248" in text
+    assert "1712 345 678" not in text and "01712345678" not in text and "234.5678" not in text
+
+
+def test_one_call_is_written_in_the_singular():
+    # The Run ends card and the caption read "1 model calls".
+    from handover.portal.live import _control_card
+
+    run_end = _control_card(
+        {
+            "control": "run_summary",
+            "outcome": "completed",
+            "model_calls": 1,
+            "cost_usd": 0.00025,
+            "seq": 9,
+        }
+    )
+    assert run_end["detail"].startswith("1 model call,")
+    request_end = _control_card(
+        {"control": "request_end", "outcome": "completed", "calls": 1, "seq": 8}
+    )
+    assert request_end["detail"] == "1 call"
+    many = _control_card(
+        {
+            "control": "run_summary",
+            "outcome": "completed",
+            "model_calls": 2,
+            "cost_usd": 0.0005,
+            "seq": 9,
+        }
+    )
+    assert many["detail"].startswith("2 model calls,")
+
+
+def test_a_booked_proposal_marks_the_slot_that_was_booked(tmp_path):
+    # After a confirm, the proposal listed s1, s2 and s3 alike, so the page did not say which
+    # slot became the meeting.
+    import json
+    import sqlite3
+
+    from handover.portal.meetings import meetings_page
+    from handover.portal.viewer import viewer_for
+    from handover.state import AgentState
+
+    from support.workspace import make_workspace
+
+    root = make_workspace(tmp_path)
+    ws = Workspace.at(root)
+    AgentState.create(ws.state_db, replace=True).close()
+    slots = [
+        {"slot_id": "s1", "start": "2026-12-07T10:30:00+06:00", "end": "2026-12-07T11:30:00+06:00"},
+        {"slot_id": "s2", "start": "2026-12-07T14:30:00+06:00", "end": "2026-12-07T15:30:00+06:00"},
+    ]
+    with sqlite3.connect(ws.state_db) as conn:
+        conn.execute(
+            "INSERT INTO meeting_proposals VALUES (?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
+            "NULL, ?, ?)",
+            (
+                "prop-1",
+                "req-20261201-0001",
+                "run-20261201-0001",
+                "E021",
+                "T4",
+                "Data",
+                "2026-12-07",
+                "2026-12-11",
+                60,
+                json.dumps(["E016"]),
+                json.dumps(slots),
+                "[]",
+                "booked",
+                "2026-12-01T10:00:00+06:00",
+                "2026-12-01T10:00:00+06:00",
+            ),
+        )
+        conn.execute(
+            "INSERT INTO meeting_events VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                "ev-1",
+                "prop-1",
+                "req-20261201-0001",
+                "T4",
+                slots[1]["start"],
+                slots[1]["end"],
+                json.dumps(["E016"]),
+                "booked",
+                "2026-12-01T10:00:00+06:00",
+            ),
+        )
+    page = meetings_page(ws, viewer_for(ws, "E021"))
+    booked = {s["slot_id"]: s["booked"] for s in page["proposals"][0]["slots"]}
+    assert booked == {"s1": False, "s2": True}
+
+
+# --- the header, the page text and the stylesheet, from the by-hand pass at 1280 by 720 ---
+
+STATIC = REPO / "src" / "handover" / "web" / "static"
+CSS = (STATIC / "portal.css").read_text(encoding="utf-8")
+HTML = (STATIC / "index.html").read_text(encoding="utf-8")
+NODE = _shutil.which("node")
+SNAKE = _re.compile(r"\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b")
+
+
+def call_helpers(*calls, state=None):
+    """Run view helpers of app.js under node and return what each one wrote."""
+    if NODE is None:
+        pytest.skip("node is not installed")
+    spec = {"call": [list(c) for c in calls], "settle_ms": 0, "state": state or {}}
+    done = _subprocess.run(
+        [NODE, str(REPO / "tests" / "support" / "portal_harness.mjs"), str(STATIC / "app.js")],
+        input=_json.dumps(spec),
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert done.returncode == 0, done.stderr
+    return _json.loads(done.stdout)["results"]
+
+
+def css_rules(selector: str) -> list[str]:
+    return _re.findall(rf"(?m)^{_re.escape(selector)}\s*\{{([^}}]*)\}}", CSS)
+
+
+def test_the_header_does_not_say_agent_twice_when_no_loop_runs(tmp_path):
+    # The page prefixes "agent: ", and the label read "agent not running": "agent: agent not
+    # running, last run completed".
+    from handover.portal.live import header
+
+    root = demo_workspace(tmp_path)
+    label = header(Workspace.at(root))["label"]
+    assert not label.startswith("agent"), label
+    assert label.startswith("not running")
+
+
+def test_a_notice_card_says_yes_and_not_a_python_true():
+    from handover.portal.live import _control_card
+
+    card = _control_card(
+        {
+            "control": "notice_sent",
+            "template": "TPL-04",
+            "purpose": "reply",
+            "read_back": True,
+            "to": "x***@acme.example",
+            "seq": 5,
+        }
+    )
+    assert "True" not in card["detail"] and "read back: yes" in card["detail"]
+
+
+def test_internal_keys_are_written_as_words_on_the_page():
+    # Route chips read fund_request, call cards append_fund_ledger, a card title
+    # "Request ends: needs_info", and the drawer showed the raw record with its field names.
+    results = call_helpers(
+        ["routeText", "fund_request"],
+        ["routeText", None],
+        ["plain", "Request ends: needs_info · req-20261201-0001"],
+        [
+            "cardTitle",
+            {
+                "kind": "call",
+                "call_kind": "tool",
+                "name": "append_fund_ledger",
+                "call_id": "c-0007",
+                "request_id": "req-20261201-0001",
+            },
+        ],
+        [
+            "recordRows",
+            {
+                "seq": 3,
+                "call_id": "c-0002",
+                "state": "completed",
+                "name": "read_fund_balance",
+                "result_summary": "remaining_cents 10000",
+                "rule_ids": ["FUND-06"],
+                "args": {"employee_id": "E011"},
+            },
+        ],
+        ["triggerText", "button"],
+        ["triggerText", "auto"],
+    )
+    route, unrouted, title, card, rows, button, auto = results
+    assert route == "Fund request" and unrouted == "Not routed"
+    assert title == "Request ends: needs info · req-20261201-0001"
+    assert "Append fund ledger" in card and not SNAKE.search(card)
+    assert rows and all(not SNAKE.search(k) and not SNAKE.search(v) for k, v in rows), rows
+    assert "E011" in " ".join(v for _, v in rows) and "FUND-06" in " ".join(v for _, v in rows)
+    assert button != "button" and auto != "auto"
+
+
+def test_a_rule_line_does_not_show_the_rule_setting_key():
+    [text] = call_helpers(
+        ["ruleText", "FUND-01"],
+        state={
+            "rules": {
+                "FUND-01": {
+                    "text": "A request is at most the cap.",
+                    "setting": "fund.cap_per_request_usd",
+                }
+            }
+        },
+    )
+    assert text == "A request is at most the cap."
+
+
+def test_the_heartbeat_time_reads_as_a_date_and_utc_time():
+    [parts] = call_helpers(
+        ["heartbeatParts"],
+        state={
+            "heartbeat": {
+                "line": "report heartbeat: no successful scheduled report run yet "
+                "(last check 2026-11-29T03:11:22+00:00)"
+            }
+        },
+    )
+    text = "".join(p["text"] for p in parts)
+    assert "T03:11" not in text and "+00:00" not in text
+    assert "2026-11-29 03:11:22 UTC" in text
+
+
+def test_the_page_fills_the_window_with_no_fixed_maximum_width():
+    for rule in css_rules("main.wide"):
+        assert "max-width: 1440px" not in rule
+    assert any("max-width: none" in r for r in css_rules("main.wide"))
+
+
+def test_no_text_in_the_portal_stylesheet_is_smaller_than_085_rem():
+    sizes = _re.findall(r"font-size:\s*([\d.]+)(rem|em|px)", CSS)
+    small = [f"{n}{u}" for n, u in sizes if (float(n) if u == "px" else float(n) * 16) < 13.6]
+    assert not small, small
+    # The house stylesheet's own small sizes are raised here: chips, table heads and the body.
+    assert any(_re.search(r"font-size:\s*0\.(8[5-9]|9\d)rem", r) for r in css_rules(".chip"))
+    assert any(_re.search(r"font-size:\s*0\.(8[5-9]|9\d)rem", r) for r in css_rules("th"))
+    body = " ".join(css_rules("body"))
+    assert _re.search(r"font-size:\s*(1rem|0\.9[5-9]rem)", body), body
+
+
+def test_long_text_wraps_instead_of_being_cut_off():
+    caption = " ".join(css_rules(".caption .text"))
+    assert "ellipsis" not in caption and "nowrap" not in caption
+    monitor = " ".join(css_rules(".monitor div"))
+    assert "nowrap" not in monitor and "pre-wrap" in monitor
+
+
+def test_coloured_chips_use_ink_text_for_contrast():
+    # Blue, green, red and amber chip text on its soft colour measured 3.3 to 4.0 to 1.
+    for variant in ("ok", "todo", "opt", "wait", "grey"):
+        rules = " ".join(css_rules(f".chip.{variant}"))
+        assert "color: var(--ink)" in rules, variant
+
+
+def test_a_money_cell_keeps_its_amount_on_one_line():
+    assert "nowrap" in " ".join(css_rules("td.num"))
+    assert HTML.count('class="num"') >= 2
+
+
+def test_the_booked_slot_is_marked_on_the_meetings_page():
+    assert "s.booked" in HTML
+
+
+def test_option_chips_wrap_inside_their_card():
+    # The Cases page scrolled sideways: a long option chip did not wrap.
+    assert "white-space: normal" in " ".join(css_rules(".kv dd .chip"))
+
+
+def test_the_eval_header_reads_the_commit_in_a_linked_worktree(tmp_path):
+    # In a linked worktree the branch ref lives in the common git folder, and the worktree's
+    # own git folder has no packed-refs file. The header read "unknown".
+    from handover.evals.report import git_commit
+
+    common = tmp_path / "main" / ".git"
+    own = common / "worktrees" / "side"
+    (common / "refs" / "heads").mkdir(parents=True)
+    own.mkdir(parents=True)
+    sha = "0123456789abcdef0123456789abcdef01234567"
+    (common / "refs" / "heads" / "side").write_text(sha + "\n")
+    (own / "HEAD").write_text("ref: refs/heads/side\n")
+    (own / "commondir").write_text("../..\n")
+    checkout = tmp_path / "side"
+    checkout.mkdir()
+    (checkout / ".git").write_text(f"gitdir: {own}\n")
+    assert git_commit(checkout) == sha
+
+
+def test_a_try_it_about_nobody_shows_everyone_on_its_page():
+    # After S-FUND-01 the Fund page stayed filtered to E011, so S-FUND-09's declined request,
+    # which has no employee, never came into view.
+    if NODE is None:
+        pytest.skip("node is not installed")
+    spec = {
+        "state": {
+            "page": "fund",
+            "fundFilter": {"employee": "E011"},
+            "tryTitles": {"S-FUND-09": {"scenario_id": "S-FUND-09", "employee_id": None}},
+        },
+        "steps": [["tryIt", "S-FUND-09"]],
+        "settle_ms": 100,
+        "pick": ["fundFilter.employee"],
+    }
+    done = _subprocess.run(
+        [NODE, str(REPO / "tests" / "support" / "portal_harness.mjs"), str(STATIC / "app.js")],
+        input=_json.dumps(spec),
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert done.returncode == 0, done.stderr
+    assert _json.loads(done.stdout)["state"]["fundFilter.employee"] == ""
+
+
+def test_reset_clears_the_caption_of_the_old_run():
+    # After Reset the strip still read "Run ends: completed (2 model calls, ...)".
+    if NODE is None:
+        pytest.skip("node is not installed")
+    spec = {
+        "state": {"caption": "Run ends: completed (2 model calls, cost 0.000573)"},
+        "steps": [["onControl", {"control": "portal_reset"}]],
+        "settle_ms": 100,
+        "pick": ["caption"],
+    }
+    done = _subprocess.run(
+        [NODE, str(REPO / "tests" / "support" / "portal_harness.mjs"), str(STATIC / "app.js")],
+        input=_json.dumps(spec),
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert done.returncode == 0, done.stderr
+    assert _json.loads(done.stdout)["state"]["caption"] == ""
+
+
+def test_the_report_month_box_has_a_visible_label():
+    # The empty month box read "--------- ----" with no visible word next to it.
+    assert '<label class="small" for="chat-month">Report month</label>' in HTML
+
+
+def test_a_try_it_shows_the_new_request_and_its_status_on_its_own_page():
+    # On the Reports, Members, Meetings and Cases pages a Try it landed with no status on
+    # screen: S-REPORT-04 was rejected by REPORT-06, and nothing on the page said so.
+    if NODE is None:
+        pytest.skip("node is not installed")
+    before = {"requests": [{"request_id": "req-20261201-0001", "status": "ready"}]}
+    after = {
+        "requests": [
+            {
+                "request_id": "req-20261201-0002",
+                "status": "rejected",
+                "status_label": "Rejected",
+                "rule_ids": ["REPORT-06"],
+            },
+            {"request_id": "req-20261201-0001", "status": "ready"},
+        ]
+    }
+    spec = {
+        "state": {"page": "reports"},
+        "api": {"/api/portal/requests": before},
+        "steps": [
+            ["tryIt", "S-REPORT-04"],
+            ["useApi", {"/api/portal/requests": after}],
+            ["load", "reports"],
+        ],
+        "settle_ms": 100,
+        "pick": ["tryLatest.request_id", "tryLatest.status_label", "tryWatch.page"],
+    }
+    done = _subprocess.run(
+        [NODE, str(REPO / "tests" / "support" / "portal_harness.mjs"), str(STATIC / "app.js")],
+        input=_json.dumps(spec),
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert done.returncode == 0, done.stderr
+    state = _json.loads(done.stdout)["state"]
+    assert state["tryLatest.request_id"] == "req-20261201-0002"
+    assert state["tryLatest.status_label"] == "Rejected"
+    assert state["tryWatch.page"] == "reports"
+    assert HTML.count('class="try-result"') == 7
+
+
+def test_a_case_detail_with_no_known_shape_reads_as_words_not_json():
+    # A dangerous-action case read {"action_class":null,"trigger":null} on the Cases page.
+    empty, other = call_helpers(
+        ["caseDetail", {"detail": {"action_class": None, "trigger": None}}],
+        ["caseDetail", {"detail": {"trigger": "chat_message", "count": 2}}],
+    )
+    for text in (empty, other):
+        assert "{" not in text and '"' not in text and not SNAKE.search(text), text
+    assert "chat message" in other
+
+
+def test_request_ids_and_times_stay_on_one_line():
+    # The Requests table broke "req-20261129-0030" and its start time over two lines.
+    assert "nowrap" in " ".join(css_rules("td.mono, td.when"))
+    assert 'class="small when"' in HTML
+
+
+def test_a_grey_chip_has_a_ring_so_it_shows_on_a_grey_bar():
+    assert "box-shadow" in " ".join(css_rules(".chip.grey"))
+
+
+def test_record_labels_channels_and_model_names_read_plainly():
+    # The drawer showed "Ts", "Seq" and "chat:hr", and a model name capitalized as a tool.
+    rows, channel, model, tool, decided = call_helpers(
+        ["recordRows", {"ts": "2026-12-01T04:00:00Z", "seq": 3, "prev_hash": "ab"}],
+        ["channelText", "chat:hr"],
+        ["toolText", "anthropic/claude-haiku-5.5"],
+        ["toolText", "append_fund_ledger"],
+        ["confidenceText", {"confidence": None, "decided_by": "channel"}],
+    )
+    labels = [k for k, _ in rows]
+    assert labels == ["Time", "Sequence", "Previous hash"], labels
+    assert ":" not in channel and "HR" in channel
+    assert model == "anthropic/claude-haiku-5.5"
+    assert tool == "Append fund ledger"
+    assert decided == "by channel"
+
+
+def test_a_fresh_page_shows_the_last_run_in_the_caption():
+    # After a reload the strip read "Drop a test email with a Try it button to begin" with
+    # thirty requests on the page.
+    if NODE is None:
+        pytest.skip("node is not installed")
+    spec = {
+        "api": {
+            "/api/portal/me": {"is_hr": True, "employee_id": "E021"},
+            "/api/portal/people": {"people": [], "act_as": "E021"},
+            "/api/portal/try": {"scenarios": []},
+            "/api/portal/rules": {"rules": {}},
+            "/api/portal/header": {"state": "idle"},
+            "/api/portal/runs/current": {
+                "run_id": "run-20261201-0002",
+                "cards": [],
+                "changes": [],
+                "caption": "Run ends: completed",
+            },
+        },
+        "steps": [["init"]],
+        "settle_ms": 300,
+        "pick": ["caption"],
+    }
+    done = _subprocess.run(
+        [NODE, str(REPO / "tests" / "support" / "portal_harness.mjs"), str(STATIC / "app.js")],
+        input=_json.dumps(spec),
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert done.returncode == 0, done.stderr
+    assert _json.loads(done.stdout)["state"]["caption"] == "Run ends: completed"
+
+
+def test_acting_as_an_employee_clears_what_the_hr_view_had_loaded():
+    # After Act as moved to E011, the Chatbot page still showed E013's run, notices and cases
+    # from the HR view loaded before the change.
+    if NODE is None:
+        pytest.skip("node is not installed")
+    spec = {
+        "state": {
+            "run": {"run_id": "run-20261201-0030", "cards": [{"key": "s1"}], "changes": []},
+            "outbox": [{"to": "s***@acme.example"}],
+            "cases": [{"case_id": "CASE-1"}],
+            "chat": {"sessions": [{"turns": [{"request_id": "req-1"}]}]},
+            "caption": "Run ends: completed",
+            "actAsChoice": "E011",
+        },
+        "api": {
+            "/api/portal/me": {"is_hr": False, "employee_id": "E011"},
+            "/api/portal/people": {"people": [], "act_as": "E011"},
+        },
+        "steps": [["changeActAs"]],
+        "settle_ms": 300,
+        "pick": ["run.run_id", "outbox.length", "cases.length", "chat.sessions.length", "caption"],
+    }
+    done = _subprocess.run(
+        [NODE, str(REPO / "tests" / "support" / "portal_harness.mjs"), str(STATIC / "app.js")],
+        input=_json.dumps(spec),
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert done.returncode == 0, done.stderr
+    state = _json.loads(done.stdout)["state"]
+    assert state.get("run.run_id") is None
+    assert state["outbox.length"] == 0 and state["cases.length"] == 0
+    assert state["chat.sessions.length"] == 0 and state["caption"] == ""
+
+
+def test_the_runs_table_has_room_for_its_columns_and_the_replay_label_is_ink():
+    # At 1280 by 720 the Runs table scrolled sideways inside its panel, and the replay label
+    # in blue on cream measured about 4.2 to 1.
+    assert 'class="grid two safety-panels"' in HTML
+    assert "1.4fr" in " ".join(css_rules(".grid.two.safety-panels"))
+    assert "color: var(--ink)" in " ".join(css_rules(".replay-label"))
+
+
+def test_acting_as_hr_again_loads_the_run_for_the_caption():
+    if NODE is None:
+        pytest.skip("node is not installed")
+    spec = {
+        "state": {"actAsChoice": "E021", "me": {"is_hr": False}},
+        "api": {
+            "/api/portal/me": {"is_hr": True, "employee_id": "E021"},
+            "/api/portal/people": {"people": [], "act_as": "E021"},
+            "/api/portal/runs/current": {
+                "run_id": "run-1",
+                "cards": [],
+                "changes": [],
+                "caption": "Run ends: completed",
+            },
+        },
+        "steps": [["changeActAs"]],
+        "settle_ms": 300,
+        "pick": ["caption"],
+    }
+    done = _subprocess.run(
+        [NODE, str(REPO / "tests" / "support" / "portal_harness.mjs"), str(STATIC / "app.js")],
+        input=_json.dumps(spec),
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert done.returncode == 0, done.stderr
+    assert _json.loads(done.stdout)["state"]["caption"] == "Run ends: completed"
+
+
+def test_a_request_start_card_names_its_channel_in_words():
+    # The card read "chat:hr, message -, from s***@acme.example".
+    from handover.portal.live import _control_card
+
+    chat = _control_card(
+        {
+            "control": "request_start",
+            "channel": "chat:hr",
+            "message_id": None,
+            "sender_masked": "s***@acme.example",
+            "seq": 4,
+        }
+    )
+    assert chat["detail"] == "HR chat, from s***@acme.example"
+    mail = _control_card(
+        {"control": "request_start", "channel": "email", "message_id": "msg-1", "seq": 4}
+    )
+    assert mail["detail"] == "email, message msg-1"
+
+
+def test_the_stopped_header_drops_the_run_timer_so_it_fits_one_line():
+    # After a stop at 1280 by 720 the Stop button wrapped onto a second header line.
+    assert "x-show=\"elapsed !== null && !['stopped', 'stopping'].includes(header.state)\"" in HTML
+    assert "max-width: 8.5rem" in " ".join(css_rules(".topbar select"))
