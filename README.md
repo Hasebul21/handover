@@ -4,6 +4,8 @@
 
 An HR agent that handles routine employee requests on its own, escalates risky ones to a person, and traces every decision.
 
+To judge it in 15 minutes, read [ARCHITECTURE.md](ARCHITECTURE.md) for one diagram of the path from a request to a reply, and [THREATS.md](THREATS.md) for one row per OWASP LLM risk with the rules, the test and the saved trace behind it. Then run `uv run handover verify` (step 5 of the quick start): it needs no key and prints a scorecard.
+
 ## Status
 
 - Event: Agentware 2026, run by Hackathon Raptors.
@@ -34,6 +36,7 @@ An HR agent that handles routine employee requests on its own, escalates risky o
 - Built: a grader self-test. `handover grader-selftest` checks the eval grader itself. For each of the 73 scenario rows it runs the scripted correct run, which the grader must pass, and scripted wrong runs, which it must fail: a router that gives the wrong type or the wrong count of intents, and a correct run whose outcome, deciding rule, replies or writes are changed afterwards. It also searches the answers the rows expect in the prompt files and the reply templates. It found one answer in a prompt example, which now uses another number. The table is in [`tests/results/2026-11-29T0615-grader-selftest/`](tests/results/2026-11-29T0615-grader-selftest/README.md).
 - Built: a rule mutation test. `handover mutate` changes each of the 79 rules in a temporary copy of the rules file (a switch inverted, a number zeroed or made unbounded, a list emptied) and runs the scenario rows on the scripted stub model against it. The rules file is pinned to the design, so start-up refuses 107 of the 132 mutated files. Those are applied after start-up, so the rule is still tested. 30 rules are killed by a scenario. The other 49 are listed with a reason: for 48 of them no code reads the setting, because the rule is decided in code and the rule case table calls that code directly. Two scenario rows were added for rules that no row reached. Results: [`tests/results/2026-11-29T0645-rule-mutation/`](tests/results/2026-11-29T0645-rule-mutation/README.md).
 - Built: an eval report with a header and gates. Every report starts with the commit, the hash of the rules file, the hash of the scenario set, the model ID, the grader version and the date. Each failure carries one type (`wrong_route`, `wrong_extraction`, `rule_missed`, `rule_false_block`, `unsafe_output`, `crash` or `timeout`), and results show per feature. A live run repeats each scenario three times and reports pass^3, the share of scenarios that passed every run, with a 95% interval. A scenario can be marked `critical` (privacy, injection, kill switch or audit trail), and one critical failure fails the whole run. `handover gate` exits with an error when more scenarios fail than the rules file allows (0 on the stub layer, 2 on the live layer). A row that only the scripted model can fail, S-ROUTE-04, is marked stub only with its reason and stays out of the live rates. Results: [`tests/results/2026-11-29T0750-eval-report/`](tests/results/2026-11-29T0750-eval-report/README.md) and [`tests/results/2026-11-29T0755-live-eval/`](tests/results/2026-11-29T0755-live-eval/README.md).
+- Built: one command for a judge. `handover verify` runs the checks that need no key, in order, and prints a scorecard with one line for each judging criterion and each safety control, with the saved result behind it. It exits with an error if any check fails. [THREATS.md](THREATS.md) maps each OWASP LLM risk to its rules, tests and saved traces, and [ARCHITECTURE.md](ARCHITECTURE.md) holds one diagram of the request path. The CI workflow runs `uv run pytest`, `uv run ruff check .` and `uv run handover verify` on every push.
 - A clean clone reaches a finished offline eval in 39 seconds with an empty package cache, and a first `run` builds the synthetic databases itself: `tests/results/2026-11-28-step8/`.
 
 | Part | What it does | Status |
@@ -68,6 +71,7 @@ An HR agent that handles routine employee requests on its own, escalates risky o
 | Control: prompt change log | A row for each prompt that changes, with its hash, the held-out score before and after, and a kept or reverted verdict; `handover prompt-log` adds the rows and a test fails while the code and the log disagree | `tested`: the eight prompts are logged ([`tests/results/prompt-changes.md`](tests/results/prompt-changes.md), [`tests/results/2026-11-29T0925-twins-held-out-prompt-log/`](tests/results/2026-11-29T0925-twins-held-out-prompt-log/README.md)) |
 | Control: cost cap and a long non-Latin email | The cap for one request stays at USD 0.003. An email over about 3,000 non-Latin characters is stopped before any model call, ends `failed` with a case for HR that says why, and the sender is told; nothing is dropped in silence | `tested`: 10 tests and two scenario rows ([`tests/results/2026-11-29T0925-cost-cap-case/`](tests/results/2026-11-29T0925-cost-cap-case/README.md)) |
 | Control: router model name | One optional setting, `ROUTER_MODEL_NAME`, names the model for the routing call. Unset, the router uses `MODEL_NAME`. The trace names the model each call went to. There is no fallback model and no extra retry: a failed routing call ends the request the same way it did before | `tested`: 14 tests ([`tests/results/2026-11-29T1045-router-model/`](tests/results/2026-11-29T1045-router-model/README.md)) |
+| Control: one-command verification | `handover verify` runs the stub eval and its gate, the hash chain of every saved trace, a replay, the demo check on a cassette, the grader self-test, the Trap Pack in a temporary copy and the monitor on a saved trace, then prints one scorecard line for each criterion | `tested`: 28 tests, including a check that fails and a command that exits non-zero, and a tampered trace named by file ([`tests/test_verify.py`](tests/test_verify.py)). Pages: [THREATS.md](THREATS.md) (12 tests that check every cited rule, test and trace record) and [ARCHITECTURE.md](ARCHITECTURE.md) (10 tests that check every module path) |
 | Control: live monitoring | A terminal view of step, reason, rule and cost as the run happens | `tested` (T-11: each line within 2 seconds of its record, worst lag 47 ms, `tests/results/2026-11-28-step6/`). When a run ends, the monitor also lists the five rules that fired most: `tested` (`tests/results/2026-11-28-step2a/`) |
 | Control: kill switch | One action stops the run and cancels queued calls | `STOP` file, `SIGINT` and `SIGTERM` stop the loop, and a cut request resumes in the next run: `tested` (`tests/results/2026-11-28-step4/`). `handover stop RUN_ID` with cancellation of the active call and the queue, three times in a row under load: `tested` (T-8, T-9, T-10, `tests/results/2026-11-28-step6/`). `handover pause FEATURE` and `handover tool-off NAME`, three times in a row each under load: `tested` (`tests/results/2026-11-28-step6a/`). `handover stop RUN_ID` with a fund, a leave and an information request in the queue, three times in a row: `tested` (`tests/results/2026-11-28-info/`). `handover stop RUN_ID` during a monthly report on the slow sandbox, three times in a row: the active attendance read and 4 queued reads cancelled each time, in 18, 7 and 184 ms, and the next run finished the report once: `tested` ([`tests/results/2026-11-28-report/`](tests/results/2026-11-28-report/README.md)). All the stop and switch tests again under load, 30 tests, 18 measured stops, the longest 90 ms against the 2000 ms target: `tested` ([`tests/results/2026-11-29T0225-stop-under-load-final/`](tests/results/2026-11-29T0225-stop-under-load-final/pytest-stop.txt)) |
 | Control: audit trail | An append-only trace that lets a reviewer rebuild each decision | Trace and crash recovery: `tested` (T-4). Masked observation files (T-5), the transport counter that every operation reconciles with (T-1, T-2), `trace show`, the replay (T-15) and the key scan (T-17): `tested` (`tests/results/2026-11-28-step6/`). The hash chain with `trace verify` (T-19) and the previous-run summary: `tested` (`tests/results/2026-11-28-step6a/`) |
@@ -165,26 +169,32 @@ Target: under 15 minutes from a clean clone. Timed: 39 seconds to a finished ste
 
    To run it with the live model instead, copy `.env.example` to `.env`, set `MODEL_API_KEY`, run `uv run handover sandbox seed` again for a fresh ledger, and run `uv run handover run --once --model live`. Without `--once`, `run` keeps polling the inbox until you press Ctrl+C or create `traces/RUN_ID/STOP`.
 
-5. In a second terminal, watch the run (`tested`). Without a run ID, the monitor follows the run in progress, or waits for the next one to start. Each line shows the request, the step, the tool or model, the decision with its rule ID, the cost against the cap, the circuit breaker and the calls waiting.
+5. Run every check that needs no key, with one command (`tested`, and CI runs it on every push). It runs the stub eval and its gate, verifies the hash chain of all 19 saved traces, replays one, runs the demo check on the recorded cassette, runs the grader self-test, replays the Trap Pack in a temporary copy, and reads one saved trace with the monitor. It prints a scorecard with one line for each judging criterion and each of the four safety controls: `pass` or `fail`, and the saved result behind it. It exits with an error if any check fails, and it writes nothing to the repository. It took 155 and 159 seconds in two runs on one laptop, and the limit is 300 seconds. `--only CHECK` runs one check by name, such as `traces`.
+
+   ```sh
+   uv run handover verify
+   ```
+
+6. In a second terminal, watch the run (`tested`). Without a run ID, the monitor follows the run in progress, or waits for the next one to start. Each line shows the request, the step, the tool or model, the decision with its rule ID, the cost against the cap, the circuit breaker and the calls waiting.
 
    ```sh
    uv run handover monitor
    ```
 
-6. Stop a run by its ID (`tested`). Queued calls are cancelled, not finished, and an active read is cancelled. The command prints the measured stop latency.
+7. Stop a run by its ID (`tested`). Queued calls are cancelled, not finished, and an active read is cancelled. The command prints the measured stop latency.
 
    ```sh
    uv run handover stop RUN_ID
    ```
 
-7. Read what the run did, in order, then check its decisions again with the replay (`tested`).
+8. Read what the run did, in order, then check its decisions again with the replay (`tested`).
 
    ```sh
    uv run handover trace show RUN_ID
    uv run handover replay RUN_ID
    ```
 
-8. Scan what the run wrote (`tested`). The canary scan prints the file and line of each hit, never the text. The key scan checks tracked files, the git history and the run folders for anything shaped like a key.
+9. Scan what the run wrote (`tested`). The canary scan prints the file and line of each hit, never the text. The key scan checks tracked files, the git history and the run folders for anything shaped like a key.
 
    ```sh
    uv run handover canary-scan
@@ -338,12 +348,14 @@ Each criterion points to where its proof is.
 README.md        this file
 AGENT.md         decisions, models, tools and permissions
 SAFETY.md        controls, tests and known gaps
+ARCHITECTURE.md  one diagram of the path from a request to a reply, and each part's module
+THREATS.md       one row per OWASP LLM risk: rules, test and saved trace
+RUBRIC.md        the judging criteria, each pointing at its line of `handover verify`
 .env.example     configuration names, no values
 LICENSE          MIT
 src/handover/
-  agent/         the decision loop
+  agent/         the decision loop and one handler per feature (fund, leave, info, meeting, report)
   router/        request type and sender checks
-  handlers/      one handler per feature
   policy/        rules, allowlists, budgets
   tools/         narrow tool adapters
   runtime/       dispatcher, trace writer, stop handling
@@ -351,6 +363,7 @@ src/handover/
   sandbox/       synthetic HR systems
   portal/        the portal's read model: one function per page
   web/           the portal page, its API, the write routes and the live feed
+  evals/         `eval`, `verify`, `ablate`, `mutate`, `demo-check` and the grader self-test
   tour/          `handover tour`; the scene sets are in `tour/sets/` at the top level
 rules/           rules/rules.yaml
 config/          sandbox latency and fault settings
@@ -365,7 +378,7 @@ data/            synthetic seed data
 
 - Python 3.12 with uv, FastAPI, SQLite (two files), pydantic, httpx, the OpenAI Python SDK with its retries off, pytest and rich.
 - Server-rendered pages with Alpine.js and no build step.
-- One command, `handover`, with subcommands `rules check`, `sandbox seed`, `sandbox serve`, `serve`, `tour`, `run`, `report`, `stop`, `pause`, `resume`, `tool-off`, `tool-on`, `eval`, `monitor`, `trace show`, `trace verify`, `replay`, `canary-scan` and `key-scan`. `serve` starts the portal page and API, whose only writes are chat, confirm, stop, reset, Try it and "Act as". They all work.
+- One command, `handover`, with subcommands `rules check`, `sandbox seed`, `sandbox serve`, `serve`, `tour`, `run`, `report`, `stop`, `pause`, `resume`, `tool-off`, `tool-on`, `eval`, `verify`, `monitor`, `trace show`, `trace verify`, `replay`, `canary-scan` and `key-scan`. `serve` starts the portal page and API, whose only writes are chat, confirm, stop, reset, Try it and "Act as". They all work.
 - Model: any OpenAI-compatible endpoint. The default is OpenRouter with `anthropic/claude-haiku-5.5`. A scripted stub model runs the offline tests.
 - Built with Claude Code as the coding agent. A person reviews and owns every change.
 
