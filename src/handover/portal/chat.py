@@ -52,7 +52,11 @@ def chat_page(ws: Workspace, viewer: Viewer) -> dict[str, Any]:
                 "status_label": row["status_label"],
                 "chip": row["chip"],
                 "started_at": row["started_at"],
-                "replies": scrub(replies.get(info.request_id, [])),
+                # Only the reply to the HR user: invites and notices to other people are
+                # in the Outbox panel, and repeating them here showed one text five times.
+                "replies": scrub(
+                    [r for r in replies.get(info.request_id, []) if r["kind"] == "reply"]
+                ),
             }
         )
     return {"sessions": list(sessions.values())}
