@@ -1,0 +1,49 @@
+# An optional route: `docker compose up` builds the image, seeds the sandbox once, serves the
+# portal on http://127.0.0.1:8730/ and runs the agent on the scripted stub model, with no key.
+# For the live model, set MODEL_API_KEY in your local .env and run
+# `HANDOVER_MODEL=live docker compose up`. The key reaches the agent at run time through
+# env_file and is never part of the image. The run-time folders live in named volumes, not in
+# the repository.
+
+x-workspace: &workspace
+  - handover-data:/app/data
+  - handover-mailbox:/app/mailbox
+  - handover-traces:/app/traces
+  - handover-outputs:/app/outputs
+
+services:
+  portal:
+    build: .
+    image: handover
+    init: true
+    command:
+      - sh
+      - -c
+      - "[ -f data/hr_sandbox.db ] || uv run handover sandbox seed; exec uv run handover serve --host 0.0.0.0"
+    ports:
+      - "127.0.0.1:8730:8730"
+    volumes: *workspace
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8730/', timeout=2)"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  agent:
+    build: .
+    image: handover
+    init: true
+    depends_on:
+      portal:
+        condition: service_healthy
+    command: ["uv", "run", "handover", "run", "--model", "${HANDOVER_MODEL:-stub}"]
+    env_file:
+      - path: .env
+        required: false
+    volumes: *workspace
+
+volumes:
+  handover-data:
+  handover-mailbox:
+  handover-traces:
+  handover-outputs:

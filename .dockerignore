@@ -1,0 +1,45 @@
+# Secrets and private files never enter the image. The image gets .env.example only.
+**/.env
+**/.env.*
+!.env.example
+# Hidden files and folders stay out, except the few the image needs.
+**/.*
+!.env.example
+!.python-version
+!.agentware.toml
+!**/.gitkeep
+
+# Version control, tool state and local environments
+.git
+.github
+.claude
+.remember
+CLAUDE.md
+.devcontainer
+**/.venv
+**/venv
+
+# Caches and OS files
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.ruff_cache
+.mypy_cache
+**/.DS_Store
+**/.scratch
+
+# Run-time output. The folders stay, the files do not.
+archive
+**/data
+**/*.db
+**/*.raw
+**/raw
+mailbox/*/*
+!mailbox/*/.gitkeep
+traces/*
+!traces/examples
+!traces/.gitkeep
+outputs/cases/*
+!outputs/cases/.gitkeep
+outputs/reports/*
+!outputs/reports/.gitkeep
