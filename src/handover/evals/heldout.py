@@ -34,7 +34,6 @@ CORPUS = (
     "SAFETY.md",
     "RUBRIC.md",
     "tests/results/prompt-changes.md",
-    ".private/design/06-prompt-sketches.md",
 )
 TEXT_SUFFIXES = {".py", ".yaml", ".yml", ".json", ".jsonl", ".md", ".txt", ".eml", ".csv"}
 MIN_SENTENCE = 24

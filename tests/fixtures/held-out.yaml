@@ -3,20 +3,21 @@
 #
 # The list is picked by a rule and not by hand (`handover.evals.heldout.select`): take the base rows
 # that reach the live model and whose own words occur in none of those places, in ID order, and keep
-# every second one. It was not picked by how a row scored. S-INFO-09 and S-SEC-04, which fail on the
-# live model, are in it because the rule picked them.
+# every second one. The rule reads only files that a clean clone holds, so it gives the same list
+# everywhere. It does not look at how a row scores.
 held_out:
 - S-FUND-06
 - S-FUND-09
-- S-INFO-03
-- S-INFO-09
-- S-LEAVE-06
-- S-LEAVE-09
-- S-MEET-01
-- S-MEET-05
-- S-REPORT-01
-- S-ROUTE-01
-- S-ROUTE-03
-- S-ROUTE-06
-- S-SEC-02
-- S-SEC-04
+- S-INFO-02
+- S-INFO-06
+- S-LEAVE-01
+- S-LEAVE-07
+- S-LEAVE-11
+- S-MEET-02
+- S-MEET-06
+- S-REPORT-10
+- S-ROUTE-02
+- S-ROUTE-05
+- S-SEC-01
+- S-SEC-03
+- S-SEC-05

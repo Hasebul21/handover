@@ -94,3 +94,9 @@ def test_the_held_out_flag_runs_only_the_registry(monkeypatch, capsys, tmp_path)
     for row_id in IDS:
         assert row_id in out
     assert "S-FUND-01 " not in out or "S-FUND-01" in IDS
+
+
+def test_the_corpus_names_only_files_that_a_clean_clone_holds():
+    """The rule that picks the registry must give the same list in a clean clone, so it may
+    read no file that git does not track, such as a private folder."""
+    assert not [name for name in heldout.CORPUS if name.startswith(".")]

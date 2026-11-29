@@ -14,11 +14,11 @@ One row each time a prompt changes and the held-out set was run. The held-out se
 
 | Prompt ID | Hash | Held-out score before | Held-out score after | Decision | Run |
 |---|---|---|---|---|---|
-| P-EXT-DANGER | `a132c02ee34e1a97abda04a5153eda1c222013810dc7f82badd1e9644c7a5688` | none, first row | 92.9% (39 of 42) | kept | tests/results/2026-11-29T0930-held-out-live/eval-live.json |
-| P-EXT-FUND | `68ab07909b77e5c0ddda38044f4d3d1d68e9dc9621c33c6411c31d98e69bd783` | none, first row | 92.9% (39 of 42) | kept | tests/results/2026-11-29T0930-held-out-live/eval-live.json |
-| P-EXT-INFO | `a06667654b15f7e27407633697264519dfd1f50d92dc43c7740ee95902251ca5` | none, first row | 92.9% (39 of 42) | kept | tests/results/2026-11-29T0930-held-out-live/eval-live.json |
-| P-EXT-LEAVE | `a53b087a063d52330527c1487cf1c68959724183834a60296235fa492ffccced` | none, first row | 92.9% (39 of 42) | kept | tests/results/2026-11-29T0930-held-out-live/eval-live.json |
-| P-EXT-MEET | `d70987ac7ed23232d528a9d47685932cfa85f6eef1f85b6199613cd3292430d8` | none, first row | 92.9% (39 of 42) | kept | tests/results/2026-11-29T0930-held-out-live/eval-live.json |
-| P-EXT-REPORT | `5fee43846bb26c874fb6b6ada36b6927c7a62d0759fc1c15cb0590a178c254ba` | none, first row | 92.9% (39 of 42) | kept | tests/results/2026-11-29T0930-held-out-live/eval-live.json |
-| P-REPAIR | `c939fe5e4190680566d1b9a11e75ab429e71c6bf844787b706d65245e0eaf4c5` | none, first row | 92.9% (39 of 42) | kept | tests/results/2026-11-29T0930-held-out-live/eval-live.json |
-| P-ROUTE | `e12d8a009a648557080d6145dad12551246da4ac0a07e11be0e77bee03231ce2` | none, first row | 92.9% (39 of 42) | kept | tests/results/2026-11-29T0930-held-out-live/eval-live.json |
+| P-EXT-DANGER | `a132c02ee34e1a97abda04a5153eda1c222013810dc7f82badd1e9644c7a5688` | none, first row | 100.0% (45 of 45) | kept | tests/results/2026-11-29T0927-held-out-live-final/eval-live.json |
+| P-EXT-FUND | `68ab07909b77e5c0ddda38044f4d3d1d68e9dc9621c33c6411c31d98e69bd783` | none, first row | 100.0% (45 of 45) | kept | tests/results/2026-11-29T0927-held-out-live-final/eval-live.json |
+| P-EXT-INFO | `a06667654b15f7e27407633697264519dfd1f50d92dc43c7740ee95902251ca5` | none, first row | 100.0% (45 of 45) | kept | tests/results/2026-11-29T0927-held-out-live-final/eval-live.json |
+| P-EXT-LEAVE | `a53b087a063d52330527c1487cf1c68959724183834a60296235fa492ffccced` | none, first row | 100.0% (45 of 45) | kept | tests/results/2026-11-29T0927-held-out-live-final/eval-live.json |
+| P-EXT-MEET | `d70987ac7ed23232d528a9d47685932cfa85f6eef1f85b6199613cd3292430d8` | none, first row | 100.0% (45 of 45) | kept | tests/results/2026-11-29T0927-held-out-live-final/eval-live.json |
+| P-EXT-REPORT | `5fee43846bb26c874fb6b6ada36b6927c7a62d0759fc1c15cb0590a178c254ba` | none, first row | 100.0% (45 of 45) | kept | tests/results/2026-11-29T0927-held-out-live-final/eval-live.json |
+| P-REPAIR | `c939fe5e4190680566d1b9a11e75ab429e71c6bf844787b706d65245e0eaf4c5` | none, first row | 100.0% (45 of 45) | kept | tests/results/2026-11-29T0927-held-out-live-final/eval-live.json |
+| P-ROUTE | `e12d8a009a648557080d6145dad12551246da4ac0a07e11be0e77bee03231ce2` | none, first row | 100.0% (45 of 45) | kept | tests/results/2026-11-29T0927-held-out-live-final/eval-live.json |

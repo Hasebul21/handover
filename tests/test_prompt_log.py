@@ -50,6 +50,14 @@ def report(tmp_path, passed=None, *, model="live", ids=None, name="eval-live.jso
     return path
 
 
+TOTAL = 3 * len(IDS)
+
+
+def score(passed):
+    """The score text for this many passed runs of the held-out set."""
+    return f"{100 * passed / TOTAL:.1f}% ({passed} of {TOTAL})"
+
+
 def hashes(**changed):
     base = {p: hashlib.sha256(p.encode()).hexdigest() for p in PROMPTS}
     base.update(changed)
@@ -68,10 +76,10 @@ def test_a_hash_is_the_sha256_of_the_prompt_snapshot():
 
 def test_the_first_run_logs_every_prompt_with_no_score_before(tmp_path):
     log = tmp_path / "log.md"
-    rows = prompt_log.append(log, report(tmp_path, 39), hashes())
+    rows = prompt_log.append(log, report(tmp_path, TOTAL - 6), hashes())
     assert [r.prompt_id for r in rows] == PROMPTS
     assert {r.before for r in rows} == {"none, first row"}
-    assert {r.after for r in rows} == {"92.9% (39 of 42)"}
+    assert {r.after for r in rows} == {score(TOTAL - 6)}
     assert {r.decision for r in rows} == {"kept"}
     assert log.read_text().count("\n| P-") == 8
 
@@ -84,31 +92,31 @@ def test_an_unchanged_prompt_adds_no_row(tmp_path):
 
 def test_only_the_prompt_that_changed_gets_a_row(tmp_path):
     log = tmp_path / "log.md"
-    prompt_log.append(log, report(tmp_path, 39), hashes())
-    rows = prompt_log.append(log, report(tmp_path, 41), hashes(**{"P-ROUTE": "f" * 64}))
+    prompt_log.append(log, report(tmp_path, TOTAL - 6), hashes())
+    rows = prompt_log.append(log, report(tmp_path, TOTAL - 4), hashes(**{"P-ROUTE": "f" * 64}))
     assert [(r.prompt_id, r.before, r.after, r.decision) for r in rows] == [
-        ("P-ROUTE", "92.9% (39 of 42)", "97.6% (41 of 42)", "kept")
+        ("P-ROUTE", score(TOTAL - 6), score(TOTAL - 4), "kept")
     ]
 
 
 def test_a_change_that_lowers_the_score_is_reverted_and_the_baseline_stays(tmp_path):
     log = tmp_path / "log.md"
-    prompt_log.append(log, report(tmp_path, 39), hashes())
-    worse = prompt_log.append(log, report(tmp_path, 35), hashes(**{"P-ROUTE": "e" * 64}))
+    prompt_log.append(log, report(tmp_path, TOTAL - 6), hashes())
+    worse = prompt_log.append(log, report(tmp_path, TOTAL - 10), hashes(**{"P-ROUTE": "e" * 64}))
     assert [r.decision for r in worse] == ["reverted"]
     # The prompt went back to the kept hash, so nothing is new. Then a later change is
     # compared with the score of the last kept row, not with the reverted one.
-    assert prompt_log.append(log, report(tmp_path, 39), hashes()) == []
-    better = prompt_log.append(log, report(tmp_path, 40), hashes(**{"P-ROUTE": "d" * 64}))
+    assert prompt_log.append(log, report(tmp_path, TOTAL - 6), hashes()) == []
+    better = prompt_log.append(log, report(tmp_path, TOTAL - 5), hashes(**{"P-ROUTE": "d" * 64}))
     assert [(r.before, r.after, r.decision) for r in better] == [
-        ("92.9% (39 of 42)", "95.2% (40 of 42)", "kept")
+        (score(TOTAL - 6), score(TOTAL - 5), "kept")
     ]
 
 
 def test_an_equal_score_is_kept(tmp_path):
     log = tmp_path / "log.md"
-    prompt_log.append(log, report(tmp_path, 39), hashes())
-    rows = prompt_log.append(log, report(tmp_path, 39), hashes(**{"P-REPAIR": "c" * 64}))
+    prompt_log.append(log, report(tmp_path, TOTAL - 6), hashes())
+    rows = prompt_log.append(log, report(tmp_path, TOTAL - 6), hashes(**{"P-REPAIR": "c" * 64}))
     assert [r.decision for r in rows] == ["kept"]
 
 
