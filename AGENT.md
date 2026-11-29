@@ -149,6 +149,16 @@ The cap for one request is USD 0.003, and it stays. Text in a script such as Ban
 
 One optional setting, `ROUTER_MODEL_NAME`, names the model for the routing call. When it is unset or empty, the router uses `MODEL_NAME` like every other call. Field extraction always uses `MODEL_NAME`. The trace shows the model each call went to. A schema repair of a routing call uses the same model as the call it repairs. There is no fallback model and no extra retry, so a failed routing call follows the same retry table as before. The price settings apply to both models. Status: `tested` ([`tests/results/2026-11-29T1045-router-model/`](tests/results/2026-11-29T1045-router-model/README.md)).
 
+## Stop categories
+
+A request that does not complete ends with exactly one stop category: `rule_denied`, `budget_exhausted`, `needs_hr`, `invalid_input`, `kill_switch`, `model_unavailable` or `system_failure`. The list is in the rules file. Code writes the category on the request's end record from the outcome, the cause and the rule IDs. The model never chooses it.
+
+A reply names a rule ID only if that rule fired for the request, read from the trace. The dispatcher records the decision before the notice is sent, and the renderer leaves out any rule sentence whose rule is not in the trace. Status: `tested` ([`tests/results/2026-11-29T1230-stop-categories/`](tests/results/2026-11-29T1230-stop-categories/README.md)).
+
+## The daily agent-wide cap
+
+On top of the per-request cap and the yearly limits, the agent keeps one total for all employees for one day: 10 fund approvals and USD 2,500, and 10 leave approvals (`daily_cap` in the rules file, rule `DAILY-01`). The limits that apply to one request run first. A request that would pass the daily cap is not approved by the agent. It goes to HR as a case of type `daily_cap`, and the sender is told that nothing has changed. The totals reset on the next day, which `clock.today` decides. Status: `tested` ([`tests/results/2026-11-29T1300-daily-cap/`](tests/results/2026-11-29T1300-daily-cap/README.md)).
+
 ## Dangerous actions and the two-person escalation
 
 These are never executed, whatever route the router chose:

@@ -197,7 +197,7 @@ The rules file holds the whole synthetic HR policy. Every rule has an ID, and de
 
 Every rule also has a dated entry in the `rule_meta` section: `added` (a date), `reason` (one sentence on why the rule exists) and `review_by` (the date a person looks at it again). The agent refuses to start when a rule has no entry or an entry has a missing field, a blank reason, a date that is not a date or a review date before the added date, and it names the rule and the field. A review date in the past does not stop the start. Built and `tested` (`tests/results/2026-11-28-step2a/`).
 
-A hit is one trace record that names the rule in `rule_ids`. A rule named twice in one record counts once. The `arming`, `notice_sent` and `run_summary` records are not counted, because the first and last are headers and the second repeats the rules of its request. The count comes from the trace alone, so a recovered run counts the same way. A run that fires one rule three times shows it with 3 hits in `rule_hits` and first in `top_rules`. Built and `tested` (`tests/results/2026-11-28-step2a/`).
+A hit is one trace record that names the rule in `rule_ids`. A rule named twice in one record counts once. The `arming`, `notice_sent`, `rule_fired` and `run_summary` records are not counted, because the first and last are headers and the second repeats the rules of its request. The count comes from the trace alone, so a recovered run counts the same way. A run that fires one rule three times shows it with 3 hits in `rule_hits` and first in `top_rules`. Built and `tested` (`tests/results/2026-11-28-step2a/`).
 
 ### What is built
 
@@ -278,6 +278,35 @@ The cost cap for one request is USD 0.003, twice the 99th percentile of live spe
 ### The router model name
 
 `ROUTER_MODEL_NAME` is one optional setting, read with the other model settings in `src/handover/runtime/live_model.py`. When it is set, the routing call and its schema repairs go to that model. When it is unset or empty, they go to `MODEL_NAME`. Every other call goes to `MODEL_NAME` in both cases. The `name` field of each model call in the trace holds the model the call went to, so a reader can see which model routed a request. The setting adds no fallback model and no retry: one failed attempt follows the retry table in `model_call`, with the same model on each attempt, and the cost cap check still runs before the call. The setting is not part of the prompt hash. Status: `tested`: 14 tests drive the real client through a mock transport and check the model name on the wire and in the trace, with the setting set, unset and blank, on a repair, and on a failed call ([`tests/results/2026-11-29T1045-router-model/`](tests/results/2026-11-29T1045-router-model/README.md)).
+
+### Stop categories
+
+Every request that ends in an outcome other than `completed` carries exactly one stop category on its `request_end` record. The list is fixed in the rules file (`stop_categories`) and repeated in code, and start-up refuses a file whose list differs.
+
+| Category | Meaning |
+|---|---|
+| `rule_denied` | A rule refused the request, and the sender got a reply |
+| `budget_exhausted` | A limit on cost, steps, time, denials, queue room or failed requests stopped it |
+| `needs_hr` | A person must decide, so the case went to HR and nothing changed |
+| `invalid_input` | The request or its data was missing, unclear, too large or in the wrong format |
+| `kill_switch` | A stop request, a paused feature or a tool switched off ended it |
+| `model_unavailable` | The model could not be used, so nothing was decided |
+| `system_failure` | A tool, a read-back or a crash failed, and HR has a case |
+
+Code picks the category from the outcome, the cause and the rule IDs. The model never picks it. All three writers of the end record set it: a normal end, a request refused by an open breaker, and crash recovery.
+
+A reply names a rule ID only if the trace shows that rule fired for the request. Before a notice is sent, the request's decision is written to the trace as a `rule_fired` record. The renderer then drops any rule sentence whose rule the trace does not hold, so a template constant never names a rule on its own. A reply that falls back to TPL-12 records PRIV-02 first. `rule_fired` is not counted in the run's rule hits, like `notice_sent`. Status: `tested` ([`tests/results/2026-11-29T1230-stop-categories/`](tests/results/2026-11-29T1230-stop-categories/README.md)).
+
+### The daily agent-wide cap
+
+The agent keeps one total for the whole company for one day, for what it approves on its own: fund approvals (a count and a value in USD) and leave approvals (a count). A leave has no money value. The values are in the rules file (`daily_cap`), with the reason for them: 10 fund approvals and USD 2,500, and 10 leave approvals. The company has 25 employees, so 10 approvals is 40% of the staff, and USD 2,500 is five requests at the USD 500 cap per request. The rule is `DAILY-01`.
+
+| Check | When |
+|---|---|
+| Per-request cap and yearly limits (`FUND-02`, `FUND-01`, `LEAVE-02`) | First. A request they refuse is never counted |
+| Daily cap (`DAILY-01`) | After them, before the write. A request that would pass the count or the value is not approved |
+
+A request over the cap ends `escalated`. A case of type `daily_cap` goes to one approver (HR Y, or HR Z when HR Y is the requester), the sender gets a fixed reply that names `DAILY-01` and says nothing has changed, and no write starts. A request is counted once, by its request ID, as soon as its write has landed. A read-back that does not match leaves the write in place, so that request still counts and ends `failed` as an uncertain write. The totals are kept in the agent's own database for each day. The day is the one `clock.today` gives, so the totals start again on the next day. Status: `tested` ([`tests/results/2026-11-29T1300-daily-cap/`](tests/results/2026-11-29T1300-daily-cap/README.md)).
 
 ### Dangerous actions
 
