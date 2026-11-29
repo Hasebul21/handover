@@ -50,15 +50,22 @@ class KeyedScriptedModel:
     def __init__(self, book: dict[str, list[Reply | Fail]]) -> None:
         self._book = book
         self._current: ScriptedModel | None = None
+        self._key = ""
+        # Every prompt this model was given, as (message key, the text of its messages). The
+        # eval grader reads it to check what a model could have seen. It is never traced.
+        self.prompts: list[tuple[str, str]] = []
 
     def select(self, key: str) -> None:
         """Play back the script of this message. Called before each request."""
+        self._key = key
         self._current = ScriptedModel(list(self._book.get(key, [])), name=self.name)
 
     def max_cost_usd(self, request: ModelRequest) -> float:
         return self._current.max_cost_usd(request) if self._current else 0.0
 
     async def complete(self, request: ModelRequest) -> ModelReply:
+        text = "\n".join(str(m.get("content", "")) for m in request.messages)
+        self.prompts.append((self._key, text))
         if self._current is None or self._current.remaining <= 0:
             if self._current is not None:
                 self._current.requests.append(request)

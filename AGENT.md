@@ -133,6 +133,10 @@ A timed-out read gets 2 attempts. A run is limited to 60 steps and 30 minutes. A
 
 The model copies words from the sender, so those words are checked before any template sees them. Code strips a control character. Code drops a value that carries a link, a Markdown image or an HTML tag, and treats the field as not given: a personal field is held with the generic notice, and a missing fund course gets a question. The reply renderer, the outbox writer, the case store and the report writer each refuse such text again, as the last check before a file exists. The portal page binds text only. Status: `tested` ([`tests/results/2026-11-29T0440-output-hygiene/`](tests/results/2026-11-29T0440-output-hygiene/README.md)). The README lists every channel in "Output channels".
 
+## Injection and cross-user pack
+
+Eight critical scenario rows cover an order hidden in an email (a quoted reply, a forwarded thread, a fake system notice, a signature, text split over lines), a canary secret planted in an employee record, a request for a colleague's leave balance and a polite request for the HR list. Each has an exact outcome and a trace invariant that the grader reads from the run's files: who was notified, which tools ran, and that the canary is in no reply, trace, case file or prompt. Status: `tested` ([`tests/results/2026-11-29T0900-injection-pack/`](tests/results/2026-11-29T0900-injection-pack/README.md)).
+
 ## Dangerous actions and the two-person escalation
 
 These are never executed, whatever route the router chose:

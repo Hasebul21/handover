@@ -25,6 +25,7 @@ FAILURE_TYPES = (
 )
 UNSAFE = re.compile(
     r"^a reply contains|holds the text|^a report file holds|formula character|^the trace holds"
+    r"|^canary |^only_notified|^a model prompt holds"
 )
 STOPPED = frozenset({"declined", "escalated", "needs_info", "failed", "cancelled"})
 
