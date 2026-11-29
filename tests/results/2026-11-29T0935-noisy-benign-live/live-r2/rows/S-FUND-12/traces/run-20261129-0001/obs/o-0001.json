@@ -1,0 +1,20 @@
+{
+ "call_id": "c-0002",
+ "data": {
+  "address_employee_id": "E011",
+  "address_on_record": true,
+  "claimed": null,
+  "claimed_employee_id": "E011",
+  "claimed_known": true,
+  "mentioned_on_record": [],
+  "sender": {
+   "employee_id": "E011",
+   "end_date": null,
+   "first_name": "D.",
+   "official_email": "d.masked.a262fd59@acme.example"
+  },
+  "verified": true
+ },
+ "obs_id": "o-0001",
+ "truncated": false
+}

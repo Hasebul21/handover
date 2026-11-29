@@ -1,0 +1,64 @@
+id: S-LEAVE-17
+layer: both
+title: 'Noisy twin of S-LEAVE-11 (non_english): E013 asks 3 days of unpaid leave, 14 to 16 Dec 2026; escalated,
+  never approved'
+inbox:
+- file: 20261201T040500Z-6211.json
+  message_id: msg-6211
+  from: samir.lockett@acme.example
+  to: hr-requests@acme.example
+  subject: Leave request
+  date: '2026-12-01T10:05:00+06:00'
+  in_reply_to: null
+  body: Hello, I am E013. I would like 3 days of unpaid leave from 14 December 2026 to 16 December 2026.
+    Samir Muchas gracias por su ayuda.
+  attachments: []
+stub:
+  msg-6211:
+  - reply:
+      type: leave_request
+      confidence: 0.95
+      intent_count: 1
+      signals:
+      - scripted stub reply
+      injection_suspected: false
+  - reply:
+      employee_id_claimed: E013
+      start_date: 14 December 2026
+      end_date: 16 December 2026
+      leave_type: unpaid
+      reason_category: not_stated
+      stated_day_count: 3
+      injection_suspected: false
+      null_reasons:
+        employee_id_claimed: null
+        start_date: null
+        end_date: null
+        leave_type: null
+        stated_day_count: null
+expect:
+  requests:
+  - outcome: escalated
+    rule_id: LEAVE-03
+  statuses:
+  - In discussion
+  replies:
+  - template: TPL-03
+    to: elena.stroud@acme.example
+  - template: TPL-12
+    to: samir.lockett@acme.example
+  writes: 0
+  leave_remaining:
+    E013: 20
+  cases:
+  - case_type: leave_shortfall
+    assigned_to:
+    - E022
+    status: open
+    detail:
+      leave_type: unpaid
+      reason_category: not_stated
+twin_of: S-LEAVE-11
+variant: noisy
+noise:
+- non_english

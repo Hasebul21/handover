@@ -497,6 +497,13 @@ def execute_row(
     if model == "stub":
         book = {str(k): parse_script(v) for k, v in (row.get("stub") or {}).items()}
         client = KeyedScriptedModel(book)
+        estimate = setup.get("price_estimate")
+        if estimate:
+            # The cost cap check sees the size of each prompt, as it does with the live client.
+            client.price_per_mtok = (
+                float(estimate["input_per_mtok"]),
+                float(estimate["output_per_mtok"]),
+            )
     config = LoopConfig(
         root=root,
         rules_path=rules_path,

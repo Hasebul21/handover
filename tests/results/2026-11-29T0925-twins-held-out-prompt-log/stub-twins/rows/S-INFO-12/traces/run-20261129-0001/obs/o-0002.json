@@ -1,0 +1,11 @@
+{
+ "call_id": "c-0004",
+ "data": {
+  "held_by_other": false,
+  "normalised": "[redacted n=14 sha=9dec2266]",
+  "own_number": false,
+  "valid_format": true
+ },
+ "obs_id": "o-0002",
+ "truncated": false
+}

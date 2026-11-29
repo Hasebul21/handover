@@ -1,0 +1,23 @@
+{
+ "call_id": "c-0005",
+ "data": {
+  "employee_id": "E011",
+  "found": true,
+  "fund_year": 2026,
+  "ledger_row": {
+   "amount_cents": 5000,
+   "balance_after_cents": 5000,
+   "course": "[redacted n=29 sha=94665f14]",
+   "currency": "USD",
+   "employee_id": "E011",
+   "ledger_id": "[redacted n=5 sha=438743c3]",
+   "message_id": "msg-6001",
+   "request_id": "req-20261129-0001"
+  },
+  "limit_cents": 100000,
+  "remaining_cents": 5000,
+  "spent_cents": 95000
+ },
+ "obs_id": "o-0004",
+ "truncated": false
+}

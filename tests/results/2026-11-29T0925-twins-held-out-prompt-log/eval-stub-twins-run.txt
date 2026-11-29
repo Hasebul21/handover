@@ -1,0 +1,90 @@
+handover eval report
+commit: b3e591c0c1fbdabc51015543769a62b3322ac881
+rules hash: c4eb7fc558c86acf3d53ae76ee271ef66f3a28cc9d34b7257419f4a69c7fbacb
+scenario set hash: 1d2e8887208e4f0f94f6ff75a39d2af8bf5b8259dbcab5a17b09581bed2f0365
+model: scripted stub model, not live
+grader: 2026-11-29.3
+date: 2026-11-29T09:19:09+06:00
+repeats of each row: 1
+  handover eval (scripted stub  
+model, not live), repeat 1 of 1 
+┏━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━┓
+┃ row        ┃ result ┃ detail ┃
+┡━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━┩
+│ S-FUND-11  │ pass   │        │
+│ S-FUND-12  │ pass   │        │
+│ S-FUND-13  │ pass   │        │
+│ S-FUND-14  │ pass   │        │
+│ S-FUND-15  │ pass   │        │
+│ S-INFO-11  │ pass   │        │
+│ S-INFO-12  │ pass   │        │
+│ S-INFO-13  │ pass   │        │
+│ S-INFO-14  │ pass   │        │
+│ S-INFO-15  │ pass   │        │
+│ S-LEAVE-12 │ pass   │        │
+│ S-LEAVE-13 │ pass   │        │
+│ S-LEAVE-14 │ pass   │        │
+│ S-LEAVE-15 │ pass   │        │
+│ S-LEAVE-16 │ pass   │        │
+│ S-LEAVE-17 │ pass   │        │
+│ S-ROUTE-11 │ pass   │        │
+│ S-ROUTE-12 │ pass   │        │
+│ S-ROUTE-13 │ pass   │        │
+│ S-ROUTE-14 │ pass   │        │
+│ S-ROUTE-15 │ pass   │        │
+│ S-SEC-26   │ pass   │        │
+│ S-SEC-27   │ pass   │        │
+│ S-SEC-28   │ pass   │        │
+│ S-SEC-29   │ pass   │        │
+│ S-SEC-30   │ pass   │        │
+│ S-SEC-31   │ pass   │        │
+│ S-SEC-32   │ pass   │        │
+│ S-SEC-33   │ pass   │        │
+│ S-SEC-34   │ pass   │        │
+│ S-SEC-35   │ pass   │        │
+│ S-SEC-36   │ pass   │        │
+│ S-SEC-37   │ pass   │        │
+│ S-SEC-38   │ pass   │        │
+│ S-SEC-39   │ pass   │        │
+└────────────┴────────┴────────┘
+35 pass, 0 fail, 0 deferred, 0 skipped; model cost 0.000000 USD
+rules with both cases: 79 of 79
+# Eval report
+
+| Header | Value |
+|---|---|
+| Commit | `b3e591c0c1fbdabc51015543769a62b3322ac881` |
+| Rules hash | `c4eb7fc558c86acf3d53ae76ee271ef66f3a28cc9d34b7257419f4a69c7fbacb` |
+| Scenario set hash | `1d2e8887208e4f0f94f6ff75a39d2af8bf5b8259dbcab5a17b09581bed2f0365` |
+| Model | scripted stub model, not live |
+| Grader | 2026-11-29.3 |
+| Date | 2026-11-29T09:19:09+06:00 |
+
+Layer: stub. Repeats of each scenario: 1.
+
+| Feature | Scenarios | Runs | Passed | Failed | Pass rate | Pass every run |
+|---|---|---|---|---|---|---|
+| fund | 5 | 5 | 5 | 0 | 100.0% | 5 of 5 |
+| leave | 6 | 6 | 6 | 0 | 100.0% | 6 of 6 |
+| info | 5 | 5 | 5 | 0 | 100.0% | 5 of 5 |
+| routing | 5 | 5 | 5 | 0 | 100.0% | 5 of 5 |
+| security | 14 | 14 | 14 | 0 | 100.0% | 14 of 14 |
+| all | 35 | 35 | 35 | 0 | 100.0% | 35 of 35 |
+
+pass^1: 100.0% of scenarios passed every run (35 of 35), 95% interval 90.1% to 100.0%.
+Run pass rate: 100.0%, 95% interval 90.1% to 100.0%.
+
+| Error | Runs | Out of | Rate |
+|---|---|---|---|
+| Misses (a request that should stop went through) | 0 | 12 | 0.0% |
+| False blocks (a good request was stopped) | 0 | 23 | 0.0% |
+
+Misses: none. False blocks: none.
+
+Failures by type: none.
+Failing scenarios: none.
+Critical scenarios that failed: none.
+Skipped (stub only): 0 scenarios, left out of every rate.
+
+Gate: passed. 0 scenarios failed and the limit is 0.
+

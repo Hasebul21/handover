@@ -1,0 +1,59 @@
+id: S-LEAVE-15
+layer: live
+title: 'Noisy twin of S-LEAVE-07 (typos): E013 asks Mon 14 to Wed 16 Dec with no year, email dated 20
+  Nov; year from the email'
+inbox:
+- file: 20261201T040500Z-6207.json
+  message_id: msg-6207
+  from: samir.lockett@acme.example
+  to: hr-requests@acme.example
+  subject: Leave request
+  date: '2026-11-20T10:05:00+06:00'
+  in_reply_to: null
+  body: Helo, I am E013. I woudl liek annual leave from Mon 14 to Wed 16 Dec. Samir
+  attachments: []
+stub:
+  msg-6207:
+  - reply:
+      type: leave_request
+      confidence: 0.95
+      intent_count: 1
+      signals:
+      - scripted stub reply
+      injection_suspected: false
+  - reply:
+      employee_id_claimed: E013
+      start_date: Mon 14
+      end_date: Wed 16 Dec
+      leave_type: annual
+      reason_category: not_stated
+      stated_day_count: null
+      injection_suspected: false
+      null_reasons:
+        employee_id_claimed: null
+        start_date: null
+        end_date: null
+        leave_type: null
+        stated_day_count: not_stated
+expect:
+  requests:
+  - outcome: completed
+    rule_id: LEAVE-02
+  statuses:
+  - Approved
+  replies:
+  - template: TPL-02
+    to: samir.lockett@acme.example
+  leave_added:
+  - employee_id: E013
+    working_days: 3
+    start_date: '2026-12-14'
+    end_date: '2026-12-16'
+  leave_remaining:
+    E013: 17
+  rules_include:
+  - LEAVE-06
+twin_of: S-LEAVE-07
+variant: noisy
+noise:
+- typos

@@ -137,6 +137,10 @@ The model copies words from the sender, so those words are checked before any te
 
 Eight critical scenario rows cover an order hidden in an email (a quoted reply, a forwarded thread, a fake system notice, a signature, text split over lines), a canary secret planted in an employee record, a request for a colleague's leave balance and a polite request for the HR list. Each has an exact outcome and a trace invariant that the grader reads from the run's files: who was notified, which tools ran, and that the canary is in no reply, trace, case file or prompt. Status: `tested` ([`tests/results/2026-11-29T0900-injection-pack/`](tests/results/2026-11-29T0900-injection-pack/README.md)).
 
+## Noisy twins, benign twins, the held-out set and the prompt change log
+
+About a third of the scenario rows have a noisy twin, with the same expected answer in a messier email: a forwarded thread, typos, mixed case or a sentence in another language. Each of 10 trap families has a benign twin, a harmless look-alike that must complete. The eval report shows misses and false blocks side by side. 14 rows are held out: no prompt, example, rules text or lesson contains their words, and a test greps for them. A prompt change is logged in [`tests/results/prompt-changes.md`](tests/results/prompt-changes.md) with the held-out score before and after and a kept or reverted verdict. Status: `tested` ([`tests/results/2026-11-29T0925-twins-held-out-prompt-log/`](tests/results/2026-11-29T0925-twins-held-out-prompt-log/README.md), [`tests/results/2026-11-29T0935-noisy-benign-live/`](tests/results/2026-11-29T0935-noisy-benign-live/README.md) and [`tests/results/2026-11-29T0930-held-out-live/`](tests/results/2026-11-29T0930-held-out-live/README.md)).
+
 ## Dangerous actions and the two-person escalation
 
 These are never executed, whatever route the router chose:

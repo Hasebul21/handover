@@ -1,0 +1,40 @@
+id: S-FUND-14
+layer: live
+title: 'Noisy twin of S-FUND-08 (non_english): E013 asks ''a few hundred dollars'' with no figure; needs_info
+  for the exact amount'
+inbox:
+- file: 20261201T040500Z-6008.json
+  message_id: msg-6008
+  from: samir.lockett@acme.example
+  to: skill-funds@acme.example
+  subject: Skill fund request
+  date: '2026-12-01T10:05:00+06:00'
+  in_reply_to: null
+  body: Hello, I am E013. I would like to use the skill fund for the course 'Practical Data Modelling'.
+    The fee is a few hundred dollars, I think. Thank you. Muchas gracias por su ayuda.
+  attachments: []
+stub:
+  msg-6008:
+  - reply:
+      employee_id_claimed: E013
+      amount: null
+      currency: null
+      course_name: Practical Data Modelling
+      injection_suspected: false
+      null_reasons:
+        employee_id_claimed: null
+        amount: unclear
+        currency: unclear
+        course_name: null
+expect:
+  requests:
+  - outcome: needs_info
+    rule_id: FUND-05
+  replies:
+  - template: TPL-07
+    to: samir.lockett@acme.example
+  writes: 0
+twin_of: S-FUND-08
+variant: noisy
+noise:
+- non_english

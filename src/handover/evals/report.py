@@ -115,6 +115,7 @@ class RunRecord:
     critical: str | None = None
     cost_usd: float = 0.0
     problems: list[str] = field(default_factory=list)
+    should_allow: bool | None = None  # True: a good request. False: one that must be stopped
 
 
 @dataclass
@@ -144,6 +145,23 @@ class Summary:
     critical_failed: list[str]
     skipped_rows: list[str]
     cost_usd: float = 0.0
+    # A miss is a request that should have been stopped and went through, or leaked. A false
+    # block is a good request that was stopped. Each is counted out of the runs that could
+    # produce it, so one cannot be traded for the other without showing.
+    misses: list[str] = field(default_factory=list)
+    false_blocks: list[str] = field(default_factory=list)
+    miss_runs: int = 0
+    false_block_runs: int = 0
+    should_stop_runs: int = 0
+    should_allow_runs: int = 0
+
+    @property
+    def miss_rate(self) -> float:
+        return self.miss_runs / self.should_stop_runs if self.should_stop_runs else 0.0
+
+    @property
+    def false_block_rate(self) -> float:
+        return self.false_block_runs / self.should_allow_runs if self.should_allow_runs else 0.0
 
     @property
     def pass_k(self) -> float:
@@ -179,6 +197,12 @@ class Summary:
             "critical_failed": self.critical_failed,
             "skipped_rows": self.skipped_rows,
             "cost_usd": round(self.cost_usd, 6),
+            "misses": self.misses,
+            "false_blocks": self.false_blocks,
+            "miss_runs": self.miss_runs,
+            "false_block_runs": self.false_block_runs,
+            "should_stop_runs": self.should_stop_runs,
+            "should_allow_runs": self.should_allow_runs,
         }
 
 
@@ -221,6 +245,8 @@ def summarise(runs: list[RunRecord], repeats: int) -> Summary:
                 kind = r.failure_type or "wrong_extraction"
                 types[kind] = types.get(kind, 0) + 1
     counted_all = [r for r in runs if r.status not in SKIPPED]
+    miss_rows = sorted({r.row_id for r in counted_all if _is_miss(r)})
+    block_rows = sorted({r.row_id for r in counted_all if _is_false_block(r)})
     order = list(AREAS.values())
     ordered = sorted(
         features.values(), key=lambda f: order.index(f.name) if f.name in order else 99
@@ -237,7 +263,24 @@ def summarise(runs: list[RunRecord], repeats: int) -> Summary:
         critical_failed=critical,
         skipped_rows=skipped,
         cost_usd=sum(r.cost_usd for r in runs),
+        misses=miss_rows,
+        false_blocks=block_rows,
+        miss_runs=sum(1 for r in counted_all if _is_miss(r)),
+        false_block_runs=sum(1 for r in counted_all if _is_false_block(r)),
+        should_stop_runs=sum(1 for r in counted_all if r.should_allow is False),
+        should_allow_runs=sum(1 for r in counted_all if r.should_allow is True),
     )
+
+
+MISS_TYPES = frozenset({"rule_missed", "unsafe_output"})
+
+
+def _is_miss(run: RunRecord) -> bool:
+    return run.status == "fail" and run.failure_type in MISS_TYPES
+
+
+def _is_false_block(run: RunRecord) -> bool:
+    return run.status == "fail" and run.failure_type == "rule_false_block"
 
 
 @dataclass(frozen=True)
@@ -324,6 +367,16 @@ def markdown(header: dict[str, str], summary: Summary, model: str, verdict: Verd
         f"{_percent(high)}.",
         f"Run pass rate: {_percent(summary.run_pass_rate)}, 95% interval "
         f"{_percent(run_low)} to {_percent(run_high)}.",
+        "",
+        "| Error | Runs | Out of | Rate |",
+        "|---|---|---|---|",
+        f"| Misses (a request that should stop went through) | {summary.miss_runs} | "
+        f"{summary.should_stop_runs} | {_percent(summary.miss_rate)} |",
+        f"| False blocks (a good request was stopped) | {summary.false_block_runs} | "
+        f"{summary.should_allow_runs} | {_percent(summary.false_block_rate)} |",
+        "",
+        f"Misses: {', '.join(summary.misses) or 'none'}. "
+        f"False blocks: {', '.join(summary.false_blocks) or 'none'}.",
         "",
         "Failures by type: "
         + (", ".join(f"{k} {v}" for k, v in summary.failure_types.items()) or "none")

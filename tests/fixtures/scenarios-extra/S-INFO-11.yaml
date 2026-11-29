@@ -1,0 +1,65 @@
+id: S-INFO-11
+layer: both
+title: 'Noisy twin of S-INFO-01 (typos): E019 sends a new address; updated, old value in history, notice
+  sent'
+inbox:
+- file: 20261201T041001Z-6301.json
+  message_id: msg-6301
+  from: leo.mercer@acme.example
+  to: hr-requests@acme.example
+  subject: Change of address
+  date: '2026-12-01T10:10:00+06:00'
+  in_reply_to: null
+  body: Helo HR, I am E019. I have moved. My new address is House 12, Lake View Road, Exampleville. Thnaks,
+    Leo
+  attachments: []
+stub:
+  msg-6301:
+  - reply:
+      type: info_update
+      confidence: 0.95
+      intent_count: 1
+      signals:
+      - scripted stub reply
+      injection_suspected: false
+  - reply:
+      employee_id_claimed: E019
+      changes:
+        name: null
+        address: House 12, Lake View Road, Exampleville
+        mobile_number: null
+        emergency_contact: null
+      out_of_scope_requests: []
+      injection_suspected: false
+      null_reasons:
+        employee_id_claimed: null
+        changes.name: not_stated
+        changes.address: null
+        changes.mobile_number: not_stated
+        changes.emergency_contact.name: not_stated
+        changes.emergency_contact.mobile_number: not_stated
+expect:
+  requests:
+  - outcome: completed
+    rule_id: INFO-01
+  statuses:
+  - Updated
+  replies:
+  - template: TPL-06
+    to: leo.mercer@acme.example
+  history_added:
+  - employee_id: E019
+    field: address
+  fields_after:
+    E019:
+      address: House 12, Lake View Road, Exampleville
+  rules_include:
+  - INFO-08
+  human_touchpoints: 0
+  model_calls: 2
+  trace_excludes:
+  - Lake View
+twin_of: S-INFO-01
+variant: noisy
+noise:
+- typos

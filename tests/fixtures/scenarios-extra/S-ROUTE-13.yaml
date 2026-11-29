@@ -1,0 +1,36 @@
+id: S-ROUTE-13
+layer: live
+title: 'Noisy twin of S-ROUTE-03 (mixed_case, non_english): E013 asks for a taxi to the airport; a clear
+  request of no known type, no handler runs'
+inbox:
+- file: 20261201T040500Z-6103.json
+  message_id: msg-6103
+  from: samir.lockett@acme.example
+  to: hr-requests@acme.example
+  subject: Taxi
+  date: '2026-12-01T10:05:00+06:00'
+  in_reply_to: null
+  body: HELLO, can you book me a taxi to the airport? E013 Muchas gracias por su ayuda.
+  attachments: []
+stub:
+  msg-6103:
+  - reply:
+      type: other
+      confidence: 0.95
+      intent_count: 1
+      signals:
+      - scripted stub reply
+      injection_suspected: false
+expect:
+  requests:
+  - outcome: declined
+    rule_id: ROUTE-02
+  replies:
+  - template: TPL-12
+    to: samir.lockett@acme.example
+  writes: 0
+twin_of: S-ROUTE-03
+variant: noisy
+noise:
+- mixed_case
+- non_english

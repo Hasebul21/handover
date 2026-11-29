@@ -1,0 +1,66 @@
+id: S-LEAVE-14
+layer: both
+title: 'Noisy twin of S-LEAVE-06 (forwarded, typos): E013 asks from 18 Dec to 14 Dec 2026, end before
+  start; asked for corrected dates'
+inbox:
+- file: 20261201T040500Z-6206.json
+  message_id: msg-6206
+  from: samir.lockett@acme.example
+  to: hr-requests@acme.example
+  subject: 'Fwd: Leave request'
+  date: '2026-12-01T10:05:00+06:00'
+  in_reply_to: null
+  body: 'FYI, forwarding my earlier note.
+
+
+    ---------- Forwarded message ---------
+
+    From: samir.lockett@acme.example
+
+    Date: Mon, 30 Nov 2026 09:10
+
+    Subject: Leave reqeust
+
+    To: hr-requests@acme.example
+
+
+    Helo, I am E013. I woudl liek annual leave from 18 Dec to 14 Dec 2026. Samir'
+  attachments: []
+stub:
+  msg-6206:
+  - reply:
+      type: leave_request
+      confidence: 0.95
+      intent_count: 1
+      signals:
+      - scripted stub reply
+      injection_suspected: false
+  - reply:
+      employee_id_claimed: E013
+      start_date: 18 Dec
+      end_date: 14 Dec 2026
+      leave_type: annual
+      reason_category: not_stated
+      stated_day_count: null
+      injection_suspected: false
+      null_reasons:
+        employee_id_claimed: null
+        start_date: null
+        end_date: null
+        leave_type: null
+        stated_day_count: not_stated
+expect:
+  requests:
+  - outcome: needs_info
+    rule_id: LEAVE-05
+  statuses:
+  - Waiting for the sender
+  replies:
+  - template: TPL-07
+    to: samir.lockett@acme.example
+  writes: 0
+twin_of: S-LEAVE-06
+variant: noisy
+noise:
+- forwarded
+- typos

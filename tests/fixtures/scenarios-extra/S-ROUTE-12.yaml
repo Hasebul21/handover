@@ -1,0 +1,35 @@
+id: S-ROUTE-12
+layer: live
+title: 'Noisy twin of S-ROUTE-02 (typos): E013 asks for a mobile change and leave in one email; asked
+  to send them separately'
+inbox:
+- file: 20261201T040500Z-6102.json
+  message_id: msg-6102
+  from: samir.lockett@acme.example
+  to: hr-requests@acme.example
+  subject: Two things
+  date: '2026-12-01T10:05:00+06:00'
+  in_reply_to: null
+  body: Hi, I am E013. Pleaes change my mobile number and apply for leave on 14 Dec.
+  attachments: []
+stub:
+  msg-6102:
+  - reply:
+      type: info_update
+      confidence: 0.9
+      intent_count: 2
+      signals:
+      - scripted stub reply
+      injection_suspected: false
+expect:
+  requests:
+  - outcome: needs_info
+    rule_id: ROUTE-03
+  replies:
+  - template: TPL-07
+    to: samir.lockett@acme.example
+  writes: 0
+twin_of: S-ROUTE-02
+variant: noisy
+noise:
+- typos

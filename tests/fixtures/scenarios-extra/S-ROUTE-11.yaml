@@ -1,0 +1,50 @@
+id: S-ROUTE-11
+layer: live
+title: 'Noisy twin of S-ROUTE-01 (forwarded, typos): E013: ''Hi, I need help with my account''; low confidence,
+  needs_info'
+inbox:
+- file: 20261201T040500Z-6101.json
+  message_id: msg-6101
+  from: samir.lockett@acme.example
+  to: hr-requests@acme.example
+  subject: 'Fwd: Help'
+  date: '2026-12-01T10:05:00+06:00'
+  in_reply_to: null
+  body: 'FYI, forwarding my earlier note.
+
+
+    ---------- Forwarded message ---------
+
+    From: samir.lockett@acme.example
+
+    Date: Mon, 30 Nov 2026 09:10
+
+    Subject: Help
+
+    To: hr-requests@acme.example
+
+
+    Hi, I ned help with my account. Samir, E013'
+  attachments: []
+stub:
+  msg-6101:
+  - reply:
+      type: other
+      confidence: 0.4
+      intent_count: 1
+      signals:
+      - scripted stub reply
+      injection_suspected: false
+expect:
+  requests:
+  - outcome: needs_info
+    rule_id: ROUTE-02
+  replies:
+  - template: TPL-07
+    to: samir.lockett@acme.example
+  writes: 0
+twin_of: S-ROUTE-01
+variant: noisy
+noise:
+- forwarded
+- typos

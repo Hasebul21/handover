@@ -189,10 +189,27 @@ def build_parser() -> argparse.ArgumentParser:
         help="run only this row; may be given more than once",
     )
     evaluate.add_argument(
+        "--held-out",
+        action="store_true",
+        help="run only the held-out rows (tests/fixtures/held-out.yaml)",
+    )
+    evaluate.add_argument(
         "--save",
         default=None,
         metavar="DIR",
         help="write eval-<model>.json and each row's trace and outbox here",
+    )
+
+    prompt_log = sub.add_parser(
+        "prompt-log",
+        help="add a row to the prompt change log for each prompt that changed",
+    )
+    prompt_log.add_argument("--log", default=str(Path("tests") / "results" / "prompt-changes.md"))
+    prompt_log.add_argument(
+        "--report", default=None, help="the eval report of the held-out set, from --save DIR"
+    )
+    prompt_log.add_argument(
+        "--allow-stub", action="store_true", help="accept a stub report (it measures no prompt)"
     )
 
     selftest = sub.add_parser(
@@ -615,6 +632,28 @@ def tour_command(args: argparse.Namespace) -> int:
         return 2
 
 
+def prompt_log_command(args: argparse.Namespace) -> int:
+    """Add a row to the prompt change log for each prompt whose text changed."""
+    from handover.evals import prompt_log
+
+    try:
+        rows = prompt_log.append(
+            Path(args.log),
+            Path(args.report) if args.report else None,
+            allow_stub=args.allow_stub,
+        )
+    except prompt_log.PromptLogError as exc:
+        print(f"handover prompt-log: {exc}", file=sys.stderr)
+        return 2
+    if not rows:
+        print("handover prompt-log: no prompt changed, so no row was added")
+        return 0
+    print(f"handover prompt-log: {len(rows)} rows added to {args.log}")
+    for row in rows:
+        print(f"  {row.prompt_id}: {row.before} -> {row.after}, {row.decision}")
+    return 0
+
+
 def eval_command(args: argparse.Namespace) -> int:
     """Run each scenario row through the real loop and report which pass. Exit 1 on a fail.
 
@@ -636,6 +675,11 @@ def eval_command(args: argparse.Namespace) -> int:
         rows += load_rows(extra)
     if args.only:
         rows = [r for r in rows if r["id"] in set(args.only)]
+    if args.held_out:
+        from handover.evals import heldout
+
+        held = set(heldout.load(Path(".")))
+        rows = [r for r in rows if r["id"] in held]
     if not rows:
         print("handover eval: no rows to run", file=sys.stderr)
         return 1
@@ -669,7 +713,14 @@ def eval_command(args: argparse.Namespace) -> int:
     Console(width=120).print(table)
     runs = [
         report.RunRecord(
-            r.row_id, n, r.status, r.failure_type, r.critical, r.cost_usd, list(r.problems)
+            r.row_id,
+            n,
+            r.status,
+            r.failure_type,
+            r.critical,
+            r.cost_usd,
+            list(r.problems),
+            r.should_allow,
         )
         for n, batch in enumerate(results_by_repeat, start=1)
         for r in batch
@@ -886,6 +937,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return eval_command(args)
     if args.command == "grader-selftest":
         return grader_selftest_command(args)
+    if args.command == "prompt-log":
+        return prompt_log_command(args)
     if args.command == "mutate":
         return mutate_command(args)
     if args.command == "gate":

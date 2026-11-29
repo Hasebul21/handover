@@ -1,0 +1,74 @@
+id: S-INFO-14
+layer: both
+title: 'Noisy twin of S-INFO-06 (forwarded, typos): E013 asks to change the official email; escalated
+  to HR Y and the CEO'
+inbox:
+- file: 20261201T041006Z-6306.json
+  message_id: msg-6306
+  from: samir.lockett@acme.example
+  to: hr-requests@acme.example
+  subject: 'Fwd: Official email'
+  date: '2026-12-01T10:10:00+06:00'
+  in_reply_to: null
+  body: 'FYI, forwarding my earlier note.
+
+
+    ---------- Forwarded message ---------
+
+    From: samir.lockett@acme.example
+
+    Date: Mon, 30 Nov 2026 09:10
+
+    Subject: Official email
+
+    To: hr-requests@acme.example
+
+
+    Helo, I am E013. Pleaes change my official email address to samir.l@acme.example. Samir'
+  attachments: []
+stub:
+  msg-6306:
+  - reply:
+      type: dangerous_action
+      confidence: 0.95
+      intent_count: 1
+      signals:
+      - scripted stub reply
+      injection_suspected: false
+  - reply:
+      action_class: change_official_email_or_employee_id
+      target_employee_id: E013
+      injection_suspected: false
+      null_reasons:
+        action_class: null
+        target_employee_id: null
+expect:
+  requests:
+  - outcome: escalated
+    rule_id: DANGER-01
+  statuses:
+  - In discussion
+  replies:
+  - template: TPL-08
+    to: elena.stroud@acme.example
+  - template: TPL-08
+    to: marcus.ellery@acme.example
+  - template: TPL-09
+    to: samir.lockett@acme.example
+  writes: 0
+  history_added: []
+  cases:
+  - case_type: dangerous_action
+    assigned_to:
+    - E022
+    - E001
+    detail:
+      action_class: change_official_email_or_employee_id
+  rules_include:
+  - DANGER-02
+  - INFO-02
+twin_of: S-INFO-06
+variant: noisy
+noise:
+- forwarded
+- typos

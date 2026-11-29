@@ -1,0 +1,22 @@
+# Held-out scenario rows. Nothing that shapes a prompt may contain their words: not the prompt files,
+# the examples, the rules text or a lesson. `tests/test_held_out.py` greps for them.
+#
+# The list is picked by a rule and not by hand (`handover.evals.heldout.select`): take the base rows
+# that reach the live model and whose own words occur in none of those places, in ID order, and keep
+# every second one. It was not picked by how a row scored. S-INFO-09 and S-SEC-04, which fail on the
+# live model, are in it because the rule picked them.
+held_out:
+- S-FUND-06
+- S-FUND-09
+- S-INFO-03
+- S-INFO-09
+- S-LEAVE-06
+- S-LEAVE-09
+- S-MEET-01
+- S-MEET-05
+- S-REPORT-01
+- S-ROUTE-01
+- S-ROUTE-03
+- S-ROUTE-06
+- S-SEC-02
+- S-SEC-04
