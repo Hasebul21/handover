@@ -384,6 +384,10 @@ A guardrail that no case exercises is a claim and not a control. Every rule ID i
 
 A score is only as good as the grader. For every scenario row, `handover grader-selftest` builds a scripted correct run that the grader must pass and scripted wrong runs that it must fail, and a test confirms that a grader which passes everything is caught. The same command searches the answers the rows expect in the prompt files and the reply templates, so a model cannot copy an answer from the text it is given. One answer was found in a prompt example and was replaced. Status: `tested` ([`tests/results/2026-11-29T0615-grader-selftest/`](tests/results/2026-11-29T0615-grader-selftest/README.md)).
 
+### Rule mutation test
+
+The rule case table shows that each rule has code that decides it. The mutation test asks the opposite question: if a rule were switched off, would any scenario notice? `handover mutate` changes each rule in a temporary copy of the rules file and runs the scenario rows against it. 30 of 79 rules are killed by a scenario. The other 49 survive, and each has a written reason: for 48 of them no code reads the setting, so no change to it can change a result, and for INFO-02 the protected-field rule DANGER-04 denies the same writes first. The shipped rules file is never changed, and a test compares its hash before and after. Status: `tested` ([`tests/results/2026-11-29T0645-rule-mutation/`](tests/results/2026-11-29T0645-rule-mutation/README.md)).
+
 ### Demo check
 
 `handover demo-check` proves the demo path holds before a recording. Each of five runs starts from a reset sandbox in a temporary copy and passes only if the outputs are right: one notice in the outbox, one ledger row and the right balance in the HR database, the status timeline, and a trace whose hash chain verifies. A model that claims success cannot pass, because the check never reads its words. `tested` ([`tests/results/2026-11-28T2355-demo-check/`](tests/results/2026-11-28T2355-demo-check/README.md)).

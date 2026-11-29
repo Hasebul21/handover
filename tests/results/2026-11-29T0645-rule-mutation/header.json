@@ -1,0 +1,10 @@
+{
+  "run_id": "2026-11-29T0645-rule-mutation",
+  "what": "rule mutation test, stub model",
+  "commit": "4d92b1c4ddacaed2b987dbf3b688f36d40e5235b",
+  "tracked_files_changed": 16,
+  "rules_hash": "c4eb7fc558c86acf3d53ae76ee271ef66f3a28cc9d34b7257419f4a69c7fbacb",
+  "model_id": "anthropic/claude-haiku-5.5",
+  "date": "2026-11-29T07:27:42+0600",
+  "timezone": "Asia/Dhaka"
+}
