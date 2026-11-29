@@ -797,3 +797,13 @@ def test_the_chatbot_grid_makes_room_for_the_tour_bar():
     assert "calc(100vh - 204px)" in " ".join(css_rules(".chatbot.touring"))
     js = (STATIC / "app.js").read_text(encoding="utf-8")
     assert 'el.closest(".panel.scroll")' in js
+
+
+def test_long_cells_wrap_and_the_ledger_has_room_for_its_request_link():
+    # In B3 the ledger's request link was cut off, and in C4 the history's change text did not
+    # wrap and pushed its time out of the drawer: both cells were marked mono, which no longer
+    # wraps.
+    assert 'class="grid two fund-grid"' in HTML
+    assert "1.1fr" in " ".join(css_rules(".grid.two.fund-grid"))
+    assert '<td class="small" x-text="h.held ?' in HTML
+    assert '<td class="mono"><a href="#" x-show="l.request_id"' not in HTML

@@ -188,6 +188,9 @@ tr.flash td { animation: flash 2.4s ease-out; }
 main p, main li { max-width: none; }
 /* Leave: the calendar gets the wider column, so a day cell holds whole words. */
 .grid.two.leave-grid { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+/* Fund: the ledger has six columns and gets the wider share. */
+.grid.two.fund-grid { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
+.when { white-space: nowrap; }
 /* Cases: option chips wrap inside their cell. */
 td.options .chip { white-space: normal; margin: 2px 4px 2px 0; }
 /* Safety: the Runs table needs more room than the Monitor beside it. */

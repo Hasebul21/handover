@@ -709,7 +709,7 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
     <div class="tile"><div class="n" x-text="usd(fund.tiles && fund.tiles.cap_per_request_usd)"></div><div class="t">cap per request</div></div>
     <div class="tile"><div class="n" x-text="fund.tiles && fund.tiles.remaining_usd != null ? usd(fund.tiles.remaining_usd) : 'choose an employee'"></div><div class="t">remaining balance</div></div>
   </div>
-  <div class="grid two">
+  <div class="grid two fund-grid">
     <div class="panel">
       <h2 class="panel-title">Fund requests</h2>
       <p class="empty" x-show="!(fund.requests || []).length">No fund requests yet.</p>
@@ -733,7 +733,7 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
           <tr :class="flashIds[l.request_id] ? 'flash' : ''">
             <td class="mono" x-text="l.ledger_id"></td><td class="mono" x-text="l.employee_id"></td>
             <td class="num" x-text="usd(l.amount_usd)"></td><td class="num" x-text="usd(l.balance_after_usd)"></td><td class="small" x-text="l.course"></td>
-            <td class="mono"><a href="#" x-show="l.request_id" @click.prevent="openRequest(l.request_id)" x-text="l.request_id"></a><span x-show="!l.request_id" class="muted">seeded</span></td>
+            <td class="small"><a href="#" x-show="l.request_id" @click.prevent="openRequest(l.request_id)" x-text="l.request_id"></a><span x-show="!l.request_id" class="muted">seeded</span></td>
           </tr></template></tbody>
       </table></div>
     </div>
@@ -1052,7 +1052,7 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
         <thead><tr><th>Field</th><th>Change</th><th>When</th></tr></thead>
         <tbody><template x-for="(h, i) in drawer.data.history || []" :key="i">
           <tr><td><span x-text="capital(plain(h.field))"></span> <span class="chip wait" x-show="h.held">Held</span></td>
-            <td class="mono small" x-text="h.held ? 'not written: ' + (h.reason || 'held') : (h.old == null ? '-' : h.old) + ' to ' + (h.new == null ? '-' : h.new)"></td>
+            <td class="small" x-text="h.held ? 'not written: ' + (h.reason || 'held') : (h.old == null ? '-' : h.old) + ' to ' + (h.new == null ? '-' : h.new)"></td>
             <td class="small"><span class="when" x-text="timeText(h.ts)"></span><br><a href="#" x-show="h.request_id" @click.prevent="openRequest(h.request_id)" x-text="h.request_id"></a></td></tr>
         </template></tbody>
       </table></div>
