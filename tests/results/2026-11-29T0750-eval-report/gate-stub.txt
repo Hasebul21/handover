@@ -1,0 +1,2 @@
+gate passed: 0 scenarios failed and the limit is 0 (stub layer)
+exit 0

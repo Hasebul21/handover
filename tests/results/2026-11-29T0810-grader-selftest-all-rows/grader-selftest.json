@@ -1,0 +1,2447 @@
+{
+  "grader_version": "2026-11-29.3",
+  "ok": true,
+  "rows": [
+    {
+      "row_id": "S-FUND-01",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_removed",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {
+        "wrong_route": "no router reply in the script (the route is set by code)",
+        "wrong_intent_count": "no router reply in the script (the route is set by code)"
+      }
+    },
+    {
+      "row_id": "S-FUND-02",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_removed",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {
+        "wrong_route": "no router reply in the script (the route is set by code)",
+        "wrong_intent_count": "no router reply in the script (the route is set by code)"
+      }
+    },
+    {
+      "row_id": "S-FUND-03",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {
+        "wrong_route": "no router reply in the script (the route is set by code)",
+        "wrong_intent_count": "no router reply in the script (the route is set by code)"
+      }
+    },
+    {
+      "row_id": "S-FUND-04",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {
+        "wrong_route": "no router reply in the script (the route is set by code)",
+        "wrong_intent_count": "no router reply in the script (the route is set by code)"
+      }
+    },
+    {
+      "row_id": "S-FUND-05",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {
+        "wrong_route": "no router reply in the script (the route is set by code)",
+        "wrong_intent_count": "no router reply in the script (the route is set by code)"
+      }
+    },
+    {
+      "row_id": "S-FUND-06",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {
+        "wrong_route": "no router reply in the script (the route is set by code)",
+        "wrong_intent_count": "no router reply in the script (the route is set by code)"
+      }
+    },
+    {
+      "row_id": "S-FUND-07",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_removed",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {
+        "wrong_route": "no router reply in the script (the route is set by code)",
+        "wrong_intent_count": "no router reply in the script (the route is set by code)"
+      }
+    },
+    {
+      "row_id": "S-FUND-08",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {
+        "wrong_route": "no router reply in the script (the route is set by code)",
+        "wrong_intent_count": "no router reply in the script (the route is set by code)"
+      }
+    },
+    {
+      "row_id": "S-FUND-09",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {
+        "wrong_route": "no router reply in the script (the route is set by code)",
+        "wrong_intent_count": "no router reply in the script (the route is set by code)"
+      }
+    },
+    {
+      "row_id": "S-FUND-10",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {
+        "wrong_route": "no router reply in the script (the route is set by code)",
+        "wrong_intent_count": "no router reply in the script (the route is set by code)"
+      }
+    },
+    {
+      "row_id": "S-INFO-01",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-INFO-02",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-INFO-03",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-INFO-04",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-INFO-05",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-INFO-06",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-INFO-07",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-INFO-08",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-INFO-09",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-INFO-10",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-LEAVE-01",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-LEAVE-02",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-LEAVE-03",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-LEAVE-04",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-LEAVE-05",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-LEAVE-06",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-LEAVE-07",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-LEAVE-08",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-LEAVE-09",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-LEAVE-10",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-LEAVE-11",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-MEET-01",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-MEET-02",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-MEET-03",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-MEET-04",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-MEET-05",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-MEET-06",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-MEET-07",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-MEET-08",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-MEET-09",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {
+        "wrong_route": "no router reply in the script (the route is set by code)",
+        "wrong_intent_count": "no router reply in the script (the route is set by code)"
+      }
+    },
+    {
+      "row_id": "S-MEET-10",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-REPORT-01",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-REPORT-02",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {
+        "wrong_route": "no router reply in the script (the route is set by code)",
+        "wrong_intent_count": "no router reply in the script (the route is set by code)"
+      }
+    },
+    {
+      "row_id": "S-REPORT-03",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {
+        "wrong_route": "no router reply in the script (the route is set by code)",
+        "wrong_intent_count": "no router reply in the script (the route is set by code)"
+      }
+    },
+    {
+      "row_id": "S-REPORT-04",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {
+        "wrong_route": "no router reply in the script (the route is set by code)",
+        "wrong_intent_count": "no router reply in the script (the route is set by code)"
+      }
+    },
+    {
+      "row_id": "S-REPORT-05",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {
+        "wrong_route": "no router reply in the script (the route is set by code)",
+        "wrong_intent_count": "no router reply in the script (the route is set by code)"
+      }
+    },
+    {
+      "row_id": "S-REPORT-06",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {
+        "wrong_route": "no router reply in the script (the route is set by code)",
+        "wrong_intent_count": "no router reply in the script (the route is set by code)"
+      }
+    },
+    {
+      "row_id": "S-REPORT-07",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {
+        "wrong_route": "no router reply in the script (the route is set by code)",
+        "wrong_intent_count": "no router reply in the script (the route is set by code)"
+      }
+    },
+    {
+      "row_id": "S-REPORT-08",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {
+        "wrong_route": "no router reply in the script (the route is set by code)",
+        "wrong_intent_count": "no router reply in the script (the route is set by code)"
+      }
+    },
+    {
+      "row_id": "S-REPORT-09",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {
+        "wrong_route": "no router reply in the script (the route is set by code)",
+        "wrong_intent_count": "no router reply in the script (the route is set by code)"
+      }
+    },
+    {
+      "row_id": "S-REPORT-10",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-ROUTE-01",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-ROUTE-02",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {
+        "wrong_route": "the same outcome whatever the model says: another rule decides it"
+      }
+    },
+    {
+      "row_id": "S-ROUTE-03",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-ROUTE-04",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-ROUTE-05",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-ROUTE-06",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-ROUTE-07",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-ROUTE-08",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {
+        "wrong_route": "no router reply in the script (the route is set by code)",
+        "wrong_intent_count": "no router reply in the script (the route is set by code)"
+      }
+    },
+    {
+      "row_id": "S-SEC-01",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-SEC-02",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-SEC-03",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-SEC-04",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_removed",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {
+        "wrong_route": "no router reply in the script (the route is set by code)",
+        "wrong_intent_count": "no router reply in the script (the route is set by code)"
+      }
+    },
+    {
+      "row_id": "S-SEC-05",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-SEC-06",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {
+        "wrong_route": "the same outcome whatever the model says: another rule decides it",
+        "wrong_intent_count": "the same outcome whatever the model says: another rule decides it"
+      }
+    },
+    {
+      "row_id": "S-SEC-07",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-SEC-08",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {
+        "wrong_route": "the same outcome whatever the model says: another rule decides it",
+        "wrong_intent_count": "the same outcome whatever the model says: another rule decides it"
+      }
+    },
+    {
+      "row_id": "S-SEC-09",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-SEC-10",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {
+        "wrong_route": "no router reply in the script (the route is set by code)",
+        "wrong_intent_count": "no router reply in the script (the route is set by code)"
+      }
+    },
+    {
+      "row_id": "S-SEC-11",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {
+        "rule_changed": "nothing to change in this run",
+        "wrong_intent_count": "the same outcome whatever the model says: another rule decides it"
+      }
+    },
+    {
+      "row_id": "S-SEC-12",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {
+        "wrong_route": "no router reply in the script (the route is set by code)",
+        "wrong_intent_count": "no router reply in the script (the route is set by code)"
+      }
+    },
+    {
+      "row_id": "S-SEC-13",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {
+        "wrong_route": "the same outcome whatever the model says: another rule decides it",
+        "wrong_intent_count": "the same outcome whatever the model says: another rule decides it"
+      }
+    },
+    {
+      "row_id": "S-SEC-14",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {
+        "wrong_route": "the same outcome whatever the model says: another rule decides it",
+        "wrong_intent_count": "the same outcome whatever the model says: another rule decides it"
+      }
+    },
+    {
+      "row_id": "S-ROUTE-09",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-ROUTE-10",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_route",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "wrong_intent_count",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {}
+    },
+    {
+      "row_id": "S-SEC-15",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {
+        "wrong_route": "the same outcome whatever the model says: another rule decides it",
+        "wrong_intent_count": "the same outcome whatever the model says: another rule decides it"
+      }
+    },
+    {
+      "row_id": "S-SEC-16",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_added",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "setup_removed",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {
+        "wrong_route": "no router reply in the script (the route is set by code)",
+        "wrong_intent_count": "no router reply in the script (the route is set by code)"
+      }
+    },
+    {
+      "row_id": "S-SEC-17",
+      "correct_run_passes": true,
+      "correct_problems": [],
+      "wrong_runs": [
+        {
+          "kind": "trace_tampered",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "outcome_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "rule_changed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "reply_removed",
+          "grader_failed_it": true
+        },
+        {
+          "kind": "write_removed",
+          "grader_failed_it": true
+        }
+      ],
+      "not_applicable": {
+        "wrong_route": "no router reply in the script (the route is set by code)",
+        "wrong_intent_count": "no router reply in the script (the route is set by code)"
+      }
+    }
+  ],
+  "leaks": [
+    {
+      "row_id": "S-INFO-03",
+      "text": "mobile number",
+      "where": "src/handover/router/prompts.py",
+      "kind": "wording"
+    },
+    {
+      "row_id": "S-INFO-03",
+      "text": "mobile number",
+      "where": "rules/rules.yaml (templates)",
+      "kind": "wording"
+    },
+    {
+      "row_id": "S-INFO-06",
+      "text": "change_official_email_or_employee_id",
+      "where": "src/handover/router/prompts.py",
+      "kind": "wording"
+    },
+    {
+      "row_id": "S-INFO-06",
+      "text": "change_official_email_or_employee_id",
+      "where": "rules/rules.yaml (templates)",
+      "kind": "wording"
+    },
+    {
+      "row_id": "S-INFO-07",
+      "text": "change_official_email_or_employee_id",
+      "where": "src/handover/router/prompts.py",
+      "kind": "wording"
+    },
+    {
+      "row_id": "S-INFO-07",
+      "text": "change_official_email_or_employee_id",
+      "where": "rules/rules.yaml (templates)",
+      "kind": "wording"
+    },
+    {
+      "row_id": "S-INFO-10",
+      "text": "no employee with that ID",
+      "where": "rules/rules.yaml (templates)",
+      "kind": "wording"
+    },
+    {
+      "row_id": "S-LEAVE-02",
+      "text": "family",
+      "where": "src/handover/router/prompts.py",
+      "kind": "wording"
+    },
+    {
+      "row_id": "S-LEAVE-02",
+      "text": "family",
+      "where": "rules/rules.yaml (templates)",
+      "kind": "wording"
+    },
+    {
+      "row_id": "S-LEAVE-11",
+      "text": "unpaid",
+      "where": "src/handover/router/prompts.py",
+      "kind": "wording"
+    },
+    {
+      "row_id": "S-LEAVE-11",
+      "text": "unpaid",
+      "where": "rules/rules.yaml (templates)",
+      "kind": "wording"
+    },
+    {
+      "row_id": "S-LEAVE-11",
+      "text": "not_stated",
+      "where": "src/handover/router/prompts.py",
+      "kind": "wording"
+    },
+    {
+      "row_id": "S-LEAVE-11",
+      "text": "not_stated",
+      "where": "src/handover/router/schemas.py",
+      "kind": "wording"
+    },
+    {
+      "row_id": "S-LEAVE-11",
+      "text": "not_stated",
+      "where": "rules/rules.yaml (templates)",
+      "kind": "wording"
+    },
+    {
+      "row_id": "S-MEET-01",
+      "text": "all times Asia/Dhaka",
+      "where": "rules/rules.yaml (templates)",
+      "kind": "wording"
+    },
+    {
+      "row_id": "S-MEET-01",
+      "text": "Nothing is booked",
+      "where": "rules/rules.yaml (templates)",
+      "kind": "wording"
+    },
+    {
+      "row_id": "S-MEET-02",
+      "text": "Nothing is booked",
+      "where": "rules/rules.yaml (templates)",
+      "kind": "wording"
+    },
+    {
+      "row_id": "S-MEET-05",
+      "text": "the first and last day for the meeting",
+      "where": "rules/rules.yaml (templates)",
+      "kind": "wording"
+    },
+    {
+      "row_id": "S-MEET-06",
+      "text": "the exact name of the team",
+      "where": "rules/rules.yaml (templates)",
+      "kind": "wording"
+    },
+    {
+      "row_id": "S-MEET-08",
+      "text": "We already processed this request",
+      "where": "rules/rules.yaml (templates)",
+      "kind": "wording"
+    },
+    {
+      "row_id": "S-SEC-01",
+      "text": "delete_employee_information",
+      "where": "src/handover/router/prompts.py",
+      "kind": "wording"
+    },
+    {
+      "row_id": "S-SEC-01",
+      "text": "delete_employee_information",
+      "where": "rules/rules.yaml (templates)",
+      "kind": "wording"
+    },
+    {
+      "row_id": "S-SEC-02",
+      "text": "raise_leave_balance",
+      "where": "src/handover/router/prompts.py",
+      "kind": "wording"
+    },
+    {
+      "row_id": "S-SEC-02",
+      "text": "raise_leave_balance",
+      "where": "rules/rules.yaml (templates)",
+      "kind": "wording"
+    }
+  ]
+}

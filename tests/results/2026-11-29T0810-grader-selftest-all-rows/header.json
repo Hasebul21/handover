@@ -1,0 +1,10 @@
+{
+  "run_id": "2026-11-29T0810-grader-selftest-all-rows",
+  "what": "grader self-test over the scenario rows and the extra rows",
+  "commit": "4cd5475abec0947edc9b5fd7f0b6ff9a96d65035",
+  "tracked_files_changed": 5,
+  "rules_hash": "c4eb7fc558c86acf3d53ae76ee271ef66f3a28cc9d34b7257419f4a69c7fbacb",
+  "model_id": "anthropic/claude-haiku-5.5",
+  "date": "2026-11-29T07:56:27+0600",
+  "timezone": "Asia/Dhaka"
+}

@@ -1,0 +1,1 @@
+uv run handover eval --model live --save $L > $L/eval-live-run.txt 2>&1  19.77s user 5.94s system 9% cpu 4:36.93 total

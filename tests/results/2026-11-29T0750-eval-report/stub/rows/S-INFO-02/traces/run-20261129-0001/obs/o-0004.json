@@ -1,0 +1,14 @@
+{
+ "call_id": "c-0006",
+ "data": {
+  "results": [
+   {
+    "field": "[redacted n=13 sha=a4efab2f]",
+    "outcome": "[redacted n=7 sha=27eb5e51]"
+   }
+  ],
+  "status": "[redacted n=7 sha=b4267ce9]"
+ },
+ "obs_id": "o-0004",
+ "truncated": false
+}

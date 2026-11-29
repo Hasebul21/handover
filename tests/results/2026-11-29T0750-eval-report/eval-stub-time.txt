@@ -1,0 +1,1 @@
+uv run handover eval --save $R/stub > $R/eval-stub-run.txt 2>&1  13.37s user 3.77s system 39% cpu 43.623 total

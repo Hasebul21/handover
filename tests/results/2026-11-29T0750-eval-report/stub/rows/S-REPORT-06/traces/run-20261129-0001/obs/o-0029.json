@@ -1,0 +1,12 @@
+{
+ "call_id": "c-0030",
+ "data": {
+  "csv_path": "[redacted n=58 sha=8be41e8a]",
+  "csv_sha256": "[redacted n=64 sha=e7ed7a56]",
+  "md_path": "[redacted n=57 sha=1b084ced]",
+  "md_sha256": "[redacted n=64 sha=6b61b389]",
+  "month": "[redacted n=7 sha=05e01bd6]"
+ },
+ "obs_id": "o-0029",
+ "truncated": false
+}
