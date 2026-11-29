@@ -1,0 +1,9 @@
+{
+  "name": "Handover",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "postCreateCommand": "pipx install uv && uv sync && { [ -f .env ] || cp .env.example .env; }",
+  "forwardPorts": [8730],
+  "portsAttributes": {
+    "8730": { "label": "Handover portal", "onAutoForward": "notify" }
+  }
+}
