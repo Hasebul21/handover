@@ -192,12 +192,16 @@ def replied_by_mail(root: Path, case_id: str, address: str, rules: Rules) -> str
     The sender test is the one ID-01 applies to every email: the header address must be the
     approver's official address on record. A header proves nothing in the sandbox, so a forged
     reply could stop a reminder. It can do nothing else, and the trace names the message."""
-    folder = Path(root) / "mailbox" / "inbox"
-    if not folder.is_dir():
-        return None
+    mailbox = Path(root) / "mailbox"
+    # A reply the agent already handled sits in processed/<run ID>/, one still waiting in
+    # the inbox. Both count.
+    folders = [mailbox / "inbox"]
+    if (mailbox / "processed").is_dir():
+        folders += sorted(p for p in (mailbox / "processed").iterdir() if p.is_dir())
+    paths = [p for folder in folders if folder.is_dir() for p in sorted(folder.iterdir())]
     config = InboxConfig.from_rules(rules)
     wanted = address.strip().lower()
-    for path in sorted(folder.iterdir()):
+    for path in paths:
         if path.suffix not in SUFFIXES or path.is_symlink() or not path.is_file():
             continue
         item = read_item(path, config)

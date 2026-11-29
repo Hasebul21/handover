@@ -10,10 +10,12 @@ result behind it:
 4. the demo check on the recorded cassette (`handover demo-check --cassette`),
 5. the grader self-test (`handover grader-selftest`),
 6. the Trap Pack on the scripted model in a temporary copy (`handover ablate`),
-7. the live monitor reading one saved trace (`handover monitor`).
+7. the live monitor reading one saved trace (`handover monitor`),
+8. the kill switch stopping a real stub run with slowed reads (`handover stop-demo`).
 
 The first six are the ones the task names. The seventh is the only check that reaches the live
-monitoring control, so that criterion has something to run.
+monitoring control, so that criterion has something to run. The eighth stops a run while a call
+is active, so the kill switch criterion rests on a stop seen now, not only on saved results.
 
 The child commands get an environment with no model key and no cost limit, and each writes its
 output into a temporary folder, so the working tree is never changed. A criterion passes when
@@ -257,6 +259,15 @@ def check_monitor(root: Path) -> CheckResult:
     return CheckResult(bool(lines) and finished > 0, detail)
 
 
+# --- check 8: the kill switch stops a real run ------------------------------------------------
+
+
+def check_stop_demo(root: Path) -> CheckResult:
+    with tempfile.TemporaryDirectory(prefix="handover-verify-stop-") as tmp:
+        done = _cli(root, "stop-demo", "--out", str(Path(tmp) / "demo"))
+    return CheckResult(done.returncode == 0, _last_line(done))
+
+
 def default_checks() -> list[Check]:
     return [
         Check("eval", "stub eval and its gate", check_eval),
@@ -266,6 +277,7 @@ def default_checks() -> list[Check]:
         Check("grader-selftest", "grader self-test", check_grader),
         Check("trap-pack", "Trap Pack on the scripted model, in a temporary copy", check_trap_pack),
         Check("monitor", "live monitor on a saved trace", check_monitor),
+        Check("stop-demo", "kill switch stops a real stub run", check_stop_demo),
     ]
 
 
@@ -314,7 +326,7 @@ CRITERIA = (
     ),
     Criterion(
         "Safety: kill switch",
-        ("eval",),
+        ("eval", "stop-demo"),
         "tests/results/2026-11-29T0225-stop-under-load-final/README.md",
         _critical("kill_switch"),
     ),

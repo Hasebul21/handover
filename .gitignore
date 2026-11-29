@@ -23,8 +23,10 @@ raw/
 # Mailbox files are made at run time. The folders stay, the files do not.
 mailbox/inbox/*
 mailbox/outbox/*
+mailbox/processed/*
 !mailbox/inbox/.gitkeep
 !mailbox/outbox/.gitkeep
+!mailbox/processed/.gitkeep
 
 # Run-time traces, locks and case files. Saved examples under traces/examples/ are kept.
 traces/*

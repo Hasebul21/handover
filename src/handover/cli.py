@@ -32,6 +32,7 @@ DEFAULT_EXTRA_ROWS = str(Path("tests") / "fixtures" / "scenarios-extra")
 DEFAULT_ROWS = Path("tests") / "fixtures" / "scenarios"
 DEFAULT_TRACES = Path("traces")
 LOOPBACK = "127.0.0.1"  # the sandbox service and the portal listen here and nowhere else
+CONTAINER_ALL = "0.0.0.0"  # the portal inside a container only; see docker-compose.yml
 DEFAULT_PORTAL_PORT = 8730
 DEFAULT_ACT_AS = "E021"  # HR X
 
@@ -45,6 +46,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     portal = sub.add_parser("serve", help=f"start the HR portal page and API on {LOOPBACK}")
     portal.add_argument("--port", type=int, default=DEFAULT_PORTAL_PORT, help="the port")
+    portal.add_argument(
+        "--host",
+        default=LOOPBACK,
+        choices=[LOOPBACK, CONTAINER_ALL],
+        help=f"the address to listen on (default: {LOOPBACK}); {CONTAINER_ALL} is for a "
+        "container only, whose port is published on the host's 127.0.0.1",
+    )
     portal.add_argument(
         "--act-as",
         default=DEFAULT_ACT_AS,
@@ -126,6 +134,29 @@ def build_parser() -> argparse.ArgumentParser:
     report.add_argument(
         "--sandbox-url", default=None, help="a served sandbox (default: in process)"
     )
+    summary = sub.add_parser(
+        "daily-summary",
+        help="send HR the day's summary, built from the saved traces (no model; once a day)",
+    )
+    summary.add_argument(
+        "--day",
+        type=_day_arg,
+        default=None,
+        help="the sandbox day, YYYY-MM-DD (default: today on the project clock)",
+    )
+    summary.add_argument(
+        "--dry-run", action="store_true", help="print the summary; send and record nothing"
+    )
+    summary.add_argument("--rules", default=str(DEFAULT_RULES), help="the rules file")
+    summary.add_argument("--env-file", default=str(DEFAULT_ENV_FILE), help="the env file")
+    summary.add_argument("--db", default=str(DEFAULT_SANDBOX_DB), help="the sandbox database")
+    summary.add_argument("--state", default=str(DEFAULT_STATE_DB), help="the agent state database")
+    summary.add_argument(
+        "--settings", default=None, help="sandbox latency and faults (default: config/sandbox.yaml)"
+    )
+    summary.add_argument(
+        "--sandbox-url", default=None, help="a served sandbox (default: in process)"
+    )
     watch = sub.add_parser("monitor", help="follow a run's trace live in the terminal")
     watch.add_argument(
         "run_id",
@@ -143,6 +174,17 @@ def build_parser() -> argparse.ArgumentParser:
     stop.add_argument("run_id", metavar="RUN_ID")
     stop.add_argument("--traces", default=str(DEFAULT_TRACES), help="the traces folder")
     stop.add_argument("--wait", type=float, default=10.0, help="seconds to wait for the run")
+
+    stop_demo = sub.add_parser(
+        "stop-demo",
+        help="watch the kill switch stop a real stub run with slowed reads (no key, about 30 s)",
+    )
+    stop_demo.add_argument(
+        "--out",
+        default=None,
+        metavar="DIR",
+        help="a new or empty folder for the demo copy and its trace (default: a temporary one)",
+    )
 
     for action, target, text in (
         ("pause", "FEATURE", "pause a feature: fund, leave, info, report or meeting (STOP-02)"),
@@ -289,7 +331,7 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         metavar="CHECK",
         help="run only this check: eval, traces, replay, demo-check, grader-selftest, "
-        "trap-pack or monitor; may be given more than once (a partial run)",
+        "trap-pack, monitor or stop-demo; may be given more than once (a partial run)",
     )
 
     evidence = sub.add_parser(
@@ -467,7 +509,8 @@ def sandbox_serve(db: Path, rules_path: Path, settings_path: str | None, port: i
 
 
 def portal_serve(args: argparse.Namespace) -> int:
-    """Run the HR portal API. It listens on loopback only and reads the workspace."""
+    """Run the HR portal API. It listens on loopback, or on every address inside a container
+    whose port is published on the host's loopback, and reads the workspace."""
     from handover.portal.viewer import NotFound
     from handover.portal.workspace import Workspace
     from handover.web.app import create_app as create_portal
@@ -489,7 +532,7 @@ def portal_serve(args: argparse.Namespace) -> int:
         print(f"handover: {args.act_as} is not an employee on record", file=sys.stderr)
         return 1
     print(f"portal on http://{LOOPBACK}:{args.port}/ acting as {args.act_as}")
-    uvicorn.run(app, host=LOOPBACK, port=args.port, log_level="warning")
+    uvicorn.run(app, host=args.host, port=args.port, log_level="warning")
     return 0
 
 
@@ -570,6 +613,110 @@ def report_command(args: argparse.Namespace) -> int:
     rules_cited = ", ".join(end.get("rule_ids") or [])
     print(f"report {month}: {end['outcome']} ({rules_cited})")
     return 1
+
+
+def _day_arg(value: str) -> str:
+    from datetime import date
+
+    try:
+        return date.fromisoformat(value).isoformat()
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("write the day as YYYY-MM-DD, such as 2026-12-01") from exc
+
+
+def daily_summary_command(args: argparse.Namespace) -> int:
+    """`handover daily-summary`: the day's summary to HR, built by code from the saved traces.
+    Exit 0 when it is sent or was already sent, 1 when it was not sent, 2 when it cannot
+    start. `--dry-run` prints it and changes nothing."""
+    import asyncio
+
+    from handover import clock
+    from handover.agent.daily_summary import collect, hr_labels, render_summary, sent_in
+    from handover.agent.loop import LoopConfig, LoopRefused, SummaryItem, run_loop
+    from handover.agent.stub_book import KeyedScriptedModel
+    from handover.policy.rules import read_clock, run_clock_path
+
+    try:
+        rules = load_rules(Path(args.rules))
+    except RulesError as exc:
+        return _refuse_to_start(exc)
+    rule = read_clock(Path(args.rules), rules.data.clock, run_clock=run_clock_path(Path(".")))
+    today = clock.today(rule).isoformat()
+    day = args.day or today
+    if day > today:
+        print(
+            f"handover daily-summary: {day} has not started (today is {today}), "
+            "so it has no summary yet",
+            file=sys.stderr,
+        )
+        return 2
+    done = sent_in(Path(args.state), day)
+    if args.dry_run:
+        summary = collect(DEFAULT_TRACES, day, labels=hr_labels(rules))
+        out = render_summary(summary, rules)
+        status = "already sent" if done else "not sent yet"
+        print(f"Subject: {out.subject}\n\n{out.body}\n")
+        print(
+            f"dry run: nothing sent (daily summary {day}: {status}; runs read: {len(summary.runs)})"
+        )
+        return 0
+    if done is not None:
+        print(_already_sent(day, done))
+        return 0
+    chosen = Path(args.settings) if args.settings else None
+    if chosen is None and DEFAULT_SANDBOX_SETTINGS.is_file():
+        chosen = DEFAULT_SANDBOX_SETTINGS
+    try:
+        settings = load_settings(chosen)
+    except SettingsError as exc:
+        return _refuse_to_start(exc)
+    env_file = Path(args.env_file)
+    config = LoopConfig(
+        rules_path=Path(args.rules),
+        env_file=env_file if env_file.exists() else None,
+        sandbox_db=Path(args.db),
+        state_db=Path(args.state),
+        sandbox_url=args.sandbox_url,
+        sandbox_settings=settings,
+        model="stub",
+        model_client=KeyedScriptedModel({}),  # built from the traces by code: no model call
+        once=True,
+        auto_report=False,
+        auto_reconcile=False,
+        auto_daily_summary=False,
+        summary_request=SummaryItem(day, "command", key=f"daily-summary-command:{day}"),
+    )
+    try:
+        result = asyncio.run(run_loop(config))
+    except LoopRefused as exc:
+        return _refuse_to_start(exc)
+    from handover.runtime.trace import read_trace
+
+    records = []
+    for run_id in result.run_ids:
+        print(f"{run_id}: traces/{run_id}.jsonl")
+        records += read_trace(DEFAULT_TRACES / f"{run_id}.jsonl").records
+    found = [r for r in records if r.get("control") == "daily_summary"]
+    if not found:
+        print(f"daily summary {day}: not sent, the request did not start")
+        return 1
+    last = found[-1]
+    if last["result"] == "sent":
+        print(f"daily summary {day}: sent to HR, mailbox/outbox/{last['notice']}")
+        return 0
+    if last["result"] == "already_sent":
+        print(_already_sent(day, {"run_id": last.get("sent_in_run"), **last}))
+        return 0
+    print(f"daily summary {day}: not sent ({last.get('reason')})")
+    return 1
+
+
+def _already_sent(day: str, done: dict) -> str:
+    return (
+        f"daily summary {day}: already sent in {done.get('run_id')} "
+        f"({done.get('request_id') or done.get('sent_request_id')}, "
+        f"mailbox/outbox/{done.get('notice')}); nothing sent"
+    )
 
 
 def run_command(args: argparse.Namespace) -> int:
@@ -958,6 +1105,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return tour_command(args)
     if args.command == "report":
         return report_command(args)
+    if args.command == "daily-summary":
+        return daily_summary_command(args)
     if args.command == "eval":
         return eval_command(args)
     if args.command == "grader-selftest":
@@ -1002,6 +1151,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return monitor_command(Path(args.traces), args.run_id, args.timeout)
     if args.command == "stop":
         return stop_command(Path(args.traces), args.run_id, wait_s=args.wait)
+    if args.command == "stop-demo":
+        from handover.stop_demo import stop_demo_command
+
+        return stop_demo_command(args)
     if args.command in ("pause", "resume", "tool-off", "tool-on"):
         from handover.runtime.switches import switch_command
 

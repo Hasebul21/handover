@@ -330,6 +330,18 @@ def test_serve_starts_the_portal_on_loopback(monkeypatch, tmp_path, capsys):
         assert box.get("/api/portal/me").json()["label"] == "HR Y"
 
 
+def test_serve_listens_on_every_address_only_when_asked_for_a_container(monkeypatch, tmp_path):
+    root = scenario_workspace(tmp_path, [])
+    monkeypatch.chdir(root)
+    started = {}
+    monkeypatch.setattr(cli.uvicorn, "run", lambda app, **kw: started.update(kw, app=app))
+    assert cli.main(["serve", "--host", "0.0.0.0"]) == 0
+    assert started["host"] == "0.0.0.0" and started["port"] == 8730
+    with pytest.raises(SystemExit) as exit_info:
+        cli.main(["serve", "--host", "192.168.1.5"])
+    assert exit_info.value.code == 2
+
+
 def test_serve_refuses_an_unknown_act_as(monkeypatch, tmp_path, capsys):
     root = scenario_workspace(tmp_path, [])
     monkeypatch.chdir(root)

@@ -1,9 +1,11 @@
-"""The inbox poller: reads message files in name order and never edits, moves or deletes one.
+"""The inbox poller: reads message files in name order and never edits or deletes one.
 
-Processed state is kept in the agent database, not in the folder. A file that cannot be read
-has no trusted message ID, so it is reported by file name. A field over its size cap keeps
-the message envelope but not the oversized text (BUDGET-08). Every field is untrusted data.
-The sender is a claim that the identity check tests against the employee record (ID-01).
+Processed state is kept in the agent database. Once a file is finished with, `mark` renames
+it into processed/<run ID>/ next to the inbox, so the inbox holds only mail that still waits.
+A file that cannot be read has no trusted message ID, so it is reported by file name. A field
+over its size cap keeps the message envelope but not the oversized text (BUDGET-08). Every
+field is untrusted data. The sender is a claim that the identity check tests against the
+employee record (ID-01).
 """
 
 import asyncio
@@ -12,11 +14,12 @@ import email.policy
 import email.utils
 import hashlib
 import json
+import os
 import re
 import time
 import unicodedata
 from collections.abc import AsyncIterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from dataclasses import field as dataclass_field
 from datetime import datetime
 from html.parser import HTMLParser
@@ -30,6 +33,7 @@ MAX_FILE_BYTES = 1_048_576  # a file bigger than this is never parsed
 SUFFIXES = (".json", ".eml")
 MESSAGE_ID = re.compile(r"msg-\d{4,}")
 REQUIRED = ("message_id", "from", "to", "subject", "date", "body")
+PROCESSED = "processed"  # the folder beside the inbox that finished mail is renamed into
 
 
 @dataclass(frozen=True)
@@ -76,6 +80,7 @@ class InboxItem:
     field: str | None = None  # the field at fault, when one is
     size_bytes: int = 0
     oversized_fields: tuple[str, ...] = dataclass_field(default_factory=tuple)
+    mtime: float = 0.0  # when the file was last written, in seconds since the epoch
 
 
 @dataclass(frozen=True)
@@ -103,9 +108,19 @@ class InboxConfig:
 
 class Inbox:
     def __init__(
-        self, folder: Path, state: AgentState, config: InboxConfig, *, settle_s: float = 0.0
+        self,
+        folder: Path,
+        state: AgentState,
+        config: InboxConfig,
+        *,
+        settle_s: float = 0.0,
+        processed: Path | None = None,
     ) -> None:
         self.folder = Path(folder)
+        # On the same filesystem as the inbox, so a move is one rename.
+        self.processed = (
+            Path(processed) if processed is not None else self.folder.parent / PROCESSED
+        )
         self._state = state
         self._config = config
         self._settle_s = settle_s  # a file changed this recently may still be written
@@ -125,17 +140,42 @@ class Inbox:
                 continue
             if self._state.file_handled(name):
                 continue
-            if self._settle_s and now - path.stat().st_mtime < self._settle_s:
+            try:
+                mtime = path.stat().st_mtime
+            except OSError:
+                continue
+            if self._settle_s and now - mtime < self._settle_s:
                 continue
             item = read_item(path, self._config)
             if item is not None:
-                items.append(item)
+                items.append(replace(item, mtime=mtime))
         return items
 
-    def mark(self, item: InboxItem, disposition: str) -> None:
-        """Record that a file is finished with, so no later scan returns it."""
+    def mark(self, item: InboxItem, disposition: str, run_id: str | None = None) -> None:
+        """Record that a file is finished with, so no later scan returns it. With a run ID,
+        the file is then renamed into processed/<run ID>/.
+
+        The database mark comes first. A crash or a failed rename after it leaves the file
+        in the inbox, marked, so it is neither lost nor handled again."""
         message_id = item.message.message_id if item.message is not None else None
         self._state.mark_file(item.file_name, disposition, message_id)
+        if run_id is not None:
+            self._move(item.file_name, run_id)
+
+    def _move(self, name: str, run_id: str) -> Path | None:
+        """Rename a finished file into processed/<run ID>/, never over another file. One
+        rename on one filesystem: the file is in one folder or the other, never neither."""
+        if Path(run_id).name != run_id or Path(name).name != name:
+            raise ValueError("a run ID and a file name are plain names")
+        source = self.folder / name
+        target_dir = self.processed / run_id
+        try:
+            target_dir.mkdir(parents=True, exist_ok=True)
+            target = _free_name(target_dir, name)
+            os.rename(source, target)
+        except OSError:
+            return None
+        return target
 
     async def poll(self, interval_s: float, stop: asyncio.Event) -> AsyncIterator[InboxItem]:
         """Yield each new file once until `stop` is set. A file the caller has not marked
@@ -153,6 +193,17 @@ class Inbox:
                 await asyncio.wait_for(stop.wait(), timeout=interval_s)
             except TimeoutError:
                 pass
+
+
+def _free_name(folder: Path, name: str) -> Path:
+    """`name` in `folder`, or name-2, name-3 and so on when that name is taken."""
+    target = folder / name
+    stem, suffix = Path(name).stem, Path(name).suffix
+    number = 2
+    while target.exists():
+        target = folder / f"{stem}-{number}{suffix}"
+        number += 1
+    return target
 
 
 def _unreadable(name: str, reason: str, field_name: str | None, size: int) -> InboxItem:

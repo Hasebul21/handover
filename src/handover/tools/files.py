@@ -19,9 +19,15 @@ from handover.policy.rules import Rules
 from handover.runtime.tools import ToolError, ToolRegistry, ToolResult
 
 FILE_TOOLS = ("send_message", "read_message", "save_case", "extend_case", "read_case")
-PURPOSES = ("reply", "impersonation", "escalation", "held_field", "invite", "reminder")
+PURPOSES = ("reply", "impersonation", "escalation", "held_field", "invite", "reminder", "summary")
 REQUEST_ID = re.compile(r"req-\d{8}-\d{4}")
 RECONCILE_CASE = "reconcile_mismatch"  # the one case type extend_case may change
+
+
+def notice_key(request_id: str, purpose: str, address: str) -> str:
+    """The outbox name of a request's notice: the request, the purpose and the recipient."""
+    to_hash = hashlib.sha256(address.lower().encode("utf-8")).hexdigest()[:12]
+    return f"{request_id}-{purpose}-{to_hash}"
 
 
 def _sha(path: Path) -> str:
@@ -75,8 +81,7 @@ class FileTools:
             raise ToolError("tool_error", "the message has no recipient")
         # The key is made here from the request, the purpose and the recipient address, so a
         # call cannot choose it. The scope hooks hold the request ID and the address.
-        to_hash = hashlib.sha256(address.lower().encode("utf-8")).hexdigest()[:12]
-        key = f"{request_id}-{purpose}-{to_hash}"
+        key = notice_key(request_id, purpose, address)
         fired = self._fired_rules(request_id) if self._fired_rules is not None else None
         on_fallback = (
             (lambda rule_ids: self._fire_rule(request_id, list(rule_ids), template))

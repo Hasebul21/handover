@@ -543,9 +543,10 @@ def drop_scenario(ws: Workspace, scenario_id: str) -> list[str]:
             planned.append((ws.mailbox / folder / name, item))
     if not planned:
         raise NotFound(f"{scenario_id} has no prepared message")
+    handled = ws.mailbox / "processed"
     for target, _ in planned:
-        if target.exists():
-            raise Conflict(f"{target.name} is already in the inbox; reset to try it again")
+        if target.exists() or (handled.is_dir() and any(handled.glob(f"*/{target.name}"))):
+            raise Conflict(f"{target.name} is already in the mailbox; reset to try it again")
     for target, item in planned:
         target.parent.mkdir(parents=True, exist_ok=True)
         with target.open("x", encoding="utf-8") as out:

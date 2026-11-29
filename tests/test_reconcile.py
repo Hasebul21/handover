@@ -64,6 +64,7 @@ def run_day(ws: Path, day: str, *, rows: tuple[str, ...] = ()):
         model_client=KeyedScriptedModel(book),
         once=True,
         install_signals=False,
+        auto_daily_summary=False,  # the summary sent when the day changes has its own tests
     )
     return asyncio.run(run_loop(config))
 

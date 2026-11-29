@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from handover.agent.daily_summary import CHANNEL as SUMMARY_CHANNEL
 from handover.agent.reconcile_store import CHANNEL as RECONCILE_CHANNEL
 from handover.agent.status import LABELS, status_for
 from handover.policy import contract
@@ -171,14 +172,14 @@ def index(ws: Workspace) -> dict[str, RequestInfo]:
                 info.end = record
             elif control == "scope" and record.get("kind") == "employee":
                 info.scope_employee = info.scope_employee or record.get("value")
-    # The loop's own work is not a request from a person: the nightly check (RECON-01) and a
-    # reminder to HR about a waiting case (LEAVE-09). Neither has a row on the Requests page or a
-    # count on the Dashboard. The nightly check's run and trace stay on the Safety page, and the
-    # cases it opens are on the Cases page.
+    # The loop's own work is not a request from a person: the nightly check (RECON-01), a
+    # reminder to HR about a waiting case (LEAVE-09) and the daily summary to HR. None has a row
+    # on the Requests page or a count on the Dashboard. The nightly check's run and trace stay on
+    # the Safety page, and the cases it opens are on the Cases page.
     return {
         request_id: info
         for request_id, info in found.items()
-        if not (info.start and info.start.get("channel") == RECONCILE_CHANNEL)
+        if not (info.start and info.start.get("channel") in (RECONCILE_CHANNEL, SUMMARY_CHANNEL))
         and not (info.start or {}).get("case_reminder")
     }
 

@@ -22,6 +22,13 @@ from handover.state import AgentState
 
 from support.workspace import all_records, clean_env, make_workspace, outbox, run_cli
 
+
+def report_notices(ws) -> list[str]:
+    # The loop also sends HR the daily summary (TPL-20) when the sandbox day changes. It has
+    # its own tests, so only the report's notices are counted here.
+    return [n["template_id"] for n in outbox(ws) if n["template_id"] != "TPL-20"]
+
+
 CHILD = Path(__file__).parent / "support" / "report_crash_child.py"
 
 
@@ -105,7 +112,7 @@ def test_a_month_the_loop_missed_is_built_later_not_skipped(tmp_path):
         ("2026-11", "2026-10"),
         ("2026-12", "2026-11"),
     ]
-    assert [n["template_id"] for n in outbox(ws)] == ["TPL-15", "TPL-15"]
+    assert report_notices(ws) == ["TPL-15", "TPL-15"]
 
     again = once(ws)
     assert "requests handled: 0" in again.stdout and len(report_rows(ws)) == 2
@@ -163,7 +170,7 @@ def test_a_crash_mid_read_leaves_maybe_done_and_the_next_run_finishes_once(tmp_p
     assert record["request_id"] == crashed_request  # the same request, resumed
     assert [(m, s) for m, s, _, _ in report_rows(ws)] == [("2026-11", "ready")]
     assert len(list((ws / "outputs" / "reports").glob("*.md"))) == 1
-    assert [n["template_id"] for n in outbox(ws)] == ["TPL-15"]
+    assert report_notices(ws) == ["TPL-15"]
     assert heartbeat["last_success_month"] == "2026-11"
     _save(results_dir, "crash-mid-read", ws, after.stdout)
 
@@ -174,13 +181,13 @@ def test_a_crash_after_the_notice_does_not_send_it_twice(tmp_path, results_dir):
     once(ws)
     set_today(ws, "2026-12-01")
     crash(ws, "after_notice")
-    assert [n["template_id"] for n in outbox(ws)] == ["TPL-15"]  # the notice went out
+    assert report_notices(ws) == ["TPL-15"]  # the notice went out
     _, record, _ = marks(ws)
     assert record["state"] == "running"
 
     after = once(ws)
     assert "may have finished (maybe_done)" in after.stdout
-    assert [n["template_id"] for n in outbox(ws)] == ["TPL-15"]  # still one notice
+    assert report_notices(ws) == ["TPL-15"]  # still one notice
     assert [(m, s) for m, s, _, _ in report_rows(ws)] == [("2026-11", "ready")]
     assert len(list((ws / "outputs" / "reports").glob("*.md"))) == 1
     records = all_records(ws)
@@ -230,7 +237,7 @@ def _save(results_dir, name, ws, stdout):
             "run_record": reports.run_record(),
             "heartbeat": reports.heartbeat(),
             "reports": [list(r) for r in report_rows(ws)],
-            "outbox": [n["template_id"] for n in outbox(ws)],
+            "outbox": report_notices(ws),
         }
     finally:
         state.close()

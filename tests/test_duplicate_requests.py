@@ -202,10 +202,13 @@ def _set_today(ws: Path, today: str) -> None:
 
 
 def _ends(ws: Path) -> list[dict]:
-    # The nightly reconciliation (RECON-01) ends a request of its own when the day changes.
-    # It is not a request that a person made, so it is not counted here.
+    # The nightly reconciliation (RECON-01) and the daily summary to HR each end a request of
+    # their own when the day changes. Neither is a request that a person made, so neither is
+    # counted here.
     return [
-        r for r in all_records(ws) if r.get("control") == "request_end" and "reconcile_day" not in r
+        r
+        for r in all_records(ws)
+        if r.get("control") == "request_end" and "reconcile_day" not in r and "summary_day" not in r
     ]
 
 

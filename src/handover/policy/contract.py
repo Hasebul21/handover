@@ -125,7 +125,8 @@ PROTECTED_FIELDS = frozenset(
 # TPL-17 (DEDUP-01): the reply to a duplicate request, naming the first request and its status.
 # TPL-18: the one reminder to HR about a leave case that has waited with no reply (LEAVE-09).
 # TPL-19 (EXPLAIN-01): the answer to "why was my request declined or escalated".
-TEMPLATE_IDS = frozenset(f"TPL-{n:02d}" for n in range(1, 20))
+# TPL-20: the daily summary to HR, built by code from one sandbox day's saved traces.
+TEMPLATE_IDS = frozenset(f"TPL-{n:02d}" for n in range(1, 21))
 LAST_TEMPLATE_ID = max(TEMPLATE_IDS)
 
 # Tool names may never hold these parts, whatever the rules file says (DANGER-03).

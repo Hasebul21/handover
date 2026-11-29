@@ -23,6 +23,10 @@ from handover.agent.cases import CaseStore
 from handover.agent.chat import CHANNEL as CHAT_CHANNEL
 from handover.agent.chat import ChatItem, parse_paste, scan_chat
 from handover.agent.claims import Claims, fingerprint
+from handover.agent.daily_summary import CHANNEL as SUMMARY_CHANNEL
+from handover.agent.daily_summary import PURPOSE as SUMMARY_PURPOSE
+from handover.agent.daily_summary import TEMPLATE as SUMMARY_TEMPLATE
+from handover.agent.daily_summary import SummaryStore, collect, hr_labels
 from handover.agent.meeting_store import MeetingStore
 from handover.agent.pipeline import (
     GENERIC,
@@ -68,7 +72,7 @@ from handover.runtime.transport import COUNTER, install, reconcile
 from handover.sandbox.seed import SeedPolicy
 from handover.sandbox.settings import SandboxSettings
 from handover.state import AgentState
-from handover.tools.files import FileTools
+from handover.tools.files import FileTools, notice_key
 from handover.tools.meetings import MeetingTools
 from handover.tools.reports import ReportTools
 
@@ -99,6 +103,16 @@ class ReconcileItem:
     """The nightly reconciliation (RECON-01) that code starts when the sandbox day changes."""
 
     day: str
+    key: str
+
+
+@dataclass(frozen=True)
+class SummaryItem:
+    """The daily summary to HR for one sandbox day: `auto` when the loop sees the day change,
+    or `command` from `handover daily-summary`."""
+
+    day: str
+    trigger: str
     key: str
 
 
@@ -145,6 +159,10 @@ class LoopConfig:
     auto_reconcile: bool = True
     # Send HR one reminder about a leave case that has waited with no reply (LEAVE-09).
     case_reminders: bool = True
+    # Send HR the daily summary of the day that ended, when the sandbox day changes.
+    auto_daily_summary: bool = True
+    # `handover daily-summary`: send this one summary, then exit.
+    summary_request: SummaryItem | None = None
 
     def path(self, relative: Path | str) -> Path:
         relative = Path(relative)
@@ -162,6 +180,8 @@ class LoopReport:
     # The nightly reconciliations this call ran: day, run ID and outcome. They are not
     # counted in `requests`, which counts the requests that people made.
     reconciliations: list[dict[str, Any]] = field(default_factory=list)
+    # The daily summaries this call tried: day, run ID and whether it was sent.
+    summaries: list[dict[str, Any]] = field(default_factory=list)
 
 
 def check_startup(cfg: LoopConfig) -> Startup:
@@ -256,6 +276,12 @@ async def run_loop(cfg: LoopConfig, *, stop: asyncio.Event | None = None) -> Loo
             report.requests += count
             report.stopped = stop.is_set()
             return report
+        if cfg.summary_request is not None:
+            run_id, _ = await worker.run_batch([cfg.summary_request], stop)
+            report.run_ids.append(run_id)
+            report.summaries.append(worker.after_summary(cfg.summary_request, run_id))
+            report.stopped = stop.is_set()
+            return report
         while True:
             for _ in range(CATCH_UP_MONTHS):
                 due = worker.due_report() if cfg.auto_report else None
@@ -277,6 +303,13 @@ async def run_loop(cfg: LoopConfig, *, stop: asyncio.Event | None = None) -> Loo
                 run_id, _ = await worker.run_batch([reconcile], stop)
                 report.run_ids.append(run_id)
                 report.reconciliations.append(worker.after_reconcile(reconcile, run_id))
+            summary = worker.due_summary() if cfg.auto_daily_summary else None
+            if summary is not None and not stop.is_set():
+                # Nobody pressed anything: the sandbox day changed, so the day that ended is
+                # summarised for HR, once.
+                run_id, _ = await worker.run_batch([summary], stop)
+                report.run_ids.append(run_id)
+                report.summaries.append(worker.after_summary(summary, run_id))
             if stop.is_set():
                 break
             # LEAVE-09: a leave case that HR has left unanswered gets one reminder.
@@ -326,6 +359,8 @@ class _Worker:
         self.reports = ReportStore(state)
         self.reconcile = ReconcileStore(state)
         self._reconcile_tried: str | None = None  # the day this process last tried the check
+        self.summaries = SummaryStore(state)
+        self._summary_tried: str | None = None  # the day this process last tried to summarise
         self.waiting = WaitingCases(state)
         self.meetings = MeetingStore(state)
         self.outbox = Outbox.from_rules(self.rules, cfg.root)
@@ -394,7 +429,7 @@ class _Worker:
         self.current["run"] = run
         traces = self.cfg.path("traces")
         # What the run before this one left behind, as the first record after arming.
-        waiting = sum(1 for item in items if isinstance(item, InboxItem))
+        waiting = [item.mtime for item in items if isinstance(item, InboxItem)]
         self.previous = run.dispatcher.record_control(
             "previous_run", **previous_run_fields(traces, run.run_id, self.state, waiting)
         )
@@ -747,7 +782,149 @@ class _Worker:
         )
         return True
 
+    # --- the daily summary to HR ---
+
+    def due_summary(self) -> SummaryItem | None:
+        """The summary of the last sandbox day seen, once the day has moved on from it.
+
+        The first look in a new workspace only records the day. A day already sent, by this
+        loop or by `handover daily-summary`, is not sent again. A process tries a day once,
+        so a summary that could not be sent does not retry on every poll; the next process
+        tries it again, because the day seen moves on only once the day is sent."""
+        _, today = self._month_now()
+        day = today.isoformat()
+        seen = self.summaries.day_seen()
+        if seen is None or day < seen:
+            self.summaries.see_day(day)
+            return None
+        if day == seen or self._summary_tried == seen:
+            return None
+        if self.summaries.sent(seen) is not None:
+            self.summaries.see_day(day)
+            return None
+        self._summary_tried = seen
+        return SummaryItem(seen, "auto", key=f"daily-summary-auto:{seen}")
+
+    def after_summary(self, item: SummaryItem, run_id: str) -> dict[str, Any]:
+        sent = self.summaries.sent(item.day) is not None
+        if sent and item.trigger == "auto":
+            self.summaries.see_day(self._month_now()[1].isoformat())
+        return {"day": item.day, "run_id": run_id, "sent": sent, "trigger": item.trigger}
+
+    async def _summary_item(self, run: Run, scope: RequestScope, item: SummaryItem) -> bool:
+        """One notice to HR that lists the day, built from the saved traces with no model
+        call. A request of its own, so it has a trace, a read-back and a request end like any
+        other. The agent database records `sending` before the notice and `sent` after it,
+        so a day is sent at most once and a send a crash cut short resumes with its request."""
+        done = self.summaries.sent(item.day)
+        if done is not None:
+            run.dispatcher.record_control(
+                "daily_summary",
+                day=item.day,
+                trigger=item.trigger,
+                result="already_sent",
+                sent_in_run=done.get("run_id"),
+                sent_request_id=done.get("request_id"),
+                notice=done.get("notice"),
+            )
+            return False
+        pending = self.summaries.pending(item.day)
+        request_id = pending["request_id"] if pending else self.claims.next_id("req", self._day())
+        run.dispatcher.bind_principal(request_id, SUMMARY_CHANNEL)
+        started = run.start_request(
+            request_id,
+            channel=SUMMARY_CHANNEL,
+            message_key=item.key,
+            file_name=f"daily-summary/{item.day}",
+            summary_day=item.day,
+            trigger=item.trigger,
+            resumed=pending is not None,
+        )
+        if not started:
+            return False
+        incoming = Incoming(
+            key=item.key,
+            message_id=None,
+            channel=SUMMARY_CHANNEL,
+            sender=None,
+            sender_unproven=False,
+            chat_user=None,
+            subject="",
+            body="",
+            date=clock.now(),
+            in_reply_to=None,
+            file_name=f"daily-summary/{item.day}",
+            payload={},
+        )
+        ctx = self._context(run, scope, incoming, request_id)
+        sent, reason, notice = False, "not_sent", None
+        try:
+            summary = collect(
+                self.cfg.path("traces"),
+                item.day,
+                labels=hr_labels(self.rules),
+                exclude_runs={run.run_id},
+            )
+            run.dispatcher.record_control(
+                "daily_summary_built",
+                request_id=request_id,
+                day=item.day,
+                runs=summary.runs,
+                counts=summary.counts(),
+                note="built by code from the saved traces of the day; no model call",
+            )
+            hr_id = self.rules.data.hr_users.users[0].employee_id
+            hr = await ctx.lookup(hr_id, GENERIC, "Find the HR user to send the daily summary to.")
+            if hr is None:
+                reason = "hr_user_not_found"
+            else:
+                self.summaries.begin(item.day, request_id, run.run_id)
+                sent = await ctx.send(
+                    template=SUMMARY_TEMPLATE,
+                    slots={
+                        "first_name": hr["first_name"],
+                        "summary_day": item.day,
+                        **summary.slots(),
+                        "request_ref": request_id,
+                    },
+                    address=hr["official_email"],
+                    route=GENERIC,
+                    purpose=SUMMARY_PURPOSE,
+                    kind="notice",
+                    recipient_id=hr["employee_id"],
+                )
+                reason = "sent" if sent else "send_failed"
+                if sent:
+                    notice = notice_key(request_id, SUMMARY_PURPOSE, hr["official_email"])
+                    notice += ".json"
+                    self.summaries.finish(item.day, notice)
+        finally:
+            scope.close(request_id)
+        if run.dispatcher.stopped_calls(request_id) and not sent:
+            # A stop cut it short. The day stays open, so the next call resumes it.
+            run.end_request(request_id, "cancelled", cause="stop", rule_ids=["STOP-01"])
+            return True
+        run.dispatcher.record_control(
+            "daily_summary",
+            request_id=request_id,
+            day=item.day,
+            trigger=item.trigger,
+            result="sent" if sent else "not_sent",
+            reason=reason,
+            notice=notice,
+        )
+        run.end_request(
+            request_id,
+            "completed" if sent else "failed",
+            cause=None if sent else "summary_not_sent",
+            reply_sent=sent,
+            summary_day=item.day,
+        )
+        return True
+
     async def process(self, run: Run, scope: RequestScope, item) -> bool:
+        if isinstance(item, SummaryItem):
+            return await self._summary_item(run, scope, item)
         if isinstance(item, ReminderItem):
             return await self._reminder_item(run, scope, item)
         if isinstance(item, ReportItem):
@@ -783,7 +960,7 @@ class _Worker:
             await self._unreadable(
                 run, scope, item.file_name, item.reason, item.field, item.size_bytes, channel=None
             )
-            self.inbox.mark(item, "unreadable")
+            self.inbox.mark(item, "unreadable", run.run_id)
             return True
         message = item.message
         payload = {
@@ -810,7 +987,7 @@ class _Worker:
         )
         if item.status == "oversized":
             await self._oversized(run, scope, incoming)
-            self.inbox.mark(item, "oversized")
+            self.inbox.mark(item, "oversized", run.run_id)
             return True
         extra: dict = {"display_name_ignored": True} if message.display_name_ignored else {}
         if message.source_format == "eml":
@@ -823,7 +1000,7 @@ class _Worker:
             extra["invisible_removed"] = message.invisible_removed
         disposition = await self._claimed(run, scope, incoming, extra)
         if disposition is not None:
-            self.inbox.mark(item, disposition)
+            self.inbox.mark(item, disposition, run.run_id)
         return disposition is not None
 
     async def _chat(self, run: Run, scope: RequestScope, item: ChatItem) -> bool:

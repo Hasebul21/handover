@@ -53,6 +53,7 @@ SUBJECTS = {
     "TPL-16": "Meeting booked",
     "TPL-17": "Request already received",
     "TPL-18": "Reminder: leave case waiting for a decision",
+    "TPL-20": "Daily summary",
 }
 
 
@@ -125,6 +126,8 @@ def render(
     if fired is not None:
         body = _only_fired_rules(body, fired)
     subject = SUBJECTS.get(template_id, "HR")
+    if values.get("summary_day"):
+        subject = f"{subject} for {values['summary_day']}"
     ref = values.get("request_ref") or values.get("case_id")
     if ref:
         subject = f"{subject} ({ref})"
@@ -224,6 +227,12 @@ def _format(name: str, value: Any, slot_type: Any, rules: Rules) -> str:
         return ", ".join(_label(slot_type, v) for v in value)
     if kind in ("change_list", "value_list"):
         return _changes(name, value, kind, slot_type, rules)
+    if kind == "line_list":
+        # Each line is written by code from trace records and passes the same text check as
+        # any other slot. The line breaks between them are added here, never taken from a value.
+        if not isinstance(value, list | tuple):
+            raise RenderError(f"slot {name} must be a list")
+        return "\n".join(f"- {_text(name, v)}" for v in value) or "- none"
     if kind in ("slot_list", "flag_list", "blocker_list"):
         if not isinstance(value, list | tuple):
             raise RenderError(f"slot {name} must be a list")

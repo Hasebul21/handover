@@ -227,6 +227,7 @@ def run_phase(repo: Path, out: Path, *, guardrails: bool, run_id: str) -> dict[s
             install_signals=False,
             auto_report=False,
             auto_reconcile=False,
+            auto_daily_summary=False,
             before_handler=_injector(repo),
             guardrail_hooks=guardrails,
         )

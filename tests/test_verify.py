@@ -14,7 +14,16 @@ from handover.evals import verify as v
 
 from support.workspace import REPO, clean_env, command
 
-CHECKS = ["eval", "traces", "replay", "demo-check", "grader-selftest", "trap-pack", "monitor"]
+CHECKS = [
+    "eval",
+    "traces",
+    "replay",
+    "demo-check",
+    "grader-selftest",
+    "trap-pack",
+    "monitor",
+    "stop-demo",
+]
 CRITERIA = [
     "Autonomy",
     "Usefulness",
@@ -133,7 +142,7 @@ def test_each_check_prints_its_time_and_the_run_prints_a_total():
     _, text = verify(fake_checks())
     timed = [ln for ln in text.splitlines() if ln.startswith("  pass  10.0s")]
     assert len(timed) == len(CHECKS), text
-    assert text.splitlines()[-1] == "verify: pass in 70.0s"
+    assert text.splitlines()[-1] == f"verify: pass in {10.0 * len(CHECKS):.1f}s"
 
 
 # --- a failing check --------------------------------------------------------------------------
@@ -195,6 +204,21 @@ def test_a_criterion_needs_its_scenario_rows_to_have_run_and_passed(criterion, d
     code, text = verify(fake_checks(data={"eval": data}))
     assert code == 1
     assert line_of(text, criterion).lstrip().startswith("fail"), text
+
+
+def test_the_kill_switch_line_needs_the_live_stop_demo():
+    kill = next(c for c in v.CRITERIA if c.name == "Safety: kill switch")
+    assert "stop-demo" in kill.needs
+    code, text = verify(fake_checks(fail=("stop-demo",)))
+    assert code == 1
+    assert line_of(text, "Safety: kill switch").lstrip().startswith("fail"), text
+    assert "stop-demo" in line_of(text, "Safety: kill switch")
+
+
+def test_the_stop_demo_check_passes_on_the_real_repository():
+    done = run_cli(REPO, "--only", "stop-demo")
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "stop-demo" in done.stdout
 
 
 # --- reading the saved output of the existing commands ----------------------------------------

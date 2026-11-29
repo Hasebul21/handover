@@ -11,6 +11,7 @@ The fields an information update held are kept the same way, in `field_holds`.
 from pathlib import Path
 from typing import Any
 
+from handover.agent.daily_summary import CHANNEL as SUMMARY_CHANNEL
 from handover.agent.reconcile_store import CHANNEL as RECONCILE_CHANNEL
 from handover.state import AgentState
 
@@ -119,7 +120,10 @@ class StatusEvents:
         if request_id is None or record.get("case_reminder"):
             return  # a reminder to HR (LEAVE-09) is not an employee's request
         rules = record.get("rule_ids") or []
-        if control == "request_start" and record.get("channel") == RECONCILE_CHANNEL:
+        if control == "request_start" and record.get("channel") in (
+            RECONCILE_CHANNEL,
+            SUMMARY_CHANNEL,
+        ):
             self._own.add(request_id)
         if request_id in self._own:
             return

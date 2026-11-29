@@ -261,8 +261,9 @@ def test_reset_is_refused_while_the_agent_runs_and_otherwise_archives_and_reseed
     assert fund["tiles"]["remaining_usd"] == 100
     archived = root / reply.json()["archived"]
     assert list((archived / "traces").glob("run-*.jsonl"))
-    assert list((archived / "mailbox" / "inbox").glob("*.json"))
+    assert list((archived / "mailbox" / "processed").glob("run-*/*.json"))
     assert not list((root / "mailbox" / "inbox").glob("*.json"))
+    assert not list((root / "mailbox" / "processed").rglob("*.json"))
     [record] = [r for r in control_records(root) if r["control"] == "portal_reset"]
     assert record["archived"] == reply.json()["archived"]
 

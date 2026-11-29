@@ -611,6 +611,8 @@ SlotKind = Literal[
     "change_list",
     "value_list",
     "report_path",
+    # TPL-20: lines that code writes from trace records, one per line in the notice.
+    "line_list",
 ]
 
 

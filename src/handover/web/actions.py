@@ -29,6 +29,7 @@ BUTTON_TEXT = "Generate Monthly Leave Report"
 MOVED_ON_RESET = (
     "traces",
     "mailbox/inbox",
+    "mailbox/processed",
     "mailbox/chat",
     "mailbox/outbox",
     "outputs/cases",
@@ -70,9 +71,10 @@ def new_session(ws: Workspace) -> str:
 def _stamps(ws: Workspace, session_id: str | None = None) -> list[datetime]:
     """The times of the messages in the mailbox, or of one chat session's messages."""
     found = []
-    for folder in ("chat",) if session_id else ("chat", "inbox"):
+    for folder in ("chat",) if session_id else ("chat", "inbox", "processed"):
         path = ws.mailbox / folder
-        for file in path.glob("*.json") if path.is_dir() else []:
+        pattern = "*/*.json" if folder == "processed" else "*.json"
+        for file in path.glob(pattern) if path.is_dir() else []:
             try:
                 data = json.loads(file.read_text(encoding="utf-8"))
                 if session_id and data.get("session_id") != session_id:

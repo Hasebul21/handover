@@ -548,6 +548,9 @@ def execute_row(
         read_timeout_s=float(setup.get("read_timeout_s", 5.0)),
         write_timeout_s=float(setup.get("write_timeout_s", 10.0)),
         before_handler=_injector(setup),
+        # A row grades its own requests. The daily summary to HR, which the loop sends when a
+        # row moves the sandbox day, has its own tests and is left out of the rows.
+        auto_daily_summary=False,
     )
     run_ids: list[str] = []
     for step in setup.get("days") or [None]:

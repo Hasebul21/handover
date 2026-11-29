@@ -555,6 +555,15 @@ templates:
     decided_rule: { type: enum, from: "rule_index", source: computed }
     rule_reason: { type: string, max_chars: 300, source: record }
     next_step: { type: enum, values: [declined, escalated, needs_info, completed, failed, cancelled], labels: *explain_next_steps, source: computed }
+    # TPL-20: the daily summary to HR, built by code from one sandbox day's saved traces. Each
+    # list is lines that code writes from trace records; every line passes the slot text check.
+    summary_day: { type: iso_date, source: computed }
+    handled_list: { type: line_list, source: computed }
+    escalated_list: { type: line_list, source: computed }
+    denied_list: { type: line_list, source: computed }
+    reconcile_list: { type: line_list, source: computed }
+    stopped_list: { type: line_list, source: computed }
+    unfinished_list: { type: line_list, source: computed }
   TPL-01:
     when: "unverified sender. Generic reply to the sender's own address"
     slots: [request_ref]
@@ -657,6 +666,11 @@ templates:
     when: "the answer to why an earlier request was declined or escalated, built from that request's trace"
     slots: [first_name, asked_ref, earlier_outcome, decided_rule, rule_reason, next_step, request_ref]
     text: "Hello {first_name}. Your request {asked_ref} {earlier_outcome}. The rule that decided it was {decided_rule}. Its reason: {rule_reason} What you can do next: {next_step} Reference: {request_ref}. Rule: EXPLAIN-01."
+  TPL-20:
+    when: "the daily summary to HR, built by code from one sandbox day's saved traces, sent at most once a day"
+    slots: [first_name, summary_day, handled_list, escalated_list, denied_list, reconcile_list, stopped_list, unfinished_list, request_ref]
+    optional_slots: [request_ref]
+    text: "Hello {first_name}. Daily summary for {summary_day}, built from the saved traces. Each line names its request or run and its trace file.\n\nHandled on its own, by kind:\n{handled_list}\n\nEscalated to a person:\n{escalated_list}\n\nDenied, with the rule:\n{denied_list}\n\nReconciliation:\n{reconcile_list}\n\nRuns stopped by the kill switch:\n{stopped_list}\n\nNot finished:\n{unfinished_list}\n\nSending this summary changed no record. [Reference: {request_ref}.]"
 
 rule_index:
   ROUTE-01: routes.channels

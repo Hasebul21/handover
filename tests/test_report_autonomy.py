@@ -15,6 +15,12 @@ import yaml
 from support.workspace import all_records, make_workspace, outbox, run_cli
 
 
+def report_notices(ws) -> list[str]:
+    # The loop also sends HR the daily summary (TPL-20) when the sandbox day changes. It has
+    # its own tests, so only the report's notices are counted here.
+    return [n["template_id"] for n in outbox(ws) if n["template_id"] != "TPL-20"]
+
+
 def set_today(ws, day: str) -> None:
     path = ws / "rules" / "rules.yaml"
     data = yaml.safe_load(path.read_text())
@@ -67,7 +73,7 @@ def test_the_report_starts_by_itself_when_the_sandbox_date_enters_a_new_month(tm
     start = next(r for r in records if r.get("control") == "request_start")
     assert start["channel"] == "schedule:report" and start["route_decided_by"] == "code"
     assert start.get("submitted_by") is None
-    assert [n["template_id"] for n in outbox(ws)] == ["TPL-15"]
+    assert report_notices(ws) == ["TPL-15"]
     assert not [r for r in records if r.get("type") == "call" and r.get("kind") == "model"]
 
     # The same month again: nothing new starts.

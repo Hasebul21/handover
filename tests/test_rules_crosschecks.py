@@ -193,7 +193,7 @@ def test_a_template_with_an_unknown_id_is_refused(tmp_path):
 
     problems = problems_after(tmp_path, add)
 
-    assert "templates.TPL-99: not one of the templates TPL-01 to TPL-19" in problems
+    assert "templates.TPL-99: not one of the templates TPL-01 to TPL-20" in problems
 
 
 def test_a_slot_with_no_type_is_refused(tmp_path):
