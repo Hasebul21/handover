@@ -40,6 +40,10 @@ const sandbox = {
   },
   fetch: async (path) => {
     calls.push(path);
+    // "failing": paths that answer 404, such as a report that is not built yet.
+    if ((input.failing || []).includes(path)) {
+      return { ok: false, json: async () => ({ detail: "not found" }), statusText: "Not Found" };
+    }
     const body = (input.api || {})[path] ?? {};
     return { ok: true, json: async () => body, statusText: "OK" };
   },

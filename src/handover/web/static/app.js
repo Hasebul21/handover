@@ -253,7 +253,8 @@ document.addEventListener("alpine:init", () => {
       for (const id of v.highlight || []) this.flash(id);
       if (v.open_step) setTimeout(() => this.openFirstStep(v.open_step), 900);
       if (v.profile) setTimeout(() => this.openProfile(v.profile), 300);
-      if (v.report) setTimeout(() => this.openReport(v.report), 300);
+      // The scene's run may not have built the report yet: open it quietly, with no error toast.
+      if (v.report) setTimeout(() => this.openReport(v.report, true), 300);
       if (v.close_drawer) this.closeDrawer();
       // The element the scene talks about comes into frame: a tour never scrolls by hand.
       if (v.focus) this.bringIntoView(v.focus);
@@ -555,9 +556,9 @@ document.addEventListener("alpine:init", () => {
       this.replay = null;
       this.trace = await this.api("/api/portal/runs/" + runId + "/trace");
     },
-    async openReport(month) {
+    async openReport(month, quiet = false) {
       try { this.report = await this.api("/api/portal/reports/" + month); }
-      catch (err) { this.toast(err.message); }
+      catch (err) { if (!quiet) this.toast(err.message); }
     },
 
     // What is paused and what is off, or "none" for each when nothing is.

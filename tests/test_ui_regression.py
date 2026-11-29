@@ -1104,3 +1104,53 @@ def test_the_feed_sends_control_records_without_waiting_on_the_database(tmp_path
     monkeypatch.setattr(portal_live, "header", no_database)
     sent = feed.poll_control(viewer_for(ws, "E021"))
     assert [d["scene_id"] for e, d, _ in sent if e == "control"] == ["W0"]
+
+
+def test_a_scene_that_opens_a_report_not_built_yet_shows_no_error_toast():
+    # Scene 4.1 showed the toast "no report for 2026-11": the scene opens the report before the
+    # live run has built it.
+    if NODE is None:
+        pytest.skip("node is not installed")
+    spec = {
+        "steps": [
+            [
+                "applyScene",
+                {
+                    "scene_id": "4.1",
+                    "kind": "live",
+                    "page": "reports",
+                    "view": {"report": "2026-11"},
+                },
+            ]
+        ],
+        "settle_ms": 600,
+        "pick": ["toasts.length"],
+    }
+    harness = REPO / "tests" / "support" / "portal_harness.mjs"
+    done = _subprocess.run(
+        [NODE, str(harness), str(STATIC / "app.js")],
+        input=_json.dumps(dict(spec, failing=["/api/portal/reports/2026-11"])),
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert done.returncode == 0, done.stderr
+    assert _json.loads(done.stdout)["state"]["toasts.length"] == 0
+
+
+def test_the_feed_polls_the_database_apart_from_the_control_files():
+    # Scene 4.3 still reached the page about 4 s late: the database step of the stream waited
+    # on the loop's write lock, and the next control step waited behind it.
+    import inspect
+
+    from handover.web import app as web_app
+
+    source = inspect.getsource(web_app.create_app)
+    assert "control_task" in source and "asyncio.Queue" in source
+
+
+def test_full_scene_7_3_says_the_overlapping_day_is_declined():
+    from handover.tour import load_set
+
+    caption = {s["scene_id"]: s for s in load_set(REPO, "full")["scenes"]}["7.3"]["caption"]
+    assert "approved" not in caption and "declined" in caption

@@ -385,19 +385,40 @@ def create_app(ws: Workspace, *, act_as: str) -> FastAPI:
         async def stream() -> Any:
             yield "retry: 1000\n\n"
             deadline = time.monotonic() + max_s
-            while time.monotonic() < deadline:
-                if await request.is_disconnected():
-                    return
-                # Control records first, from the files alone: a database read can wait while
-                # the loop writes, and a tour scene must reach the page at once.
-                for event, data, _id in await asyncio.to_thread(feed.poll_control, viewer()):
-                    text = json.dumps(scrub(data, hide=hide), separators=(",", ":"))
-                    yield f"event: {event}\ndata: {text}\n\n"
-                for event, data, event_id in await asyncio.to_thread(feed.poll, viewer()):
-                    text = json.dumps(scrub(data, hide=hide), separators=(",", ":"))
-                    head = f"id: {event_id}\n" if event_id is not None else ""
-                    yield f"{head}event: {event}\ndata: {text}\n\n"
-                await asyncio.sleep(LIVE_POLL_S)
+            queue: asyncio.Queue[str] = asyncio.Queue()
+
+            def frame(event: str, data: Any, event_id: int | None) -> str:
+                text = json.dumps(scrub(data, hide=hide), separators=(",", ":"))
+                head = f"id: {event_id}\n" if event_id is not None else ""
+                return f"{head}event: {event}\ndata: {text}\n\n"
+
+            # Two pollers, so a database read that waits on the loop's write lock never holds
+            # up a control record (a tour scene, a stop, a reset): the control files are read
+            # on their own, and the database step skips them.
+            async def control_task() -> None:
+                while time.monotonic() < deadline:
+                    for item in await asyncio.to_thread(feed.poll_control, viewer()):
+                        await queue.put(frame(*item))
+                    await asyncio.sleep(LIVE_POLL_S)
+
+            async def database_task() -> None:
+                while time.monotonic() < deadline:
+                    for item in await asyncio.to_thread(feed.poll, viewer(), False):
+                        await queue.put(frame(*item))
+                    await asyncio.sleep(LIVE_POLL_S)
+
+            tasks = [asyncio.create_task(control_task()), asyncio.create_task(database_task())]
+            try:
+                while time.monotonic() < deadline:
+                    if await request.is_disconnected():
+                        return
+                    try:
+                        yield await asyncio.wait_for(queue.get(), timeout=LIVE_POLL_S)
+                    except TimeoutError:
+                        continue
+            finally:
+                for task in tasks:
+                    task.cancel()
 
         return StreamingResponse(
             stream(),
@@ -623,7 +644,7 @@ class LiveFeed:
                 out.append(("control", record, None))
         return out
 
-    def poll(self, who: Viewer) -> list[tuple[str, Any, int | None]]:
+    def poll(self, who: Viewer, control: bool = True) -> list[tuple[str, Any, int | None]]:
         out: list[tuple[str, Any, int | None]] = []
         self._after_a_reset()
         page = events.events_since(self.ws, who, self.after)
@@ -638,7 +659,7 @@ class LiveFeed:
             out.append(("run", {"run_id": focus}, None))
         for path in self._files():
             is_run = path.name.startswith("run-")
-            if is_run and not who.is_hr:
+            if (is_run and not who.is_hr) or (not is_run and not control):
                 continue
             for record in self._new_lines(path):
                 record.pop("prev_hash", None)
