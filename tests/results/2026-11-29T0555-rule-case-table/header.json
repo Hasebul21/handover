@@ -1,0 +1,10 @@
+{
+  "run_id": "2026-11-29T0555-rule-case-table",
+  "what": "rule case table, stub model",
+  "commit": "84dc6bc20f7c3e66f39bf07dee2fccae7b3f5008",
+  "tracked_files_changed": 3,
+  "rules_hash": "2209dd310ea58674cdbd9df2a9c907b952b20697b6d51341c5e3bb8acb0820be",
+  "model_id": "anthropic/claude-haiku-5.5",
+  "date": "2026-11-29T05:52:07+0600",
+  "timezone": "Asia/Dhaka"
+}

@@ -1,0 +1,7 @@
+tests/test_rule_case_table.py before any case existed, copied from the terminal output of that run:
+
+    >       assert missing == [], coverage_line()
+    E       AssertionError: rules with both cases: 0 of 79
+    E         rules without both cases: ROUTE-01, ROUTE-02, ROUTE-03, ROUTE-04, ROUTE-05, ROUTE-06, ID-01, ... PRIV-01, PRIV-02, PRIV-03
+    FAILED tests/test_rule_case_table.py::test_every_rule_id_has_a_case_that_fires_and_a_case_that_stays_quiet
+    1 failed, 4 passed, 1 skipped

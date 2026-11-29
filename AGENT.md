@@ -189,6 +189,10 @@ A clean clone reaches a finished offline eval in 39 seconds with an empty packag
 
 The `submission-plus` tour set shows a guardrail denying a call, a booking that waits for HR's confirm, a stop that cancels queued calls and the report that starts by itself after the sandbox date moves. Each scene is checked in the browser, and the screenshots are in [`tests/results/2026-11-29T0045-tour-fixes/`](tests/results/2026-11-29T0045-tour-fixes/README.md). `tested`.
 
+## Rule case table
+
+Every rule ID in `rules/rules.yaml` has two cases in `src/handover/evals/rule_cases/`: one that must fire and one that must stay quiet. A case calls the code that decides the rule and returns the ID of the rule that decided, or `none`. A quiet case names the different result it must give, so it proves the same code ran and chose differently. The test output and the `handover eval` report print `rules with both cases: N of M` and list any rule that lacks a case. `tested` ([`tests/results/2026-11-29T0555-rule-case-table/`](tests/results/2026-11-29T0555-rule-case-table/README.md)).
+
 ## Demo check
 
 `handover demo-check` runs the demo task five times from a reset sandbox and judges each run by its outputs: the outbox, the HR database, the status timeline and the trace. A recorded cassette of one good live run replays if the network fails (`--cassette`). `tested` ([`tests/results/2026-11-28T2355-demo-check/`](tests/results/2026-11-28T2355-demo-check/README.md)).

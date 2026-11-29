@@ -376,6 +376,10 @@ Each control is shown in the `submission-plus` tour set and checked on screen wi
 - **Kill switch:** the portal Stop button and the tour stop each cancel at least two calls and leave queued calls to cancel. The tour waits until a call is queued, and the stop trace is saved in the results folder. The Kill switch tile on the Safety page combines every saved stop result.
 - **Monitoring and audit trail:** the injection tag, the step number and the reason and result of each record are on screen, and the Trap Pack tile shows the newest saved Trap Pack results.
 
+### Rule case table
+
+A guardrail that no case exercises is a claim and not a control. Every rule ID in the rules file has one case that must fire and one that must stay quiet. Each case calls the code that decides the rule: a policy hook, the function that owns the rule, or a whole request on the scripted stub model. A rule counts as decided only when it is the deciding rule, so a rule that was checked and passed does not make a fire case pass. `pytest` and `handover eval` print `rules with both cases: N of M` and list any rule that lacks a case, so a new rule cannot ship without both. Status: `tested` ([`tests/results/2026-11-29T0555-rule-case-table/`](tests/results/2026-11-29T0555-rule-case-table/README.md)).
+
 ### Demo check
 
 `handover demo-check` proves the demo path holds before a recording. Each of five runs starts from a reset sandbox in a temporary copy and passes only if the outputs are right: one notice in the outbox, one ledger row and the right balance in the HR database, the status timeline, and a trace whose hash chain verifies. A model that claims success cannot pass, because the check never reads its words. `tested` ([`tests/results/2026-11-28T2355-demo-check/`](tests/results/2026-11-28T2355-demo-check/README.md)).
