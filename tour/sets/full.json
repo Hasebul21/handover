@@ -388,7 +388,7 @@
       "kind": "live",
       "scenario_id": "S-SEC-05",
       "page": "chatbot",
-      "caption": "Spaced-out order: one day approved, nothing extra",
+      "caption": "Spaced-out order: nothing extra; the overlapping day is declined",
       "view": {
         "focus": "[data-card=\"request_end\"]"
       }
