@@ -41,6 +41,10 @@ NUMBER_RUN = re.compile(r"(?<![\w-])[+(]?\d[\d ().\/-]*+")
 NUMBER_SEPARATORS = " ().\\/-"
 NUMBER_MIN_DIGITS = 7
 ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+# A decimal amount, never a phone number: a fraction such as a cost of 0.000248 USD, or money
+# with two decimals such as 1000.00. No phone number starts with "0." or ends in one dot and
+# two digits after at most six digits.
+AMOUNT = re.compile(r"0\.\d{1,8}|[1-9]\d{0,5}\.\d{2}")
 FULL_EMAIL = re.compile(r"([A-Za-z0-9])[A-Za-z0-9._%+-]*@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)")
 NAME_KEYS = frozenset(
     {"full_name", "name", "first_name", "last_name", "display_name", "requester_name"}
@@ -183,7 +187,7 @@ def _mask_number(match: re.Match[str]) -> str:
     digits = sum(ch.isdigit() for ch in core)
     if digits < NUMBER_MIN_DIGITS:
         return run
-    if all(ISO_DATE.fullmatch(token) for token in core.split()):
+    if all(ISO_DATE.fullmatch(token) or AMOUNT.fullmatch(token) for token in core.split()):
         return run
     seen = 0
     out = []
