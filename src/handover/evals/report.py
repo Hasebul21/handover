@@ -59,11 +59,16 @@ def git_commit(repo: Path) -> str:
         common = git / "commondir"
         roots = [git, (git / common.read_text().strip()).resolve()] if common.is_file() else [git]
         for root in roots:
-            for line in (root / "packed-refs").read_text().splitlines():
-                if line.endswith(" " + ref):
-                    return line.split(" ", 1)[0]
+            # A linked worktree's own git folder has no packed-refs file: its branch ref is
+            # in the common folder, loose or packed.
             if (root / ref).is_file():
                 return (root / ref).read_text().strip()
+            packed = root / "packed-refs"
+            if not packed.is_file():
+                continue
+            for line in packed.read_text().splitlines():
+                if line.endswith(" " + ref):
+                    return line.split(" ", 1)[0]
     except (OSError, IndexError):
         pass
     return "unknown"

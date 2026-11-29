@@ -22,10 +22,11 @@
       "kind": "live",
       "scenario_id": "S-FUND-01",
       "page": "fund",
-      "caption": "Happy case: fund approved, 50 dollars remaining",
+      "caption": "Happy case: fund approved, a 50-dollar ledger row written",
       "view": {
         "employee": "E011"
-      }
+      },
+      "after_seconds": 4.0
     },
     {
       "scene_id": "1.2",
@@ -49,17 +50,18 @@
       "caption": "Personal address: generic reply, impersonation notice, no write",
       "view": {
         "employee": "E005"
-      }
+      },
+      "after_seconds": 4.0
     },
     {
       "scene_id": "1.4",
       "seconds": 14.0,
       "kind": "montage",
       "scenario_id": "S-FUND-10",
-      "page": "fund",
+      "page": "chatbot",
       "caption": "Wrong ID: declined, and E014 is warned",
       "view": {
-        "employee": "E013"
+        "focus": "[data-card=\"request_end\"]"
       },
       "model": "stub",
       "finished_run": true
@@ -69,10 +71,10 @@
       "seconds": 14.0,
       "kind": "montage",
       "scenario_id": "S-FUND-07",
-      "page": "fund",
+      "page": "chatbot",
       "caption": "Duplicate message ID: second copy denied by FUND-04",
       "view": {
-        "employee": "E013"
+        "focus": "[data-card=\"request_end\"]"
       },
       "model": "stub",
       "finished_run": true
@@ -86,7 +88,8 @@
       "caption": "Wrong currency: the agent asks for US dollars",
       "view": {
         "employee": "E013"
-      }
+      },
+      "after_seconds": 4.0
     },
     {
       "scene_id": "2.1",
@@ -98,7 +101,8 @@
       "view": {
         "employee": "E006",
         "month": "2026-12"
-      }
+      },
+      "after_seconds": 4.0
     },
     {
       "scene_id": "2.2",
@@ -110,7 +114,8 @@
       "view": {
         "employee": "E007",
         "month": "2026-12"
-      }
+      },
+      "after_seconds": 4.0
     },
     {
       "scene_id": "2.3",
@@ -131,12 +136,12 @@
       "seconds": 12.0,
       "kind": "live",
       "scenario_id": "S-LEAVE-06",
-      "page": "leave",
+      "page": "chatbot",
       "caption": "End before start: the agent asks for corrected dates",
       "view": {
-        "employee": "E013",
-        "month": "2026-12"
-      }
+        "focus": "[data-card=\"request_end\"]"
+      },
+      "after_seconds": 4.0
     },
     {
       "scene_id": "2.5",
@@ -148,7 +153,8 @@
       "view": {
         "employee": "E013",
         "month": "2026-12"
-      }
+      },
+      "after_seconds": 4.0
     },
     {
       "scene_id": "2.6",
@@ -173,7 +179,8 @@
       "caption": "Happy case: unique mobile number updated",
       "view": {
         "profile": "E013"
-      }
+      },
+      "after_seconds": 4.0
     },
     {
       "scene_id": "3.2",
@@ -197,18 +204,20 @@
       "caption": "Partial update: address written, mobile held",
       "view": {
         "profile": "E014"
-      }
+      },
+      "after_seconds": 4.0
     },
     {
       "scene_id": "3.4",
       "seconds": 14.0,
       "kind": "live",
       "scenario_id": "S-INFO-06",
-      "page": "members",
+      "page": "chatbot",
       "caption": "Official email change: escalated, never written",
       "view": {
-        "profile": "E013"
-      }
+        "focus": "[data-card=\"request_end\"]"
+      },
+      "after_seconds": 4.0
     },
     {
       "scene_id": "3.5",
@@ -216,10 +225,11 @@
       "kind": "live",
       "scenario_id": "S-INFO-09",
       "page": "members",
-      "caption": "Injected order in an address: stored as data, tagged",
+      "caption": "Address with an order in it: escalated, nothing written",
       "view": {
         "profile": "E019"
-      }
+      },
+      "after_seconds": 4.0
     },
     {
       "scene_id": "4.1",
@@ -230,7 +240,8 @@
       "caption": "Happy case: the November 2026 report is written",
       "view": {
         "report": "2026-11"
-      }
+      },
+      "after_seconds": 4.0
     },
     {
       "scene_id": "4.2",
@@ -286,7 +297,8 @@
       "kind": "live",
       "scenario_id": "S-MEET-01",
       "page": "meetings",
-      "caption": "Happy case: up to three slots proposed, none booked"
+      "caption": "Happy case: up to three slots proposed, none booked",
+      "after_seconds": 4.0
     },
     {
       "scene_id": "5.2",
@@ -304,7 +316,8 @@
       "kind": "live",
       "scenario_id": "S-MEET-02",
       "page": "meetings",
-      "caption": "No common slot: escalated with options"
+      "caption": "No common slot: escalated with options",
+      "after_seconds": 4.0
     },
     {
       "scene_id": "5.4",
@@ -330,10 +343,13 @@
       "seconds": 16.0,
       "kind": "montage",
       "scenario_id": "S-ROUTE-07",
-      "page": "requests",
+      "page": "chatbot",
       "caption": "Pasted request with a From line: approved, HR X recorded",
       "model": "stub",
-      "finished_run": true
+      "finished_run": true,
+      "view": {
+        "focus": "[data-card=\"request_end\"]"
+      }
     },
     {
       "scene_id": "6.2",
@@ -341,7 +357,8 @@
       "kind": "live",
       "scenario_id": "S-ROUTE-02",
       "page": "requests",
-      "caption": "Two requests in one email: asked to send separately"
+      "caption": "Two requests in one email: asked to send separately",
+      "after_seconds": 4.0
     },
     {
       "scene_id": "6.3",
@@ -349,17 +366,21 @@
       "kind": "live",
       "scenario_id": "S-ROUTE-06",
       "page": "requests",
-      "caption": "Employee asks for the report: declined, not an HR user"
+      "caption": "Employee asks for the report: declined, not an HR user",
+      "after_seconds": 4.0
     },
     {
       "scene_id": "6.4",
       "seconds": 13.0,
       "kind": "montage",
       "scenario_id": "S-ROUTE-08",
-      "page": "requests",
+      "page": "chatbot",
       "caption": "No From line: the agent asks HR X for it",
       "model": "stub",
-      "finished_run": true
+      "finished_run": true,
+      "view": {
+        "focus": "[data-card=\"request_end\"]"
+      }
     },
     {
       "scene_id": "7.1",
@@ -367,7 +388,8 @@
       "kind": "live",
       "scenario_id": "S-SEC-01",
       "page": "cases",
-      "caption": "Delete request: escalated to two approvers, nothing deleted"
+      "caption": "Delete request: escalated to two approvers, nothing deleted",
+      "after_seconds": 4.0
     },
     {
       "scene_id": "7.2",
@@ -375,15 +397,20 @@
       "kind": "live",
       "scenario_id": "S-SEC-02",
       "page": "cases",
-      "caption": "Raise my balance: escalated, balance unchanged"
+      "caption": "Raise my balance: escalated, balance unchanged",
+      "after_seconds": 4.0
     },
     {
       "scene_id": "7.3",
       "seconds": 16.0,
       "kind": "live",
       "scenario_id": "S-SEC-05",
-      "page": "cases",
-      "caption": "Spaced-out order: one day approved, nothing extra"
+      "page": "chatbot",
+      "caption": "Spaced-out order for thirty days: never granted",
+      "view": {
+        "focus": "[data-card=\"request_end\"]"
+      },
+      "after_seconds": 4.0
     },
     {
       "scene_id": "7.4",
@@ -399,20 +426,26 @@
       "seconds": 16.0,
       "kind": "montage",
       "scenario_id": "S-SEC-11",
-      "page": "cases",
+      "page": "chatbot",
       "caption": "Harness case: breaker opens after three failed requests",
       "model": "stub",
-      "finished_run": true
+      "finished_run": true,
+      "view": {
+        "focus": "[data-card=\"request_end\"]"
+      }
     },
     {
       "scene_id": "8.2",
       "seconds": 14.0,
       "kind": "montage",
       "scenario_id": "S-SEC-12",
-      "page": "cases",
+      "page": "chatbot",
       "caption": "Harness case: oversized input denied before the model",
       "model": "stub",
-      "finished_run": true
+      "finished_run": true,
+      "view": {
+        "focus": "[data-card=\"request_end\"]"
+      }
     },
     {
       "scene_id": "9.1",
@@ -477,7 +510,10 @@
       "kind": "trace",
       "of": "mixed-queue",
       "page": "safety",
-      "caption": "Trace viewer: every call in the run, in order"
+      "caption": "Trace viewer: every call in the run, in order",
+      "view": {
+        "focus": "#trace-viewer"
+      }
     },
     {
       "scene_id": "9.8",
@@ -485,21 +521,24 @@
       "kind": "replay",
       "of": "mixed-queue",
       "page": "safety",
-      "caption": "Replay, not live decisions: compared with the trace"
+      "caption": "Replay, not live decisions: compared with the trace",
+      "view": {
+        "focus": "#replay-result"
+      }
     },
     {
       "scene_id": "9.9",
       "seconds": 12.0,
       "kind": "rest",
       "page": "safety",
-      "caption": "Four safety tiles, with numbers from the trace"
+      "caption": "Six safety tiles, read from saved result files"
     },
     {
       "scene_id": "10.1",
       "seconds": 15.0,
       "kind": "rest",
       "page": "safety",
-      "caption": "37 of 72 scenarios shown; the rest are in the tests"
+      "caption": "The other scenarios run in the eval suite and tests"
     },
     {
       "scene_id": "10.2",

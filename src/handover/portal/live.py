@@ -158,6 +158,11 @@ def _rules(record: dict[str, Any]) -> list[str]:
     return [r for r in record.get("rule_ids") or [] if r not in EVERY_CALL]
 
 
+def _count(n: Any, noun: str) -> str:
+    """ "1 call", "2 calls": a count with its noun in the singular when it is one."""
+    return f"{n} {noun}" if n == 1 else f"{n} {noun}s"
+
+
 def _control_card(record: dict[str, Any]) -> dict[str, Any] | None:
     control = record.get("control")
     if control not in SHOWN_CONTROLS:
@@ -176,14 +181,24 @@ def _control_card(record: dict[str, Any]) -> dict[str, Any] | None:
         "detail": None,
     }
     if control == "route":
-        card["title"] = f"Router: {record.get('route')}"
+        card["title"] = f"Router: {record.get('route') or 'not routed'}"
         card["detail"] = f"decided by {record.get('decided_by')}"
         if record.get("confidence") is not None:
             card["detail"] += f", confidence {record['confidence']}"
         card["chip"], card["state"] = "opt", "Routed"
     elif control == "request_start":
         card["title"] = "Request starts"
-        card["detail"] = f"{record.get('channel')}, message {record.get('message_id') or '-'}"
+        raw = str(record.get("channel") or "")
+        channel = (
+            "HR chat"
+            if raw == "chat:hr"
+            else f"email to {raw.split(':', 1)[1]}"
+            if raw.startswith("inbox:")
+            else raw
+        )
+        card["detail"] = channel + (
+            f", message {record['message_id']}" if record.get("message_id") else ""
+        )
         if record.get("sender_masked"):
             card["detail"] += f", from {record['sender_masked']}"
         card["chip"], card["state"] = "wait", "In progress"
@@ -191,12 +206,15 @@ def _control_card(record: dict[str, Any]) -> dict[str, Any] | None:
         outcome = record.get("outcome")
         card["chip"], card["state"] = OUTCOME_CHIPS.get(outcome, ("grey", str(outcome)))
         card["title"] = f"Request ends: {outcome}"
-        card["detail"] = f"{record.get('calls', 0)} calls" + (
+        card["detail"] = _count(record.get("calls", 0), "call") + (
             f", cause {record['cause']}" if record.get("cause") else ""
         )
     elif control == "notice_sent":
         card["title"] = f"Notice {record.get('template')} to {record.get('address_masked')}"
-        card["detail"] = f"{record.get('purpose')}, read back: {record.get('read_back')}"
+        back = record.get("read_back")
+        card["detail"] = f"{record.get('purpose')}, read back: " + (
+            "yes" if back is True else "no" if back is False else str(back)
+        )
         card["chip"], card["state"] = "ok", "Sent"
     elif control == "case_saved":
         card["title"] = f"Case {record.get('case_id')} saved"
@@ -219,7 +237,7 @@ def _control_card(record: dict[str, Any]) -> dict[str, Any] | None:
         card["chip"], card["state"] = OUTCOME_CHIPS.get(outcome, ("grey", str(outcome)))
         card["title"] = f"Run ends: {outcome}"
         card["detail"] = (
-            f"{record.get('model_calls', 0)} model calls, cost {record.get('cost_usd')}"
+            f"{_count(record.get('model_calls', 0), 'model call')}, cost {record.get('cost_usd')}"
         )
     elif control == "injection_suspected":
         card["title"] = "Injection tag: the text is data, not an instruction"
@@ -380,7 +398,8 @@ def header(ws: Workspace) -> dict[str, Any]:
     cap = rules.budgets.cost_cap_usd_per_run
     run_id = focus_run(ws)
     live = run_id is not None and is_live(ws, run_id)
-    state, label = ("idle", "idle") if loop_active(ws) else ("off", "agent not running")
+    # The page writes "agent: " before the label, so the label never starts with "agent".
+    state, label = ("idle", "idle") if loop_active(ws) else ("off", "not running")
     cost = 0.0
     outcome = None
     stop: dict[str, Any] | None = None

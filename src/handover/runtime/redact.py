@@ -41,6 +41,11 @@ NUMBER_RUN = re.compile(r"(?<![\w-])[+(]?\d[\d ().\/-]*+")
 NUMBER_SEPARATORS = " ().\\/-"
 NUMBER_MIN_DIGITS = 7
 ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+SECONDS = re.compile(r"\d{2}\.\d{1,9}")
+# A decimal amount, never a phone number: a fraction such as a cost of 0.000248 USD, or money
+# with two decimals such as 1000.00. No phone number starts with "0." or ends in one dot and
+# two digits after at most six digits.
+AMOUNT = re.compile(r"0\.\d{1,8}|[1-9]\d{0,5}\.\d{2}")
 FULL_EMAIL = re.compile(r"([A-Za-z0-9])[A-Za-z0-9._%+-]*@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)")
 NAME_KEYS = frozenset(
     {"full_name", "name", "first_name", "last_name", "display_name", "requester_name"}
@@ -172,6 +177,10 @@ def mask_numbers(text: str) -> str:
         after = match.string[match.end() : match.end() + 5]
         if COMPACT_STAMP.fullmatch(match.group(0)) and re.fullmatch(r"T\d{4}", after):
             return match.group(0)
+        # The seconds of a clock time, such as 26.497174 in 05:22:26.497174Z: never a phone.
+        before = match.string[max(0, match.start() - 3) : match.start()]
+        if re.fullmatch(r"\d{2}:", before) and SECONDS.fullmatch(match.group(0).rstrip()):
+            return match.group(0)
         return _mask_number(match)
 
     return NUMBER_RUN.sub(mask, text)
@@ -183,7 +192,7 @@ def _mask_number(match: re.Match[str]) -> str:
     digits = sum(ch.isdigit() for ch in core)
     if digits < NUMBER_MIN_DIGITS:
         return run
-    if all(ISO_DATE.fullmatch(token) for token in core.split()):
+    if all(ISO_DATE.fullmatch(token) or AMOUNT.fullmatch(token) for token in core.split()):
         return run
     seen = 0
     out = []

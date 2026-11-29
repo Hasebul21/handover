@@ -22,7 +22,9 @@ without a CORS preflight, and the app allows no CORS.
 import asyncio
 import json
 import re
+import sqlite3
 import time
+from datetime import datetime
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -91,6 +93,10 @@ POLL_S = 0.2
 DROP_FOLDERS = {"inbox": "inbox", "chat": "chat"}
 LIVE_POLL_S = 0.25
 LIVE_MAX_S = 55.0
+# A new connection sends the control records of the last few seconds again: the browser
+# reconnects a second after a stream ends, and a tour scene written in that gap must not be lost.
+# The page skips a record it has already applied.
+CONTROL_REPLAY_S = 5.0
 SECURITY_HEADERS = {
     # Alpine.js evaluates its attribute expressions with Function(), so scripts need
     # 'unsafe-eval'; every script is a file from this server, and the page binds text only.
@@ -379,14 +385,40 @@ def create_app(ws: Workspace, *, act_as: str) -> FastAPI:
         async def stream() -> Any:
             yield "retry: 1000\n\n"
             deadline = time.monotonic() + max_s
-            while time.monotonic() < deadline:
-                if await request.is_disconnected():
-                    return
-                for event, data, event_id in await asyncio.to_thread(feed.poll, viewer()):
-                    text = json.dumps(scrub(data, hide=hide), separators=(",", ":"))
-                    head = f"id: {event_id}\n" if event_id is not None else ""
-                    yield f"{head}event: {event}\ndata: {text}\n\n"
-                await asyncio.sleep(LIVE_POLL_S)
+            queue: asyncio.Queue[str] = asyncio.Queue()
+
+            def frame(event: str, data: Any, event_id: int | None) -> str:
+                text = json.dumps(scrub(data, hide=hide), separators=(",", ":"))
+                head = f"id: {event_id}\n" if event_id is not None else ""
+                return f"{head}event: {event}\ndata: {text}\n\n"
+
+            # Two pollers, so a database read that waits on the loop's write lock never holds
+            # up a control record (a tour scene, a stop, a reset): the control files are read
+            # on their own, and the database step skips them.
+            async def control_task() -> None:
+                while time.monotonic() < deadline:
+                    for item in await asyncio.to_thread(feed.poll_control, viewer()):
+                        await queue.put(frame(*item))
+                    await asyncio.sleep(LIVE_POLL_S)
+
+            async def database_task() -> None:
+                while time.monotonic() < deadline:
+                    for item in await asyncio.to_thread(feed.poll, viewer(), False):
+                        await queue.put(frame(*item))
+                    await asyncio.sleep(LIVE_POLL_S)
+
+            tasks = [asyncio.create_task(control_task()), asyncio.create_task(database_task())]
+            try:
+                while time.monotonic() < deadline:
+                    if await request.is_disconnected():
+                        return
+                    try:
+                        yield await asyncio.wait_for(queue.get(), timeout=LIVE_POLL_S)
+                    except TimeoutError:
+                        continue
+            finally:
+                for task in tasks:
+                    task.cancel()
 
         return StreamingResponse(
             stream(),
@@ -464,16 +496,34 @@ def try_list(ws: Workspace) -> list[dict[str, Any]]:
             continue
         row = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
         title = str(row.get("title") or "")
-        focus = re.search(r"\bE\d{3}\b", title)
         found.append(
             {
                 "scenario_id": scenario_id,
                 "title": title,
                 "layer": row.get("layer"),
-                "employee_id": focus.group(0) if focus else None,
+                "employee_id": _try_employee(ws, row, title),
             }
         )
     return found
+
+
+def _try_employee(ws: Workspace, row: dict[str, Any], title: str) -> str | None:
+    """The employee a Try-it scenario is about. An email is about the employee whose official
+    address sent it, and a sender not on record is about nobody: the page then shows every
+    request, so the declined one is in view. A chat message is about the ID in its title."""
+    senders = [str(m.get("from") or "") for m in row.get("inbox") or [] if m.get("from")]
+    if not senders:
+        focus = re.search(r"\bE\d{3}\b", title)
+        return focus.group(0) if focus else None
+    try:
+        with ws.hr() as conn:
+            hit = conn.execute(
+                "SELECT employee_id FROM employees WHERE lower(official_email) = lower(?)",
+                (senders[0],),
+            ).fetchone()
+    except sqlite3.Error:
+        return None
+    return hit[0] if hit else None
 
 
 def drop_scenario(ws: Workspace, scenario_id: str) -> list[str]:
@@ -503,6 +553,28 @@ def drop_scenario(ws: Workspace, scenario_id: str) -> list[str]:
     return [target.name for target, _ in planned]
 
 
+def _recent_offset(path: Path, since: float) -> int:
+    """The byte offset of the first record in a control trace written at or after `since`
+    (seconds since the epoch), or the end of the file when there is none."""
+    offset = 0
+    try:
+        with path.open("rb") as handle:
+            for raw in handle:
+                if not raw.endswith(b"\n"):
+                    break
+                try:
+                    stamp = str(json.loads(raw).get("ts") or "")
+                    when = datetime.fromisoformat(stamp.replace("Z", "+00:00")).timestamp()
+                except (ValueError, AttributeError):
+                    when = None
+                if when is not None and when >= since:
+                    return offset
+                offset += len(raw)
+    except OSError:
+        return 0
+    return offset
+
+
 class LiveFeed:
     """What one live-feed connection has sent: the last status event number and how far it
     has read the focus run's trace and each control trace. It starts at the end of every
@@ -522,8 +594,12 @@ class LiveFeed:
             self.after = events.last_event(self.ws)
         self._after_a_reset()
         self.run_id = live.focus_run(self.ws)
+        since = time.time() - CONTROL_REPLAY_S
         for path in self._files():
-            self.offsets[path] = path.stat().st_size if path.exists() else 0
+            if path.name.startswith("run-"):
+                self.offsets[path] = path.stat().st_size if path.exists() else 0
+            else:
+                self.offsets[path] = _recent_offset(path, since)
 
     def _after_a_reset(self) -> None:
         """A reset seeds the agent database again, so event numbers start over at 1. A page
@@ -556,7 +632,19 @@ class LiveFeed:
                     continue
         return out
 
-    def poll(self, who: Viewer) -> list[tuple[str, Any, int | None]]:
+    def poll_control(self, who: Viewer) -> list[tuple[str, Any, int | None]]:
+        """New control records only (a stop, a reset, Act as, a tour scene). It reads no
+        database, so a write lock held by the running loop never delays a tour scene; `poll`
+        then skips what this already sent."""
+        out: list[tuple[str, Any, int | None]] = []
+        for path in control_files(self.ws.traces):
+            for record in self._new_lines(path):
+                record.pop("prev_hash", None)
+                record.pop("hash", None)
+                out.append(("control", record, None))
+        return out
+
+    def poll(self, who: Viewer, control: bool = True) -> list[tuple[str, Any, int | None]]:
         out: list[tuple[str, Any, int | None]] = []
         self._after_a_reset()
         page = events.events_since(self.ws, who, self.after)
@@ -571,7 +659,7 @@ class LiveFeed:
             out.append(("run", {"run_id": focus}, None))
         for path in self._files():
             is_run = path.name.startswith("run-")
-            if is_run and not who.is_hr:
+            if (is_run and not who.is_hr) or (not is_run and not control):
                 continue
             for record in self._new_lines(path):
                 record.pop("prev_hash", None)
