@@ -11,9 +11,11 @@ select:focus-visible, input:focus-visible, textarea:focus-visible,
   outline: 3px solid var(--signal-fill); outline-offset: 2px;
 }
 
-/* Header */
+/* Header: it sits in .sticky-head with the caption strip and the tour bar, so a scene that
+   scrolls never takes the caption out of frame. */
+.sticky-head { position: sticky; top: 0; z-index: 20; }
 .topbar {
-  position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;
   padding: 6px 12px; background: var(--panel); border-bottom: 1px solid var(--rule);
 }
 /* The header wraps onto a second line when it is full. Every item keeps its whole text: after a
@@ -93,6 +95,8 @@ h3 { font-size: 0.95rem; margin: 10px 0 4px; }
 .grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .chatbot { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.2fr) minmax(0, 1.1fr); height: calc(100vh - 168px); min-height: 420px; }
+/* During a tour the tour bar takes a line, so the panels give it room and the page never scrolls. */
+.chatbot.touring { height: calc(100vh - 204px); }
 .chatbot > .panel.scroll, .chatbot .stack > .panel.scroll { max-height: none; overflow: auto; }
 .chatbot .stack { display: grid; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; min-height: 0; }
 .chatbot-bottom { margin-top: 12px; }
@@ -119,7 +123,7 @@ tr.flash td { animation: flash 2.4s ease-out; }
 .cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .card { border: 1px solid var(--rule); border-radius: 14px; padding: 8px 10px; background: var(--panel); }
 .card.fresh { animation: slidein 0.5s ease-out, flash 2.4s ease-out; }
-@keyframes slidein { from { transform: translateY(-6px); opacity: 0.2; } to { transform: none; opacity: 1; } }
+@keyframes slidein { from { transform: translateY(-6px); } to { transform: none; } }
 .card-button { all: unset; display: block; width: 100%; cursor: pointer; box-sizing: border-box; }
 .card .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .card .title { font-weight: 700; font-size: 0.98rem; }

@@ -701,3 +701,99 @@ def test_cases_are_one_table_not_a_grid_of_cards():
 def test_empty_state_text_is_ink_for_contrast():
     # The empty monitor line measured 3.6 to 1 on its grey box.
     assert "color: var(--ink)" in " ".join(css_rules(".empty"))
+
+
+def test_during_a_tour_the_strip_keeps_the_scene_caption_and_it_shows_once():
+    # In scenes C5, C6 and E the strip read "Run ended: completed" from a live record, and the
+    # scene caption showed only in the tour bar; in the other scenes it showed in both.
+    if NODE is None:
+        pytest.skip("node is not installed")
+    spec = {
+        "state": {
+            "tour": {"scene_id": "C5", "caption": "Live: HR asks in the chat."},
+            "caption": "Live: HR asks in the chat.",
+        },
+        "steps": [
+            [
+                "onRecord",
+                {"seq": 9, "type": "control", "control": "run_summary", "outcome": "completed"},
+            ],
+            ["onRecord", {"seq": 10, "type": "call", "reason": "Read the calendar."}],
+        ],
+        "settle_ms": 100,
+        "pick": ["caption"],
+    }
+    done = _subprocess.run(
+        [NODE, str(REPO / "tests" / "support" / "portal_harness.mjs"), str(STATIC / "app.js")],
+        input=_json.dumps(spec),
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert done.returncode == 0, done.stderr
+    assert _json.loads(done.stdout)["state"]["caption"] == "Live: HR asks in the chat."
+    assert 'x-text="tour && tour.caption"' not in HTML
+
+
+# --- the submission tour on the stub model, scene by scene at the midpoint ---
+
+
+def test_the_caption_strip_and_tour_bar_stay_in_frame_when_a_scene_scrolls():
+    # In B2, C1, D2, E and F1 the scene's focus scrolled the window, and the strip and the
+    # tour bar went out of frame with it: only the header was sticky.
+    assert '<div class="sticky-head">' in HTML
+    assert "position: sticky" in " ".join(css_rules(".sticky-head"))
+    head = HTML.index('<div class="sticky-head">')
+    assert head < HTML.index('<header class="topbar">') < HTML.index('<div class="tourbar"')
+
+
+def test_the_newest_ledger_row_comes_first():
+    # In B3 the new row FL007 was below the fold at 1280 by 720.
+    assert 'x-for="l in ledgerNewestFirst()"' in HTML
+    [rows] = call_helpers(
+        ["ledgerNewestFirst"],
+        state={
+            "fund": {
+                "ledger": [{"ledger_id": "FL001"}, {"ledger_id": "FL002"}, {"ledger_id": "FL007"}]
+            }
+        },
+    )
+    assert [r["ledger_id"] for r in rows] == ["FL007", "FL002", "FL001"]
+
+
+def test_the_change_history_fits_the_drawer():
+    # In C4 the history table scrolled sideways inside the profile drawer.
+    assert "<th>Field</th><th>Change</th><th>When</th>" in HTML
+
+
+def test_a_refreshed_card_never_fades_its_text():
+    # In C6 the proposal was faded at the midpoint: each status event restarted a slide-in
+    # that began at 20 percent opacity.
+    slide = _re.search(r"@keyframes slidein \{([^}]*\}[^}]*)\}", CSS).group(1)
+    assert "opacity: 0.2" not in slide
+
+
+def test_router_and_inbox_cards_read_as_words():
+    # D2 read "Router: None" and "inbox:hr-requests@acme.example, message msg-2107".
+    from handover.portal.live import _control_card
+
+    route = _control_card({"control": "route", "route": None, "seq": 3})
+    assert route["title"] == "Router: not routed"
+    start = _control_card(
+        {
+            "control": "request_start",
+            "channel": "inbox:hr-requests@acme.example",
+            "message_id": "msg-2107",
+            "seq": 4,
+        }
+    )
+    assert start["detail"] == "email to hr-requests@acme.example, message msg-2107"
+
+
+def test_the_chatbot_grid_makes_room_for_the_tour_bar():
+    # With the tour bar shown, the four panels were taller than the window, so bringing a card
+    # into view scrolled the whole page.
+    assert ":class=\"tour ? 'touring' : ''\"" in HTML
+    assert "calc(100vh - 204px)" in " ".join(css_rules(".chatbot.touring"))
+    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert 'el.closest(".panel.scroll")' in js

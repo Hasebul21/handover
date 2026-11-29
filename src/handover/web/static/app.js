@@ -162,7 +162,9 @@ document.addEventListener("alpine:init", () => {
       };
     },
     onRecord(r) {
-      if (r.type === "call" && r.reason) this.caption = r.reason;
+      // During a tour the strip holds the scene's caption; live steps are on the cards.
+      if (this.tour) { /* keep the scene caption */ }
+      else if (r.type === "call" && r.reason) this.caption = r.reason;
       else if (r.control) this.caption = this.recordCaption(r) || this.caption;
       const line = [r.seq, r.type, r.request_id || "", r.call_id || "", r.state || r.control || "", r.name || "", (r.rule_ids || []).slice(0, 3).join(" ")]
         .filter((x) => x !== "").join("  ");
@@ -249,7 +251,18 @@ document.addEventListener("alpine:init", () => {
     bringIntoView(selector, tries = 40) {
       const el = document.querySelector(selector);
       const shown = el && (el.offsetParent !== null || (el.getClientRects && el.getClientRects().length > 0));
-      if (shown) { el.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
+      if (shown) {
+        // A card in a scrolling panel is centred in its panel, so the page itself stays put and
+        // the header, the caption strip and the tour bar stay in frame.
+        const box = el.closest ? el.closest(".panel.scroll") : null;
+        if (box && box.scrollHeight > box.clientHeight) {
+          const top = el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
+          box.scrollTo({ top: Math.max(0, top - (box.clientHeight - el.offsetHeight) / 2), behavior: "smooth" });
+          return;
+        }
+        el.scrollIntoView({ block: "center", behavior: "smooth" });
+        return;
+      }
       if (tries > 0) setTimeout(() => this.bringIntoView(selector, tries - 1), 250);
     },
     setHeader(h) {
@@ -556,6 +569,8 @@ document.addEventListener("alpine:init", () => {
     // ---------- view helpers (text only) ----------
     chipClass(c) { return CHIPS[c] || c || "grey"; },
     plain(text) { return plainWords(text); },
+    capital(text) { return capital(text); },
+    ledgerNewestFirst() { return [...(this.fund.ledger || [])].sort((a, b) => (b.ledger_id || "").localeCompare(a.ledger_id || "")); },
     routeText(r) { return r ? ROUTE_TEXT[r] || capital(plainWords(r)) : "Not routed"; },
     // A tool name in words, capitalized; a model name such as anthropic/claude-haiku-5.5 as it is.
     toolText(name) { return name && name.includes("_") ? capital(plainWords(name)) : (name || ""); },

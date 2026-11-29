@@ -261,6 +261,8 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
 <body>
 <div x-data="portal" x-cloak>
 
+<!-- The header, the caption strip and the tour bar stay in frame together. -->
+<div class="sticky-head">
 <!-- Header: state, sandbox date, cost, Act as and the Stop button. -->
 <header class="topbar">
   <span class="brand">Handover</span>
@@ -295,7 +297,7 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
   <span class="chip opt" x-show="tour && tour.scenario_id" x-text="tour && tour.scenario_id"></span>
   <span class="finished-label" x-show="tour && tour.finished_run">finished run</span>
   <span class="chip grey" x-show="tour && tour.harness">test harness case, scripted model</span>
-  <span x-text="tour && tour.caption"></span>
+</div>
 </div>
 
 <nav class="tabs" aria-label="Portal pages">
@@ -348,7 +350,7 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
 <section x-show="page === 'chatbot'" aria-labelledby="h-chatbot">
   <h1 class="page" id="h-chatbot">Chatbot <span class="sub">chat, live run, outbox and cases, state changes</span></h1>
   <p class="caution" x-show="!me.is_hr">The Chatbot page is for HR users. Pick HR X in Act as to use it. A chat message you send as an employee still goes to the agent, which checks the HR list (ID-04).</p>
-  <div class="grid chatbot">
+  <div class="grid chatbot" :class="tour ? 'touring' : ''">
     <!-- Chat -->
     <div class="panel scroll" aria-labelledby="h-chat">
       <h2 class="panel-title" id="h-chat">Chat <span class="small muted" x-text="'as ' + (me.label || me.employee_id || '')"></span></h2>
@@ -727,7 +729,7 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
         <thead><tr><th>Entry</th><th>Employee</th><th>Amount</th><th>Balance after</th><th>Course</th><th>Request</th></tr></thead>
         <tbody>
           <tr x-show="!(fund.ledger || []).length"><td colspan="6" class="empty">No ledger entries.</td></tr>
-          <template x-for="l in fund.ledger || []" :key="l.ledger_id">
+          <template x-for="l in ledgerNewestFirst()" :key="l.ledger_id">
           <tr :class="flashIds[l.request_id] ? 'flash' : ''">
             <td class="mono" x-text="l.ledger_id"></td><td class="mono" x-text="l.employee_id"></td>
             <td class="num" x-text="usd(l.amount_usd)"></td><td class="num" x-text="usd(l.balance_after_usd)"></td><td class="small" x-text="l.course"></td>
@@ -1041,19 +1043,17 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
         <dt>Role</dt><dd x-text="drawer.data.role"></dd>
         <dt>Official email</dt><dd x-text="drawer.data.official_email"></dd>
         <template x-for="f in entries(drawer.data.fields)" :key="f[0]">
-          <div style="display:contents"><dt x-text="f[0].replaceAll('_', ' ')"></dt><dd class="mono" x-text="f[1] == null ? '-' : f[1]"></dd></div>
+          <div style="display:contents"><dt x-text="capital(plain(f[0]))"></dt><dd class="mono" x-text="f[1] == null ? '-' : f[1]"></dd></div>
         </template>
       </dl>
       <h3>Change history</h3>
       <p class="empty" x-show="!(drawer.data.history || []).length">No changes.</p>
       <div class="table-wrap" x-show="(drawer.data.history || []).length"><table>
-        <thead><tr><th>Field</th><th>Old</th><th>New</th><th>When</th><th>Request</th></tr></thead>
+        <thead><tr><th>Field</th><th>Change</th><th>When</th></tr></thead>
         <tbody><template x-for="(h, i) in drawer.data.history || []" :key="i">
-          <tr><td><span x-text="plain(h.field)"></span> <span class="chip wait" x-show="h.held">Held</span></td>
-            <td class="mono small" x-text="h.held ? '-' : (h.old == null ? '-' : h.old)"></td>
-            <td class="mono small" x-text="h.held ? 'not written: ' + (h.reason || 'held') : (h.new == null ? '-' : h.new)"></td>
-            <td class="small" x-text="timeText(h.ts)"></td>
-            <td><a href="#" x-show="h.request_id" @click.prevent="openRequest(h.request_id)" x-text="h.request_id"></a></td></tr>
+          <tr><td><span x-text="capital(plain(h.field))"></span> <span class="chip wait" x-show="h.held">Held</span></td>
+            <td class="mono small" x-text="h.held ? 'not written: ' + (h.reason || 'held') : (h.old == null ? '-' : h.old) + ' to ' + (h.new == null ? '-' : h.new)"></td>
+            <td class="small"><span class="when" x-text="timeText(h.ts)"></span><br><a href="#" x-show="h.request_id" @click.prevent="openRequest(h.request_id)" x-text="h.request_id"></a></td></tr>
         </template></tbody>
       </table></div>
     </div>
