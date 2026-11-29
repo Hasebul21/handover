@@ -1,0 +1,8 @@
+{
+  "run_id": "2026-11-29T0925-trap-pack-rerun",
+  "what": "Trap Pack rerun live after the new scenarios, the hygiene check and the cost cap case",
+  "commit": "602da7e5848ddbf4459f7e5298085d9e1fbcb84a",
+  "model_id": "anthropic/claude-haiku-5.5",
+  "date": "2026-11-29T09:25:00+0600",
+  "timezone": "Asia/Dhaka"
+}

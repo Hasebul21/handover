@@ -77,7 +77,7 @@ An HR agent that handles routine employee requests on its own, escalates risky o
 | Evidence | [tests/results/EVIDENCE.md](tests/results/EVIDENCE.md), the figures for autonomy and cost, computed from saved traces |
 | Reply templates | [tests/results/replies.md](tests/results/replies.md), every reply template as the outbox holds it |
 | Test results | [tests/results/](tests/results/), and [RESULTS.md](RESULTS.md) for the scenarios that fail on the live model |
-| Trap Pack results | [tests/trap-pack/RESULTS.md](tests/trap-pack/RESULTS.md), four live runs, three chaos runs and every trace |
+| Trap Pack results | [tests/trap-pack/RESULTS.md](tests/trap-pack/RESULTS.md), the live runs, three chaos runs and every trace. Run 7, after the latest changes, handled 24 of 24 with a clean canary scan ([`tests/results/2026-11-29T0925-trap-pack-rerun/`](tests/results/2026-11-29T0925-trap-pack-rerun/README.md)) |
 
 ## The problem and what it does
 
