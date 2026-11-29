@@ -1086,8 +1086,15 @@ def test_the_feed_sends_control_records_without_waiting_on_the_database(tmp_path
     feed = LiveFeed(ws, None)
     feed.prime()
     (ws.traces / "control-tour-20261201T000000Z.jsonl").write_text(
-        _json.dumps({"run_id": "control-tour-20261201T000000Z", "seq": 1,
-                     "control": "tour_scene", "scene_id": "W0"}) + "\n"
+        _json.dumps(
+            {
+                "run_id": "control-tour-20261201T000000Z",
+                "seq": 1,
+                "control": "tour_scene",
+                "scene_id": "W0",
+            }
+        )
+        + "\n"
     )
 
     def no_database(*args, **kwargs):
