@@ -28,6 +28,7 @@ DEFAULT_RULES = Path("rules") / "rules.yaml"
 DEFAULT_SANDBOX_DB = Path("data") / "hr_sandbox.db"
 DEFAULT_STATE_DB = Path("data") / "agent_state.db"
 DEFAULT_SANDBOX_SETTINGS = Path("config") / "sandbox.yaml"
+DEFAULT_EXTRA_ROWS = str(Path("tests") / "fixtures" / "scenarios-extra")
 DEFAULT_ROWS = Path("tests") / "fixtures" / "scenarios"
 DEFAULT_TRACES = Path("traces")
 LOOPBACK = "127.0.0.1"  # the sandbox service and the portal listen here and nowhere else
@@ -182,6 +183,20 @@ def build_parser() -> argparse.ArgumentParser:
     selftest.add_argument("--rows", default=str(DEFAULT_ROWS), help="the folder of scenario rows")
     selftest.add_argument("--only", action="append", default=None, metavar="ID", help="one row")
     selftest.add_argument("--out", default=None, metavar="DIR", help="where to save the table")
+
+    mutate = sub.add_parser(
+        "mutate",
+        help="change each rule in a temporary copy and check that a scenario fails",
+    )
+    mutate.add_argument("--rows", default=str(DEFAULT_ROWS), help="the folder of scenario rows")
+    mutate.add_argument(
+        "--extra-rows",
+        default=str(DEFAULT_EXTRA_ROWS),
+        help="a folder of extra rows for rules that no scenario row exercises",
+    )
+    mutate.add_argument("--only", action="append", default=None, metavar="RULE_ID", help="one rule")
+    mutate.add_argument("--workers", type=int, default=4, help="processes to run in (default 4)")
+    mutate.add_argument("--out", default=None, metavar="DIR", help="where to save the table")
 
     ablate = sub.add_parser(
         "ablate",
@@ -647,6 +662,33 @@ def grader_selftest_command(args: argparse.Namespace) -> int:
     return 0 if report.ok else 1
 
 
+def mutate_command(args: argparse.Namespace) -> int:
+    """Mutate each rule in a temporary copy and run the rows. Exit 1 on a survivor that the
+    documented list does not explain."""
+    import json
+
+    from handover.evals.mutation import documented_survivors, run_all
+    from handover.evals.runner import load_rows
+
+    rows = load_rows(Path(args.rows))
+    extra = Path(args.extra_rows)
+    if extra.is_dir():
+        rows += load_rows(extra)
+    summary = run_all(rows, Path("."), rule_ids=args.only, workers=args.workers)
+    documented = documented_survivors(Path("."))
+    unexplained = [r for r in summary.survivors if r not in documented]
+    print(summary.markdown())
+    print(summary.line())
+    if args.out:
+        out = Path(args.out)
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "rule-mutation.md").write_text(summary.markdown(documented), encoding="utf-8")
+        (out / "rule-mutation.json").write_text(
+            json.dumps(summary.to_json(documented), indent=2) + "\n", encoding="utf-8"
+        )
+    return 1 if unexplained else 0
+
+
 def _trace_file(traces: Path, run_id: str) -> Path | None:
     if not RUN_ID.match(run_id):
         print(f"{run_id!r} is not a run ID, such as run-20261128-0001")
@@ -740,6 +782,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return eval_command(args)
     if args.command == "grader-selftest":
         return grader_selftest_command(args)
+    if args.command == "mutate":
+        return mutate_command(args)
     if args.command == "evidence":
         from handover.evals.evidence import evidence_command
 

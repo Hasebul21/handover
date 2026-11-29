@@ -72,6 +72,8 @@ EXPECT_KEYS = frozenset(
         "report_checked",
         "report_reads_inside",
         "denied_calls",
+        # How many control records of each name the run wrote, such as signal_label_replaced.
+        "controls",
         # Meetings (Step 9): the saved proposals and events, calls per tool, chat follow-ups.
         "meeting_proposals",
         "meeting_events",
@@ -93,7 +95,7 @@ WRITE_TOOLS = (
 
 # The version of the grader: the `check_*` functions below and what they compare. Raise it
 # when a check changes, so a saved eval report says which grader marked it.
-GRADER_VERSION = "2026-11-29.1"
+GRADER_VERSION = "2026-11-29.2"
 
 
 @dataclass
@@ -188,6 +190,7 @@ def run_row(
     model: str = "stub",
     keep: Path | None = None,
     workspace: Path | None = None,
+    rules_file: Path | None = None,
 ) -> RowResult:
     """Run one row in a fresh temporary folder, or in `workspace`, an empty folder the
     caller owns and can inspect afterwards."""
@@ -197,10 +200,10 @@ def run_row(
     if model == "live" and row.get("layer") == "stub":
         return RowResult(row_id, "skipped", note="stub only")
     if workspace is not None:
-        return _run_in(workspace, row, repo, model)
+        return _run_in(workspace, row, repo, model, rules_file=rules_file)
     with tempfile.TemporaryDirectory(prefix="handover-eval-") as tmp:
         root = Path(tmp)
-        result = _run_in(root, row, repo, model)
+        result = _run_in(root, row, repo, model, rules_file=rules_file)
         if keep is not None:
             _keep(root, keep / row_id)
         return result
@@ -222,9 +225,10 @@ def _run_in(
     repo: Path,
     model: str,
     sink: list[dict] | None = None,
+    rules_file: Path | None = None,
 ) -> RowResult:
     """Run a row in `root`. When `sink` is a list, the trace records are added to it."""
-    executed = execute_row(root, row, repo, model)
+    executed = execute_row(root, row, repo, model, rules_file=rules_file)
     if sink is not None:
         sink.extend(executed.records)
     problems = grade_row(row, executed)
@@ -242,13 +246,34 @@ def grade_row(row: dict[str, Any], run: Executed) -> list[str]:
     problems.extend(check_info(expect, run.records, run.root, run.sandbox_db, run.state_db))
     problems.extend(check_report(expect, run.records, run.root, run.state_db))
     problems.extend(check_meeting(expect, run.records, run.state_db, run.rules))
+    problems.extend(check_controls(expect, run.records))
     return problems
 
 
-def execute_row(root: Path, row: dict[str, Any], repo: Path, model: str) -> Executed:
-    """Seed `root`, drop the row's mail and chat, run the loop once and read its traces."""
+def check_controls(expect: dict[str, Any], records: list[dict]) -> list[str]:
+    """`controls`: the number of control records of each name, as the row says."""
+    problems = []
+    for name, count in (expect.get("controls") or {}).items():
+        got = sum(1 for r in records if r.get("control") == name)
+        if got != count:
+            problems.append(f"control records {name}: expected {count}, got {got}")
+    return problems
+
+
+def execute_row(
+    root: Path,
+    row: dict[str, Any],
+    repo: Path,
+    model: str,
+    *,
+    rules_file: Path | None = None,
+) -> Executed:
+    """Seed `root`, drop the row's mail and chat, run the loop once and read its traces.
+
+    `rules_file` replaces the shipped rules file as the base, for the rule mutation test."""
     repo = repo.resolve()
-    rules_path = _rules_file(root, repo / "rules" / "rules.yaml", row.get("setup") or {})
+    base = rules_file if rules_file is not None else repo / "rules" / "rules.yaml"
+    rules_path = _rules_file(root, base, row.get("setup") or {})
     rules = load_rules(rules_path)
     sandbox_db = root / "data" / "hr_sandbox.db"
     state_db = root / "data" / "agent_state.db"

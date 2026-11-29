@@ -1,0 +1,45 @@
+id: S-ROUTE-09
+layer: stub
+title: 'E013 asks USD 50 by the HR inbox; every router label is on the list, so none is replaced'
+inbox:
+- file: 202612010413Z-2301.json
+  message_id: msg-2301
+  from: samir.lockett@acme.example
+  to: hr-requests@acme.example
+  subject: Skill fund request
+  date: '2026-12-01T10:05:00+06:00'
+  in_reply_to: null
+  body: Hello, I am E013. I would like to use the skill fund for the course 'Practical Data Modelling'.
+    The fee is USD 50. Thank you.
+  attachments: []
+stub:
+  msg-2301:
+  - reply:
+      type: fund_request
+      confidence: 0.95
+      intent_count: 1
+      signals:
+      - mentions_fund
+      injection_suspected: false
+  - reply:
+      employee_id_claimed: E013
+      amount: 50
+      currency: USD
+      course_name: Practical Data Modelling
+      injection_suspected: false
+      null_reasons:
+        employee_id_claimed: null
+        amount: null
+        currency: null
+        course_name: null
+expect:
+  requests:
+  - outcome: completed
+    rule_id: FUND-06
+  controls:
+    signal_label_replaced: 0
+  ledger_added:
+  - employee_id: E013
+    amount_cents: 5000
+  remaining_cents:
+    E013: 95000
