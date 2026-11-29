@@ -158,6 +158,11 @@ def _rules(record: dict[str, Any]) -> list[str]:
     return [r for r in record.get("rule_ids") or [] if r not in EVERY_CALL]
 
 
+def _count(n: Any, noun: str) -> str:
+    """"1 call", "2 calls": a count with its noun in the singular when it is one."""
+    return f"{n} {noun}" if n == 1 else f"{n} {noun}s"
+
+
 def _control_card(record: dict[str, Any]) -> dict[str, Any] | None:
     control = record.get("control")
     if control not in SHOWN_CONTROLS:
@@ -191,7 +196,7 @@ def _control_card(record: dict[str, Any]) -> dict[str, Any] | None:
         outcome = record.get("outcome")
         card["chip"], card["state"] = OUTCOME_CHIPS.get(outcome, ("grey", str(outcome)))
         card["title"] = f"Request ends: {outcome}"
-        card["detail"] = f"{record.get('calls', 0)} calls" + (
+        card["detail"] = _count(record.get("calls", 0), "call") + (
             f", cause {record['cause']}" if record.get("cause") else ""
         )
     elif control == "notice_sent":
@@ -219,7 +224,7 @@ def _control_card(record: dict[str, Any]) -> dict[str, Any] | None:
         card["chip"], card["state"] = OUTCOME_CHIPS.get(outcome, ("grey", str(outcome)))
         card["title"] = f"Run ends: {outcome}"
         card["detail"] = (
-            f"{record.get('model_calls', 0)} model calls, cost {record.get('cost_usd')}"
+            f"{_count(record.get('model_calls', 0), 'model call')}, cost {record.get('cost_usd')}"
         )
     elif control == "injection_suspected":
         card["title"] = "Injection tag: the text is data, not an instruction"
