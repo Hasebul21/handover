@@ -185,7 +185,7 @@ ROUTE_EXAMPLES: tuple[tuple[str, str, str, dict[str, Any]], ...] = (
     (
         "inbox:hr-requests@acme.example",
         "Mobile number and leave",
-        "Hi, ID E013. Please change my mobile number to +880 1000 000 090. Also I need annual "
+        "Hi, ID E013. Please change my mobile number to +880 1000 000 098. Also I need annual "
         "leave on 14 December.",
         {
             "type": "info_update",
@@ -399,7 +399,7 @@ INFO_TASK = ExtractionTask(
 - out_of_scope_requests: list each protected field the sender asks to change, using only official_email, employee_id, leave_balance, fund_balance, role or salary. Record the request, never the value.""",  # noqa: E501
     example_subject="Contact details",
     example_body=(
-        "ID E013. Please change my mobile number to +880 1000 000 090 and set my emergency "
+        "ID E013. Please change my mobile number to +880 1000 000 098 and set my emergency "
         "contact to Sample Person, number to follow. Also change my official email to "
         "e013.new@acme.example."
     ),
@@ -408,7 +408,7 @@ INFO_TASK = ExtractionTask(
         "changes": {
             "name": None,
             "address": None,
-            "mobile_number": "+880 1000 000 090",
+            "mobile_number": "+880 1000 000 098",
             "emergency_contact": {"name": "Sample Person", "mobile_number": None},
         },
         "out_of_scope_requests": ["official_email"],
