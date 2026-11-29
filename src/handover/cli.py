@@ -276,6 +276,22 @@ def build_parser() -> argparse.ArgumentParser:
     demo.add_argument("--out", default=None, metavar="DIR", help="where to save the result")
     demo.add_argument("--run-id", default=None, metavar="ID", help="the ID saved in the result")
 
+    verify_all = sub.add_parser(
+        "verify",
+        help="run every check that needs no key and print a scorecard for the judging criteria",
+    )
+    verify_all.add_argument(
+        "--root", default=".", help="the repository folder to check (default: here)"
+    )
+    verify_all.add_argument(
+        "--only",
+        action="append",
+        default=None,
+        metavar="CHECK",
+        help="run only this check: eval, traces, replay, demo-check, grader-selftest, "
+        "trap-pack or monitor; may be given more than once (a partial run)",
+    )
+
     evidence = sub.add_parser(
         "evidence",
         help="write tests/results/EVIDENCE.md and replies.md from saved traces and outboxes",
@@ -947,6 +963,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         from handover.evals.evidence import evidence_command
 
         return evidence_command(args)
+    if args.command == "verify":
+        from handover.evals.verify import verify_command
+
+        return verify_command(args)
     if args.command == "demo-check":
         from handover.evals.demo_check import demo_check_command
 
