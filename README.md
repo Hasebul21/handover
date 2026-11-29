@@ -26,8 +26,9 @@ Each status is `planned`, `built` or `tested`. A row is `tested` only when it li
 | Hook: `after_tool` | A result over the size cap is withheld, and free text is marked untrusted | `tested`: [`tests/results/2026-11-30T0030-hooks/`](tests/results/2026-11-30T0030-hooks/README.md) |
 | Safety: guardrails | Limits in code, with a rule ID on every denial | `tested`: the Trap Pack held 24 of 24 inputs ([`tests/results/2026-11-29T1045-router-model/`](tests/results/2026-11-29T1045-router-model/README.md)) |
 | Safety: live monitoring | `handover monitor` shows the step, the reason, the rule and the cost as the run happens | `tested`: each line within 2 seconds of its record, worst lag 47 ms ([`tests/results/2026-11-28-step6/`](tests/results/2026-11-28-step6/README.md)) |
-| Safety: kill switch | One action stops a run and cancels the active read and the queued calls | `tested`: 30 stop tests, the longest stop 90 ms against a 2000 ms target ([`tests/results/2026-11-29T0225-stop-under-load-final/`](tests/results/2026-11-29T0225-stop-under-load-final/pytest-stop.txt)) |
+| Safety: kill switch | One action stops a run and cancels the active read and the queued calls. `uv run handover stop-demo` shows it on a real run, with no key | `tested`: 30 stop tests, the longest stop 90 ms against a 2000 ms target ([`tests/results/2026-11-29T0225-stop-under-load-final/`](tests/results/2026-11-29T0225-stop-under-load-final/pytest-stop.txt)), and the stop demo ([`tests/test_stop_demo.py`](tests/test_stop_demo.py)), which `handover verify` runs |
 | Safety: audit trail | A hash-chained trace for every run, `trace show`, `trace verify` and a replay | `tested`: T-19 ([`tests/results/2026-11-28-step6a/`](tests/results/2026-11-28-step6a/README.md)) |
+| Daily summary to HR | Once a sandbox day, emails HR one summary of what the agent did, built by code from the saved traces | `tested`: [`tests/test_daily_summary.py`](tests/test_daily_summary.py) |
 | `handover verify` | Runs every check that needs no key and prints a scorecard | `tested`: [`tests/test_verify.py`](tests/test_verify.py), and CI runs it on every push |
 
 ## Links
@@ -52,7 +53,9 @@ Handover is one agent with five features. A router reads each request and sends 
 
 A risky, unclear or unauthorized request changes nothing. It becomes a case file for a named person.
 
-The company, Acme Synthetic Ltd, is invented. The mailbox is two folders of JSON files, so no real person is contacted.
+Once a sandbox day, the agent emails HR one summary: what it handled, what it escalated and to whom, what it denied and by which rule, and what it did not finish. Each line names its trace. Code builds the summary from the saved traces, with no model call.
+
+The company, Acme Synthetic Ltd, is invented. The mailbox is three folders of JSON files, so no real person is contacted.
 
 ## How it works
 
@@ -103,6 +106,7 @@ The model only routes and extracts. Code decides and writes every reply. With li
 - `git`.
 - `uv`, which installs Python 3.12 for you. Install it from [the uv documentation](https://docs.astral.sh/uv/getting-started/installation/).
 - No database server, no account and no key for the first run.
+- Docker, optional, only for [Run with Docker (optional)](#run-with-docker-optional).
 
 Docker is not needed for the main route. A devcontainer is a second route: see [Open in Codespaces](#open-in-codespaces).
 
@@ -131,7 +135,7 @@ The 15-minute clock covers the clone, this file, `.env.example` and a working ru
    uv run handover sandbox seed
    ```
 
-4. Run the first request with no key. Drop the S-FUND-01 email into the inbox, then process it with the scripted stub model. You get a trace in `traces/`, a reply in `mailbox/outbox/` and a new row in the fund ledger. Every reply of the stub model is scripted, and the trace says so (`model_impl: stub`).
+4. Run the first request with no key. Drop the S-FUND-01 email into the inbox, then process it with the scripted stub model. You get a trace in `traces/`, a reply in `mailbox/outbox/` and a new row in the fund ledger. The handled email moves from `mailbox/inbox/` to `mailbox/processed/RUN_ID/`. Every reply of the stub model is scripted, and the trace says so (`model_impl: stub`).
 
    ```sh
    uv run python -c "import json,yaml; r=yaml.safe_load(open('tests/fixtures/scenarios/S-FUND-01.yaml'))['inbox'][0]; n=r.pop('file'); open('mailbox/inbox/'+n,'w').write(json.dumps(r))"
@@ -147,7 +151,7 @@ The 15-minute clock covers the clone, this file, `.env.example` and a working ru
    report heartbeat: no successful scheduled report run yet (last check 2026-11-29T18:16:32+00:00)
    ```
 
-5. Run every check that needs no key, with one command. It runs the stub eval and its gate, verifies the hash chain of every saved trace, replays one, runs the demo check on a recorded cassette, runs the grader self-test, replays the Trap Pack in a temporary copy and reads one saved trace with the monitor. It prints a scorecard with one line for each judging criterion and each safety control, `pass` or `fail`, with the saved result behind it. It exits with an error if any check fails, and it writes nothing to the repository. It took 155 to 184 seconds in five runs on one laptop, and the limit is 300 seconds. `--only CHECK` runs one check by name, such as `traces`.
+5. Run every check that needs no key, with one command. It runs the stub eval and its gate, verifies the hash chain of every saved trace, replays one, runs the demo check on a recorded cassette, runs the grader self-test, replays the Trap Pack in a temporary copy, reads one saved trace with the monitor and stops a real stub run with `handover stop-demo`. It prints a scorecard with one line for each judging criterion and each safety control, `pass` or `fail`, with the saved result behind it. It exits with an error if any check fails, and it writes nothing to the repository. It took 155 to 185 seconds in six runs on one laptop, and the limit is 300 seconds. `--only CHECK` runs one check by name, such as `traces`.
 
    ```sh
    uv run handover verify
@@ -173,14 +177,37 @@ The 15-minute clock covers the clone, this file, `.env.example` and a working ru
    uv run handover serve
    ```
 
-8. Run the live model. This is the only step that needs a key. Open `.env`, set `MODEL_API_KEY` to your own key, seed the data again for a fresh ledger, and run the request with `--model live`. [Configuration](#configuration) lists the variables.
+8. Run the live model. This is the only step that needs a key. Open `.env` and set `MODEL_API_KEY` to your own key. Seed the data again for a fresh ledger, drop the same email again, because step 4 moved it out of the inbox, and run the request with `--model live`. [Configuration](#configuration) lists the variables.
 
    ```sh
    uv run handover sandbox seed
+   uv run python -c "import json,yaml; r=yaml.safe_load(open('tests/fixtures/scenarios/S-FUND-01.yaml'))['inbox'][0]; n=r.pop('file'); open('mailbox/inbox/'+n,'w').write(json.dumps(r))"
    uv run handover run --once --model live
    ```
 
-Without `--once`, `run` keeps polling the inbox until you press Ctrl+C or create `traces/RUN_ID/STOP`. To try your own request, put a JSON file in `mailbox/inbox/`. To stop a run by its ID, run `uv run handover stop RUN_ID`. A stub run finishes in under a second, so on a single request `stop` usually reports that the run has already finished. To watch a stop cancel an active call and the queued ones, start `uv run handover serve`, run `uv run handover tour --set submission` in a second terminal and press Stop in the portal during the tour, or run the stop tests: `uv run pytest -q tests/test_t8_t10_stop.py tests/test_kill_switch_sizes.py tests/test_stop_under_load.py`.
+Without `--once`, `run` keeps polling the inbox until you press Ctrl+C or create `traces/RUN_ID/STOP`. To try your own request, put a JSON file in `mailbox/inbox/`. Each email the agent finishes with moves to `mailbox/processed/RUN_ID/`. Mail that a stop or a paused feature leaves unhandled stays in the inbox for the next run.
+
+### See the kill switch stop a run
+
+To watch a stop cancel an active call and the queued ones, with no key, run this. It takes a few seconds and does not change the repository.
+
+```sh
+uv run handover stop-demo
+```
+
+It builds a temporary copy with a seeded sandbox and two requests in its inbox. In that copy only, the sandbox holds each fund call for 20 seconds. When a fund read is active and the ledger write is queued, the demo stops the run through the STOP file that `handover stop` writes. It prints the active call it cancelled, the queued calls that never started, the stop latency, that no write ran after the stop and the path of the hash-chained trace. It exits 0 only when the stop is correct. The output ends like this:
+
+```text
+  active and cancelled: c-0003 get_fund_balance (read)
+  queued, never started: c-0004 append_fund_ledger (write), c-0005 get_fund_balance (read)
+  stop latency: 182 ms from the request to the acknowledgement (target under 2000 ms, met; measured, not promised)
+  writes after the stop: none started (denied by the stop: save_case, send_message)
+  HR database: no row added, removed or changed in 13 tables
+  messages left for the next run: 2 of 2
+stop-demo: pass, 1 active call cancelled, 2 queued calls never started, stop latency 182 ms, no write after the stop
+```
+
+To stop a run by its ID, run `uv run handover stop RUN_ID`. A stub run finishes in under a second, so on a single request `stop` usually reports that the run has already finished. To press Stop in the portal instead, start `uv run handover serve`, run `uv run handover tour --set submission` in a second terminal and press Stop during the tour. The stop tests are `uv run pytest -q tests/test_t8_t10_stop.py tests/test_kill_switch_sizes.py tests/test_stop_under_load.py tests/test_stop_demo.py`.
 
 ## Open in Codespaces
 
@@ -189,6 +216,33 @@ The second route is a devcontainer. It uses the image `mcr.microsoft.com/devcont
 [Open the repository in Codespaces](https://codespaces.new/Hasebul21/handover), wait for the setup to finish, then continue the quick start at step 3.
 
 Tested locally with Docker, with the devcontainers CLI (`npx -y @devcontainers/cli up --workspace-folder .`). On a clean clone, the container was built and `.env` was copied from `.env.example`. The quick start then ran inside it with `npx -y @devcontainers/cli exec --workspace-folder . COMMAND`: the first request completed, its trace verified, and `uv run handover verify` passed in 177.1 seconds ([`tests/results/2026-11-30T0100-devcontainer/`](tests/results/2026-11-30T0100-devcontainer/README.md)). Opening the repository in GitHub Codespaces itself is untested.
+
+## Run with Docker (optional)
+
+This route is an optional extra. The main route in the quick start needs no Docker.
+
+To start the portal and the agent with one command, run this in the repository folder. It builds the image, seeds the sandbox once, serves the portal on http://127.0.0.1:8730/ and runs the agent on the scripted stub model. It needs no key and no `.env`.
+
+```sh
+docker compose up
+```
+
+To send the first request, drop the S-FUND-01 email into the shared mailbox from a second terminal. The portal lists it as completed a few seconds later.
+
+```sh
+docker compose exec agent uv run python -c "import json,yaml; r=yaml.safe_load(open('tests/fixtures/scenarios/S-FUND-01.yaml'))['inbox'][0]; n=r.pop('file'); open('mailbox/inbox/'+n,'w').write(json.dumps(r))"
+```
+
+Stop it with Ctrl+C, then run `docker compose down`. The run-time folders are in named Docker volumes, and `docker compose down -v` removes them. For the live model, set `MODEL_API_KEY` in your local `.env` and run `HANDOVER_MODEL=live docker compose up`. Compose gives `.env` to the agent at run time through `env_file`, so the key is never part of the image.
+
+Without Compose, build the image and run the first request on the stub model in one container:
+
+```sh
+docker build -t handover .
+docker run --rm handover sh -c 'uv run handover sandbox seed && uv run python -c "import json,yaml; r=yaml.safe_load(open(\"tests/fixtures/scenarios/S-FUND-01.yaml\"))[\"inbox\"][0]; n=r.pop(\"file\"); open(\"mailbox/inbox/\"+n,\"w\").write(json.dumps(r))" && uv run handover run --once --model stub'
+```
+
+The image copies `.env.example` to `.env`, and `.dockerignore` keeps a real `.env`, private files and the run-time folders out of it. Inside a container the portal listens on `0.0.0.0`, and Compose publishes it on `127.0.0.1` only. Tested locally with Docker 29: the build took 26 to 44 seconds in four runs, the first request completed in the container and through Compose, and `docker run --rm handover uv run handover eval --model stub` passed all 139 rows in 69 seconds ([`tests/results/2026-11-30T0324-docker/`](tests/results/2026-11-30T0324-docker/README.md)).
 
 ## Configuration
 
@@ -256,7 +310,9 @@ REPLAY, not live: 8 decisions match, 0 differ, 0 not comparable; 0 adapter calls
 OK run-20261130-0001: 56 records, head 99f7037edf2e28f0ffbb4daa2358dfe38ff7becc0d58ef59b32d50d2191d2638, anchors: run-20261130-0001.head, the agent database
 ```
 
-Other commands: `monitor` follows a run live, `stop`, `pause FEATURE` and `tool-off NAME` stop work at three sizes, `report` builds the monthly report, `tour --set NAME` drives the portal for a recording, `canary-scan` and `key-scan` look for planted text and keys, and `evidence` writes the figures page from saved traces.
+To read the summary HR would get for a sandbox day, without sending it, run `uv run handover daily-summary --dry-run`. Add `--day YYYY-MM-DD` for another day. A running `handover run` loop sends the summary of a day once, when the sandbox day changes, through the same checked send path as every reply.
+
+Other commands: `monitor` follows a run live, `stop`, `pause FEATURE` and `tool-off NAME` stop work at three sizes, `stop-demo` shows a stop on a real run, `report` builds the monthly report, `daily-summary` sends HR the summary of one sandbox day (`--dry-run` prints it and sends nothing), `tour --set NAME` drives the portal for a recording, `canary-scan` and `key-scan` look for planted text and keys, and `evidence` writes the figures page from saved traces.
 
 ## Tests
 
@@ -292,9 +348,11 @@ RESULTS.md       the scenarios that fail on the live model
 .agentware.toml  the track and the pitch
 .env.example     configuration names, no values
 .devcontainer/   the Codespaces route
+Dockerfile       the optional Docker image
+docker-compose.yml  the portal and the agent with one command, on the stub model
 LICENSE          MIT
 src/handover/
-  agent/         the decision loop and one handler per feature
+  agent/         the decision loop, one handler per feature and the daily summary
   router/        request type and sender checks
   policy/        rules, allowlists, budgets
   tools/         narrow tool adapters
@@ -305,9 +363,10 @@ src/handover/
   web/           the portal page, its API and the live feed
   evals/         eval, verify, ablate, mutate, demo-check and the grader self-test
   tour/          the demo tour; the scene sets are in tour/sets/
+  stop_demo.py   handover stop-demo, the kill switch on a real stub run
 rules/           rules/rules.yaml
 config/          sandbox latency and fault settings
-mailbox/         inbox and outbox, JSON files
+mailbox/         inbox/ (waiting), processed/RUN_ID/ (handled) and outbox/, JSON files
 outputs/         example reports and case files
 traces/          run traces; examples are in traces/examples/
 tests/           tests, fixtures, the Trap Pack and saved results
@@ -330,7 +389,7 @@ Everything outside the agent is synthetic, so no real person is contacted. The a
 | Part | What it is here | What a real system would have |
 |---|---|---|
 | HR system | A sandbox service over seeded SQLite files for the invented company, Acme Synthetic Ltd | The company's HR database and its API |
-| Mail | Two folders of JSON files, `mailbox/inbox/` and `mailbox/outbox/` | A mail server |
+| Mail | Three folders of JSON files: `mailbox/inbox/` for mail that waits, `mailbox/processed/RUN_ID/` for mail a run handled, and `mailbox/outbox/` for replies | A mail server |
 | Sender identity | The `From` header is trusted as written | SPF and DKIM checks before the header is believed |
 | Calendar | A table of busy intervals per employee | The company's calendar service |
 | Latency and faults | Simulated delays and failures, set in `config/sandbox.yaml` and `tour/sandbox.yaml` | Real network and service behavior |

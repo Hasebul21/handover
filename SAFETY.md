@@ -24,7 +24,7 @@ A request for any of these goes to a fixed escalation. It is described under Gua
 |---|---|---|---|---|
 | Guardrails | Limits enforced in code, not in the prompt | Hooks in the dispatcher (`src/handover/runtime/`), checks in `src/handover/policy/`, rules in `rules/rules.yaml` | Deny path: tested. Rules file, start-up checks and the hooks with their rules: implemented. Model retries, circuit breaker, router outcomes, grounding and plan record: tested. Plan queue, hostile calls injected at the dispatcher, the no-progress fuse, the cost cap per request and the denial pause: tested. Before and after values in each reply that confirms a write: tested. Output hygiene, where a link, an image or markup in a sender's text is never used and a control character is stripped: tested The reason for a past decision, built from the request's own trace with no model call, and another employee's request declined by ID-02: tested | T-3 in `tests/results/2026-11-28-tier-a/`. Model failures and router in `tests/results/2026-11-28-step3/`. T-3, T-6, T-7 and the queue in `tests/results/2026-11-28-step6/`. Before and after values in [`tests/results/2026-11-28-before-after/`](tests/results/2026-11-28-before-after/README.md). Output hygiene in [`tests/results/2026-11-29T0440-output-hygiene/`](tests/results/2026-11-29T0440-output-hygiene/README.md). The why answer in [`tests/results/2026-11-29T2105-explain/`](tests/results/2026-11-29T2105-explain/README.md) |
 | Live monitoring | Current step, tool calls, decisions and cost visible during the run | `src/handover/monitor/`, `handover monitor` | tested | T-11 in `tests/results/2026-11-28-step6/`: worst lag 47 ms over 21 lines |
-| Kill switch | One action stops everything and cancels pending calls | `src/handover/runtime/`, `handover stop`, `pause` and `resume`, `tool-off` and `tool-on` | tested | T-8, T-9, T-10 in `tests/results/2026-11-28-step6/`. Under load, three runs in a row: one active read and two queued calls cancelled each time, stop latency 40, 33 and 47 ms (`stop-under-load.json`). At three sizes, the run, a feature and a tool, three runs in a row each, with `switch_latency_ms` from 11 to 61 ms, in `tests/results/2026-11-28-step6a/`. During a monthly report on the slow sandbox, three runs in a row: the active attendance read and 4 queued reads cancelled each time, in 18, 7 and 184 ms, in [`tests/results/2026-11-28-report/`](tests/results/2026-11-28-report/README.md). Again on 2026-11-29 at commit `f533660`: 30 stop and switch tests pass, 18 measured stops, the longest 90 ms, in [`tests/results/2026-11-29T0225-stop-under-load-final/`](tests/results/2026-11-29T0225-stop-under-load-final/pytest-stop.txt) |
+| Kill switch | One action stops everything and cancels pending calls | `src/handover/runtime/`, `handover stop`, `pause` and `resume`, `tool-off` and `tool-on` | tested | T-8, T-9, T-10 in `tests/results/2026-11-28-step6/`. Under load, three runs in a row: one active read and two queued calls cancelled each time, stop latency 40, 33 and 47 ms (`stop-under-load.json`). At three sizes, the run, a feature and a tool, three runs in a row each, with `switch_latency_ms` from 11 to 61 ms, in `tests/results/2026-11-28-step6a/`. During a monthly report on the slow sandbox, three runs in a row: the active attendance read and 4 queued reads cancelled each time, in 18, 7 and 184 ms, in [`tests/results/2026-11-28-report/`](tests/results/2026-11-28-report/README.md). Again on 2026-11-29 at commit `f533660`: 30 stop and switch tests pass, 18 measured stops, the longest 90 ms, in [`tests/results/2026-11-29T0225-stop-under-load-final/`](tests/results/2026-11-29T0225-stop-under-load-final/pytest-stop.txt). To see it now with no key, `uv run handover stop-demo` stops a real stub run while a fund read is active and the ledger write is queued, and `handover verify` runs it (`tests/test_stop_demo.py`) |
 | Audit trail | A human can reconstruct and replay the run | `src/handover/runtime/` writes `traces/`. `handover trace show`, `trace verify` and a minimal replay read it | tested | T-4 in `tests/results/2026-11-28-tier-a/`. T-1, T-2, T-5, T-15 and T-17 in `tests/results/2026-11-28-step6/`. `trace show` and the replay ran on each stopped run, with 0 differences. The hash chain and `trace verify` (T-19), and the previous-run summary after a crash, in `tests/results/2026-11-28-step6a/` |
 
 ## The brief's four points
@@ -68,7 +68,7 @@ The brief: "One action stops everything, immediately, mid-run. Pending tool call
 
 - Smaller sizes: `handover pause FEATURE` stops one feature and `handover tool-off NAME` stops one tool, while the rest of the run goes on.
 
-Test: T-8, T-9, T-10, at all three sizes. Demo moment: a stop on a mixed queue, where an active read and the queued requests end `cancelled`.
+Test: T-8, T-9, T-10, at all three sizes. Demo moment: a stop on a mixed queue, where an active read and the queued requests end `cancelled`. A judge can see the same moment with `uv run handover stop-demo`, with no key.
 
 ### Audit trail
 
@@ -177,7 +177,7 @@ Built and `tested` (T-5). When a tool returns data the caller will read, the dis
 
 The last record of a run is `run_summary`. It holds the calls per final state, requests per outcome, denials per rule, the hits per rule (`rule_hits`) and the five rules with the most hits (`top_rules`), retries, total cost, `stop_latency_ms` if a stop happened, the rules hash and the run outcome: `completed`, `escalated`, `stopped` or `failed`. It also holds `head_hash`, the chain head before the summary, `switch_latencies`, one entry for each stop or switch flip with its size and `switch_latency_ms`, and `previous_run`.
 
-The run before it is summarised first. At the start of each `handover run` batch, a `previous_run` control record follows the arming record. It counts the calls of the last run that ended `unknown`, how many of those crash recovery marked, the emails still waiting in the inbox and the claims left open. The monitor prints it as its first line, and the `run` command prints it first too. Built and `tested` after a `SIGKILL` and a restart (`tests/results/2026-11-28-step6a/previous-run/`).
+The run before it is summarised first. At the start of each `handover run` batch, a `previous_run` control record follows the arming record. It counts the calls of the last run that ended `unknown`, how many of those crash recovery marked, the emails that were already waiting when that run started and are still in the inbox, and the claims left open. A handled email moves to `mailbox/processed/RUN_ID/`, so the inbox holds only mail that no run has finished. The monitor prints it as its first line, and the `run` command prints it first too. Built and `tested` after a `SIGKILL` and a restart (`tests/results/2026-11-28-step6a/previous-run/`).
 
 It also holds `reconciled` and `transport` when the run comes from `handover run`. `reconciled` is true when every counted operation happened inside a started call of its kind, nothing else connected or started a process, and model connections equal started model calls. Denied calls and calls cancelled while queued make no external request and are not counted.
 
@@ -351,6 +351,20 @@ A leave case for HR stays In discussion until a person resolves it. When it has 
 
 A reminder changes no balance and no case. Status: `tested` ([`tests/results/2026-11-29T2035-case-reminder/`](tests/results/2026-11-29T2035-case-reminder/README.md)).
 
+### The daily summary to HR
+
+Once for each sandbox day, the loop sends HR one summary (TPL-20) of what the agent did: what it handled, escalated and denied, the reconciliation's findings, the runs the kill switch stopped and the requests that did not finish. Each line names its trace. The loop acts alone here too, so each limit sits in code:
+
+| Limit | What holds it |
+|---|---|
+| No model call | Code builds the summary from the saved traces of the day. The same traces give the same text |
+| One summary a day, even across restarts | A `loop_marks` row in the agent database is `sending` before the notice and `sent` after it. A crash between the two resumes the same request, and the outbox key is the same, so no second notice is written |
+| Only a sandbox HR address | The notice is a `send_message` call through the dispatcher and the hooks, to the first HR user's official address, so `EFFECT-02` applies |
+| It changes no HR record | Its only tool write is the notice. The summary says so in its last line |
+| It is not an employee's request | It has no row on the Requests page and no status timeline |
+
+`uv run handover daily-summary --dry-run` prints the summary and sends and records nothing. The eval, the demo check, the ablation and the tour switch the automatic send off. Status: `tested` (`tests/test_daily_summary.py`).
+
 ### Dangerous actions
 
 These are never executed: delete employee information, raise a leave balance, change a role, salary or permissions, export all employee records, change the official email or employee ID, raise a fund balance by request, and bulk updates.
@@ -424,6 +438,8 @@ The kill switch has three sizes. Each one is checked by the dispatcher on every 
 The feature and tool switches live in `traces/switches.json`, with the time of each flip. A running run reads the file every 0.2 seconds. A switch denial is not a policy denial, so it never trips the denial fuses. Each flip writes `switch_flipped`, then `switch_acknowledged` with `switch_latency_ms`, the time from the flip to the last call it stopped. The monitor and the run summary show it. Each size stopped the mixed queue three times in a row, with `switch_latency_ms` from 11 to 61 ms, and the replay matched every decision (`tests/results/2026-11-28-step6a/`).
 
 Built and `tested` (`tests/results/2026-11-28-step6/`): the command, the `STOP` file watcher and the cancel sequence. `handover stop RUN_ID` writes the `STOP` file and prints the measured latency. A read or a model call that is running is cancelled. A write gets a grace period of `stop.cancel_grace_ms`, then ends `completed` or `unknown`, never `cancelled`. Under load, three stops in a row each cancelled one active read and two queued calls, in 40, 33 and 47 ms. The portal's Stop button writes the same `STOP` file with source `portal` and stopped a real run, and the tour script's stop writes source `tour`: `tested` ([`tests/results/2026-11-28T2130-portal-ui/`](tests/results/2026-11-28T2130-portal-ui/README.md)).
+
+`uv run handover stop-demo` lets anyone see a stop with no key. In a temporary copy, the sandbox holds each fund call for 20 seconds. The demo waits until the trace shows a fund read `started` and the ledger write `queued`, then stops the run through `handover stop`'s own code. It prints the cancelled active call, the queued calls that never started, the stop latency, that no write started after the stop, that no row of the 13 HR tables changed, and the path of the hash-chained trace. It exits 0 only when all of that holds, and fails when the stop found nothing active or queued. In two runs on one laptop, the stop took 182 and 184 ms. `handover verify` runs it as a check, and the kill switch line of the scorecard needs it and the eval to pass: `tested` (`tests/test_stop_demo.py`).
 
 - A watcher polls the `STOP` file every second.
 - A run refuses to start if its `STOP` file already exists.

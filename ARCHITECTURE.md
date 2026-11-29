@@ -22,6 +22,7 @@ flowchart TD
     trace[("Trace<br/>one hash-chained JSON line per record")]
     handler -->|fixed template| reply
     reply["Reply notice and case file<br/>mailbox/outbox/, outputs/cases/"]
+    intake -->|handled email| processed["Handled mail<br/>mailbox/processed/RUN_ID/"]
     stopsw["Kill switch<br/>STOP file, pause, tool-off"] -.->|stops and cancels| disp
     portal["Portal<br/>web/ and portal/"] -.->|reads| trace
     portal -.->|writes chat and confirm files| chat
@@ -32,7 +33,7 @@ flowchart TD
 
 ### Intake
 
-Reads each new email file and each chat file once, and claims it in the agent database before its request starts, so a crash never processes a message twice. Mail and chat text stay untrusted data from this point on. Why: the inbox folder is only read, never edited or moved, and a restart resumes a claimed item instead of repeating it. Module: [`src/handover/agent/loop.py`](src/handover/agent/loop.py), with [`src/handover/mailbox/inbox.py`](src/handover/mailbox/inbox.py) for mail and [`src/handover/agent/chat.py`](src/handover/agent/chat.py) for chat.
+Reads each new email file and each chat file once, and claims it in the agent database before its request starts, so a crash never processes a message twice. Mail and chat text stay untrusted data from this point on. After the handling is traced, one rename moves the email to `mailbox/processed/RUN_ID/`. Mail a stop or a pause leaves unhandled stays in the inbox. Why: an email file is never edited, the inbox holds only waiting mail, and a restart resumes a claimed item instead of repeating it. Module: [`src/handover/agent/loop.py`](src/handover/agent/loop.py), with [`src/handover/mailbox/inbox.py`](src/handover/mailbox/inbox.py) for mail and [`src/handover/agent/chat.py`](src/handover/agent/chat.py) for chat.
 
 ### Router
 
@@ -60,11 +61,11 @@ One JSON line per record in `traces/RUN_ID.jsonl`, append-only. Each record hold
 
 ### Reply
 
-Code fills a fixed template from typed slot values and writes one JSON notice, only to a sandbox address. A reply that confirms a write shows the value before and after it, read from the HR system. A request for a person becomes a case file. Why: the model writes no reply text, so it cannot say what no template says. Module: [`src/handover/agent/templates.py`](src/handover/agent/templates.py), with [`src/handover/mailbox/outbox.py`](src/handover/mailbox/outbox.py) and [`src/handover/agent/cases.py`](src/handover/agent/cases.py).
+Code fills a fixed template from typed slot values and writes one JSON notice, only to a sandbox address. A reply that confirms a write shows the value before and after it, read from the HR system. A request for a person becomes a case file. Once a sandbox day, HR gets one summary that code builds from the saved traces. Why: the model writes no reply text, so it cannot say what no template says. Module: [`src/handover/agent/templates.py`](src/handover/agent/templates.py), with [`src/handover/mailbox/outbox.py`](src/handover/mailbox/outbox.py), [`src/handover/agent/cases.py`](src/handover/agent/cases.py) and [`src/handover/agent/daily_summary.py`](src/handover/agent/daily_summary.py).
 
 ### Kill switch
 
-Three sizes. `handover stop RUN_ID` writes the run's STOP file. `handover pause FEATURE` and `handover tool-off NAME` write `traces/switches.json`. The run watches both files and cancels queued calls and an active read. A stopped run, a paused feature and a tool that is off each deny their new calls (STOP-01, STOP-02 and STOP-03). Why: a file outside the process works from the terminal, the portal and a script alike, and the trace says who stopped the run. Module: [`src/handover/runtime/stopfile.py`](src/handover/runtime/stopfile.py), with [`src/handover/runtime/switches.py`](src/handover/runtime/switches.py).
+Three sizes. `handover stop RUN_ID` writes the run's STOP file. `handover pause FEATURE` and `handover tool-off NAME` write `traces/switches.json`. The run watches both files and cancels queued calls and an active read. A stopped run, a paused feature and a tool that is off each deny their new calls (STOP-01, STOP-02 and STOP-03). `handover stop-demo` shows a stop on a real stub run. Why: a file outside the process works from the terminal, the portal and a script alike, and the trace says who stopped the run. Module: [`src/handover/runtime/stopfile.py`](src/handover/runtime/stopfile.py), with [`src/handover/runtime/switches.py`](src/handover/runtime/switches.py) and [`src/handover/stop_demo.py`](src/handover/stop_demo.py).
 
 ### Portal
 

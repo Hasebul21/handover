@@ -57,6 +57,8 @@ Every model call and every tool call goes through one dispatcher. Each call has 
 
 The inbox reads a JSON message file or a raw `.eml` email. From an `.eml`, only the text/plain part is read when there is one; Reply-To is dropped; attachments are listed and never opened. Text that only an unread HTML part carries is counted in the trace, and invisible format characters such as zero-width spaces are removed and counted. Built and `tested` (`tests/test_mailbox_eml.py`).
 
+An email file is never edited or deleted. Once its handling is traced and marked in the agent database, one rename moves it from `mailbox/inbox/` to `mailbox/processed/RUN_ID/`, so the inbox holds only mail that still waits. A rename never overwrites a file, and a failed rename leaves the marked file in the inbox, where no later scan takes it again. Mail that a stop or a paused feature leaves unhandled stays in the inbox for the next run. The `previous_run` line counts only mail that was already waiting when the previous run started. Built and `tested` (`tests/test_inbox_processed.py`).
+
 A router sends each request to its feature. Code routes by channel first: the `skill-funds@acme.example` inbox is always a fund request. The model labels a request only when the channel leaves it open. Its reply also carries up to four labels that say what points to the type, chosen from a fixed list in the rules file (ROUTE-06). Any other text is recorded as `other` and masked, so the model's words never reach the trace: `tested` ([`tests/results/2026-11-28-labels/`](tests/results/2026-11-28-labels/README.md)). A label is not a power: code maps it to a fixed handler with its own tool allowlist. A low-confidence, empty or unknown request becomes `needs_info`. An email with two requests gets a reply asking the sender to split them.
 
 Every tool has an effect class, set in the tool registry in code and never by the model: `read` (allowed), `reversible_write` (allowed after the checks pass) or `irreversible` (denied by default). The tools below are `read` unless marked.
@@ -195,6 +197,17 @@ Once for each sandbox day, when the day changes, the unattended loop starts one 
 
 Status: `tested` ([`tests/results/2026-11-29T1850-nightly-reconcile/`](tests/results/2026-11-29T1850-nightly-reconcile/README.md)).
 
+## The daily summary to HR
+
+Once for each sandbox day, HR gets one notice (TPL-20) that says what the agent did that day. It lists the requests handled with no person, by kind; the requests escalated, and to whom; the requests denied, each with its rule IDs; the reconciliation's findings; the runs the kill switch stopped; and the requests that did not finish. Each line names its request or run and its trace file.
+
+- **Built by code.** The summary is read from the saved traces of the day, with no model call, so the same traces always give the same text. A request that ran in two runs, such as one resumed after a stop, counts once, with its last outcome. The summary and the case reminders are the agent's own work and are not listed as requests.
+- **Once a day.** The agent database keeps one `loop_marks` row for each day: `sending` before the notice and `sent` after it. A second try for a day already sent sends nothing, and a send that a crash cut short resumes with the same request ID, so the outbox writes no second notice.
+- **Sent like a reply.** The send is a request of its own on the channel `schedule:daily_summary`, with a `send_message` call, its read-back and `notice_sent`, through the same hooks. It goes to the first HR user's official address, so `EFFECT-02` limits it to the sandbox domains.
+- **When it runs.** A running `handover run` loop sends the summary of the day that ended when the sandbox day changes. `uv run handover daily-summary [--day YYYY-MM-DD]` sends one by hand, and `--dry-run` prints it and sends and records nothing. The eval, the demo check, the ablation and the tour switch the automatic send off.
+
+Status: `tested` (`tests/test_daily_summary.py`).
+
 ## Duplicate request detection
 
 An employee may send the same request twice, by habit or as a retry after a slow reply. The agent does not pay, approve or update twice. Each of the fund, leave and information handlers asks `src/handover/agent/dedupe.py` after the sender is verified and the key fields are valid, and before its plan starts. The rule is `DEDUP-01`, and its values are in the `duplicates` section of the rules file.
@@ -290,6 +303,10 @@ Every eval report starts with a header: the commit, the hash of the rules file, 
 ## Demo check
 
 `handover demo-check` runs the demo task five times from a reset sandbox and judges each run by its outputs: the outbox, the HR database, the status timeline and the trace. A recorded cassette of one good live run replays if the network fails (`--cassette`). `tested` ([`tests/results/2026-11-28T2355-demo-check/`](tests/results/2026-11-28T2355-demo-check/README.md)).
+
+## Stop demo
+
+`handover stop-demo` shows the kill switch on a real run, with no key, in a few seconds. It builds a temporary copy with a seeded sandbox and a fund request and a leave request in the inbox, and in that copy only, the sandbox holds each fund call for 20 seconds. It starts the run that `handover run --once --model stub` starts. When the trace shows a fund read `started` and a call `queued`, it stops the run through `handover stop`'s own code, which writes the same STOP file as the portal's Stop button. It then prints the active call it cancelled, the queued calls that never started, the stop latency, that no write started after the stop and that no row of the 13 HR tables changed, and the path of the hash-chained trace. It exits 0 only when all of that holds. `handover verify` runs it as its eighth check. `tested` (`tests/test_stop_demo.py`).
 
 ## Ablation
 
