@@ -51,6 +51,10 @@ class KeyedScriptedModel:
         self._book = book
         self._current: ScriptedModel | None = None
         self._key = ""
+        # (input, output) USD per million tokens. When set, the most a call can cost is worked
+        # out from the size of its prompt, as the live client does, so a test can reach the cost
+        # cap with a long text. When unset it is the cost of the next scripted step.
+        self.price_per_mtok: tuple[float, float] | None = None
         # Every prompt this model was given, as (message key, the text of its messages). The
         # eval grader reads it to check what a model could have seen. It is never traced.
         self.prompts: list[tuple[str, str]] = []
@@ -61,6 +65,11 @@ class KeyedScriptedModel:
         self._current = ScriptedModel(list(self._book.get(key, [])), name=self.name)
 
     def max_cost_usd(self, request: ModelRequest) -> float:
+        if self.price_per_mtok is not None:
+            price_in, price_out = self.price_per_mtok
+            return (
+                len(request.canonical_bytes()) * price_in + request.max_tokens * price_out
+            ) / 1_000_000
         return self._current.max_cost_usd(request) if self._current else 0.0
 
     async def complete(self, request: ModelRequest) -> ModelReply:

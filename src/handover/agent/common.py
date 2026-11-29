@@ -11,6 +11,7 @@ the request, and the commit-then-reply pattern.
    The approval reply renders only after the read-back shows the written row.
 """
 
+import unicodedata
 from collections.abc import Callable
 from typing import Any
 
@@ -222,6 +223,18 @@ async def fail_tool(
     )
 
 
+BUDGET_STOP_WHY = (
+    "The model call was refused before it ran, because the most it could cost was over the cost "
+    "cap for one request. Text in a script other than Latin costs more for each character, so "
+    "the length that fits under the cap is shorter for it."
+)
+
+
+def _is_latin(char: str) -> bool:
+    """True for ASCII and for letters of the Latin script, such as an accented letter."""
+    return ord(char) < 128 or unicodedata.name(char, "").startswith("LATIN")
+
+
 async def fail_unreadable(
     ctx: Ctx,
     identity: Identity,
@@ -238,6 +251,18 @@ async def fail_unreadable(
     reason = cause if cause in ("schema_invalid", "budget_stop") else "schema_invalid"
     if cause == "budget":
         reason = "budget_stop"
+    detail: dict[str, Any] = {
+        "unreadable_reason": reason,
+        "field": None,
+        "size_bytes": len(ctx.incoming.body.encode("utf-8")),
+    }
+    if reason == "budget_stop":
+        # Say why, in codes and counts and one fixed sentence, never in the sender's words.
+        body = ctx.incoming.body
+        detail["budget_rule"] = next((r for r in rule_ids if r.startswith("BUDGET-")), None)
+        detail["chars"] = len(body)
+        detail["non_latin_chars"] = sum(1 for c in body if not c.isspace() and not _is_latin(c))
+        detail["why"] = BUDGET_STOP_WHY
     case = await ctx.save_case(
         purpose="unreadable",
         case_type="unreadable_request",
@@ -246,11 +271,7 @@ async def fail_unreadable(
         route=route,
         identity=identity,
         writes_made=0,
-        detail={
-            "unreadable_reason": reason,
-            "field": None,
-            "size_bytes": len(ctx.incoming.body.encode("utf-8")),
-        },
+        detail=detail,
     )
     sent = await ctx.reply_phrase(identity, route, "not_read", "BUDGET-05")
     return Outcome(
