@@ -1,0 +1,10 @@
+{
+  "run_id": "2026-11-29T0725-tour-wait",
+  "what": "the date-move tour test, 20 runs in a row",
+  "commit": "99aa741fa3f78117663bdf21e0b7173bf2f046d1",
+  "tracked_files_changed": 3,
+  "rules_hash": "c4eb7fc558c86acf3d53ae76ee271ef66f3a28cc9d34b7257419f4a69c7fbacb",
+  "model_id": "anthropic/claude-haiku-5.5",
+  "date": "2026-11-29T07:48:46+0600",
+  "timezone": "Asia/Dhaka"
+}

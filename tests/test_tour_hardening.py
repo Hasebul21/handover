@@ -12,6 +12,7 @@ import sqlite3
 import subprocess
 from pathlib import Path
 
+import pytest
 import yaml
 
 from handover.agent.report_store import ReportStore
@@ -311,3 +312,138 @@ def test_a_scene_can_hold_on_after_its_action_so_the_change_stays_on_screen(tmp_
     next_scene = datetime.strptime(records["END"]["at"], "%Y-%m-%dT%H:%M:%S.%fZ")
     reported = datetime.fromisoformat(ended).replace(tzinfo=None)
     assert (next_scene - reported).total_seconds() >= 2.5
+
+
+# --- the date move waits for explicit conditions, and fails loudly ------------------------
+#
+# The loop's first look at the sandbox date in a new workspace only records the month. A date
+# move before that look makes the new month the first month seen, so no report starts. The
+# tour used to wait for a changed run ID, give up silently after 120 seconds and carry on,
+# so a slow loop showed up as a missing heartbeat key in a later assertion.
+
+
+class FakeTime:
+    """A clock that only moves when the tour sleeps."""
+
+    def __init__(self):
+        self.now = 0.0
+        self.slept = 0.0
+
+    def clock(self):
+        return self.now
+
+    def sleep(self, seconds):
+        self.now += seconds
+        self.slept += seconds
+
+
+def fake_tour(tmp_path, monkeypatch, *, marks, beats, loop="alive"):
+    from types import SimpleNamespace
+
+    from handover.portal import reports
+    from handover.tour import Tour
+
+    root = tour_root(tmp_path)
+    time = FakeTime()
+    seen = {"moved_at_read": None}
+    rules = root / "rules" / "rules.yaml"
+    original = rules.read_text()
+
+    def read_mark(ws, name):
+        value = marks(time)
+        seen["moved_at_read"] = rules.read_text() != original
+        return value
+
+    monkeypatch.setattr(reports, "read_mark", read_mark, raising=True)
+    monkeypatch.setattr(
+        reports, "read_heartbeat", lambda ws: beats(time, rules.read_text() != original)
+    )
+    tour = Tour(
+        root, "x", model="stub", portal=None, reset=False, sleep=time.sleep, clock=time.clock
+    )
+    if loop == "alive":
+        tour.loop = SimpleNamespace(poll=lambda: None, stderr=None)
+    elif loop == "dead":
+        tour.loop = SimpleNamespace(poll=lambda: 1, stderr=None)
+    return tour, time, seen
+
+
+def test_the_date_is_not_moved_before_the_loop_has_looked_at_the_date_once(tmp_path, monkeypatch):
+    looks = {"n": 0}
+
+    def marks(time):
+        looks["n"] += 1
+        return "2026-11" if looks["n"] > 4 else None
+
+    def beats(time, moved):
+        return {"last_success_run_id": "run-2", "last_success_month": "2026-12"} if moved else {}
+
+    tour, time, seen = fake_tour(tmp_path, monkeypatch, marks=marks, beats=beats)
+    note = tour.advance_date(deadline=0.0)
+    assert looks["n"] > 4
+    assert note["report_month"] == "2026-12" and note["report_run_id"] == "run-2"
+    assert time.slept > 0
+
+
+def test_the_wait_for_the_first_look_is_not_endless_and_says_what_it_waited_for(
+    tmp_path, monkeypatch
+):
+    from handover.tour import TourError
+
+    tour, time, _ = fake_tour(
+        tmp_path, monkeypatch, marks=lambda t: None, beats=lambda t, moved: {}
+    )
+    with pytest.raises(TourError, match="first look"):
+        tour.advance_date(deadline=0.0)
+    rules = (tmp_path / "rules" / "rules.yaml").read_text()
+    assert '"2026-12-01"' in rules, "the date moved although the loop had not looked yet"
+
+
+def test_a_report_that_never_finishes_ends_the_scene_with_an_error_and_not_with_nothing(
+    tmp_path, monkeypatch
+):
+    from handover.tour import TourError
+
+    tour, time, _ = fake_tour(
+        tmp_path, monkeypatch, marks=lambda t: "2026-11", beats=lambda t, moved: {}
+    )
+    with pytest.raises(TourError, match="did not finish"):
+        tour.advance_date(deadline=0.0)
+    assert time.now >= 120.0
+
+
+def test_a_loop_that_stopped_ends_the_scene_at_once_with_an_error(tmp_path, monkeypatch):
+    from handover.tour import TourError
+
+    tour, time, _ = fake_tour(
+        tmp_path, monkeypatch, marks=lambda t: "2026-11", beats=lambda t, moved: {}, loop="dead"
+    )
+    with pytest.raises(TourError, match="stopped"):
+        tour.advance_date(deadline=0.0)
+    assert time.now < 5.0
+
+
+def test_a_report_that_finished_before_the_wait_began_is_still_seen(tmp_path, monkeypatch):
+    """The old wait took the run ID after the move and waited for it to change, so a fast
+    loop that had already finished made it wait the whole 120 seconds."""
+
+    def beats(time, moved):
+        if not moved:
+            return {"last_success_run_id": "run-1", "last_success_month": "2026-11"}
+        return {"last_success_run_id": "run-2", "last_success_month": "2026-12"}
+
+    tour, time, _ = fake_tour(tmp_path, monkeypatch, marks=lambda t: "2026-11", beats=beats)
+    note = tour.advance_date(deadline=0.0)
+    assert note["report_run_id"] == "run-2"
+    assert time.slept < 5.0
+
+
+def test_an_old_success_for_the_same_month_does_not_end_the_wait(tmp_path, monkeypatch):
+    from handover.tour import TourError
+
+    def beats(time, moved):
+        return {"last_success_run_id": "run-1", "last_success_month": "2026-12"}
+
+    tour, time, _ = fake_tour(tmp_path, monkeypatch, marks=lambda t: "2026-11", beats=beats)
+    with pytest.raises(TourError, match="did not finish"):
+        tour.advance_date(deadline=0.0)

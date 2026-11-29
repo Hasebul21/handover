@@ -433,12 +433,18 @@ class Tour:
     def advance_date(self, deadline: float) -> dict[str, Any]:
         """Move the sandbox date into the next month and wait for the loop to build the
         report of the month that just ended, with nobody pressing anything. The rules file
-        is put back when the tour ends."""
+        is put back when the tour ends.
+
+        Two conditions are waited for in the open. First, the loop has looked at the date once:
+        its first look in a new workspace only records the month, so a date moved before it
+        would never start a report. Second, the heartbeat names a new success for the month
+        that ended. The wait ends with an error when the loop stops or the time runs out."""
         import re
         from datetime import date
 
+        from handover.agent.report_store import CURSOR_MARK
         from handover.policy.rules import read_clock
-        from handover.portal.reports import read_heartbeat
+        from handover.portal import reports
         from handover.portal.workspace import Workspace
 
         path = self.root / "rules" / "rules.yaml"
@@ -446,21 +452,52 @@ class Tour:
         self.rules_text = self.rules_text if self.rules_text is not None else text
         current = date.fromisoformat(read_clock(path).today)
         moved = date(current.year + (current.month == 12), current.month % 12 + 1, 1)
+        ended = f"{current.year}-{current.month:02d}"
+        ws = Workspace.at(self.root)
+        self.wait_until(
+            lambda: reports.read_mark(ws, CURSOR_MARK) is not None,
+            "the loop's first look at the sandbox date",
+            WAIT_S,
+        )
+        before = reports.read_heartbeat(ws).get("last_success_run_id")
         pattern = re.compile(r'(^clock:\n(?:[ \t].*\n)*?[ \t]+today:[ \t]*)"[^"]*"', re.M)
         path.write_text(pattern.sub(rf'\1"{moved.isoformat()}"', text, count=1), encoding="utf-8")
-        ws = Workspace.at(self.root)
-        before = read_heartbeat(ws).get("last_success_run_id")
-        limit = max(deadline, self.clock()) + WAIT_S
-        beat = read_heartbeat(ws)
-        while beat.get("last_success_run_id") in (None, before) and self.clock() < limit:
-            self.sleep(POLL_S)
-            beat = read_heartbeat(ws)
+        beat: dict[str, Any] = {}
+
+        def reported() -> bool:
+            nonlocal beat
+            beat = reports.read_heartbeat(ws)
+            run_id = beat.get("last_success_run_id")
+            return run_id not in (None, before) and beat.get("last_success_month") == ended
+
+        self.wait_until(
+            reported, f"the report for {ended} to finish", WAIT_S, fail="did not finish"
+        )
         return {
             "moved_from": current.isoformat(),
             "moved_to": moved.isoformat(),
             "report_run_id": beat.get("last_success_run_id"),
             "report_month": beat.get("last_success_month"),
         }
+
+    def wait_until(
+        self,
+        done: Callable[[], bool],
+        what: str,
+        seconds: float,
+        *,
+        fail: str = "was not reached",
+    ) -> None:
+        """Poll `done` until it is true. Raise TourError when the loop has stopped or the time
+        has run out, so a slow or dead loop is reported where it happened."""
+        limit = self.clock() + seconds
+        while not done():
+            if self.loop is not None and self.loop.poll() is not None:
+                error = (self.loop.stderr.read() if self.loop.stderr else "")[-400:]
+                raise TourError(f"`handover run` stopped while the tour waited for {what}\n{error}")
+            if self.clock() >= limit:
+                raise TourError(f"the tour waited {seconds:g} s for {what}, and it {fail}")
+            self.sleep(POLL_S)
 
     def drop(self, scenario: str, part: int | None = None) -> int:
         """Write a scenario's prepared mail and chat files, each as its sender. `part` 1 is

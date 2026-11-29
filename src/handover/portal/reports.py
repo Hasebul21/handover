@@ -159,6 +159,16 @@ def report_heartbeat(ws: Workspace, viewer: Viewer) -> dict[str, Any]:
     return heartbeat_view(read_heartbeat(ws))
 
 
+def read_mark(ws: Workspace, name: str) -> Any:
+    """One loop mark from the agent database, read-only. None when it is not set."""
+    try:
+        with ws.state() as conn:
+            found = rows(conn, "SELECT value FROM loop_marks WHERE name = ?", name)
+    except sqlite3.OperationalError:
+        return None
+    return json.loads(found[0]["value"]) if found else None
+
+
 def read_heartbeat(ws: Workspace) -> dict[str, Any]:
     """The heartbeat mark from the agent database, read-only. Empty when there is none."""
     try:

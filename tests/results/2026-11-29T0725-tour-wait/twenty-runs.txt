@@ -1,0 +1,21 @@
+run 1: .                                                                        [100%] 1 passed in 20.54s 
+run 2: .                                                                        [100%] 1 passed in 20.45s 
+run 3: .                                                                        [100%] 1 passed in 20.40s 
+run 4: .                                                                        [100%] 1 passed in 20.27s 
+run 5: .                                                                        [100%] 1 passed in 20.34s 
+run 6: .                                                                        [100%] 1 passed in 20.33s 
+run 7: .                                                                        [100%] 1 passed in 20.37s 
+run 8: .                                                                        [100%] 1 passed in 20.43s 
+run 9: .                                                                        [100%] 1 passed in 20.35s 
+run 10: .                                                                        [100%] 1 passed in 20.39s 
+run 11: .                                                                        [100%] 1 passed in 20.35s 
+run 12: .                                                                        [100%] 1 passed in 20.40s 
+run 13: .                                                                        [100%] 1 passed in 20.23s 
+run 14: .                                                                        [100%] 1 passed in 20.44s 
+run 15: .                                                                        [100%] 1 passed in 20.34s 
+run 16: .                                                                        [100%] 1 passed in 20.44s 
+run 17: .                                                                        [100%] 1 passed in 20.25s 
+run 18: .                                                                        [100%] 1 passed in 20.40s 
+run 19: .                                                                        [100%] 1 passed in 20.41s 
+run 20: .                                                                        [100%] 1 passed in 20.15s 
+passed 20 of 20
