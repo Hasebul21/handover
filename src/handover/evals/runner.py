@@ -189,7 +189,24 @@ def run_row(
         return result
 
 
-def _run_in(root: Path, row: dict[str, Any], repo: Path, model: str) -> RowResult:
+def run_row_records(
+    row: dict[str, Any], repo: Path, *, model: str = "stub"
+) -> tuple[RowResult, list[dict]]:
+    """Run one row in a fresh temporary folder and also return its trace records."""
+    records: list[dict] = []
+    with tempfile.TemporaryDirectory(prefix="handover-eval-") as tmp:
+        result = _run_in(Path(tmp), row, repo, model, records)
+    return result, records
+
+
+def _run_in(
+    root: Path,
+    row: dict[str, Any],
+    repo: Path,
+    model: str,
+    sink: list[dict] | None = None,
+) -> RowResult:
+    """Run a row in `root`. When `sink` is a list, the trace records are added to it."""
     repo = repo.resolve()
     rules_path = _rules_file(root, repo / "rules" / "rules.yaml", row.get("setup") or {})
     rules = load_rules(rules_path)
@@ -248,6 +265,8 @@ def _run_in(root: Path, row: dict[str, Any], repo: Path, model: str) -> RowResul
     records = []
     for run_id in report.run_ids:
         records.extend(read_trace(root / "traces" / f"{run_id}.jsonl").records)
+    if sink is not None:
+        sink.extend(records)
     problems = check_row(row.get("expect") or {}, records, root, sandbox_db)
     problems.extend(check_leave(row.get("expect") or {}, records, root, sandbox_db, state_db))
     problems.extend(check_info(row.get("expect") or {}, records, root, sandbox_db, state_db))
