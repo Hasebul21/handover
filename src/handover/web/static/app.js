@@ -635,7 +635,7 @@ document.addEventListener("alpine:init", () => {
       const b = this.leave.balances || {};
       const id = this.leave.employee_id;
       if (id && b[id]) return Object.entries(b[id]).map(([k, v]) => ({ k: plainWords(k) + " days left", v }));
-      return [{ k: "employees", v: Object.keys(b).length }];
+      return [];
     },
     calendarCells() {
       const days = (this.leave.calendar && this.leave.calendar.days) || [];
@@ -646,7 +646,7 @@ document.addEventListener("alpine:init", () => {
     },
     askedText(d) {
       const a = (this.leave.applications || []).find((x) => (x.counted_days || []).includes(d.date) && x.status !== "approved");
-      return a ? "Asked " + a.employee_id + ": " + a.status_label : "";
+      return a ? a.employee_id + ": " + a.status_label : "";
     },
     dayClass(d) {
       if (!d) return "blank";

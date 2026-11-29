@@ -13,8 +13,8 @@ select:focus-visible, input:focus-visible, textarea:focus-visible,
 
 /* Header */
 .topbar {
-  position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px;
-  padding: 6px 16px; background: var(--panel); border-bottom: 1px solid var(--rule);
+  position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;
+  padding: 6px 12px; background: var(--panel); border-bottom: 1px solid var(--rule);
 }
 /* The header wraps onto a second line when it is full. Every item keeps its whole text: after a
    stop the header holds the state, the cost, the model, the elapsed time and the stop time. */
@@ -113,7 +113,7 @@ tr.clickable { cursor: pointer; }
 tr.clickable:hover td, tr.selected td { background: var(--signal-soft); }
 tr.flash td { animation: flash 2.4s ease-out; }
 @keyframes flash { from { background: var(--signal-soft); } to { background: transparent; } }
-.empty { color: var(--muted); font-size: 0.95rem; padding: 8px 0; }
+.empty { color: var(--ink); font-size: 0.95rem; padding: 8px 0; }
 
 /* Step cards */
 .cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -140,14 +140,14 @@ tr.flash td { animation: flash 2.4s ease-out; }
 /* Calendars */
 .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .cal .head { font-size: 0.88rem; font-weight: 700; color: var(--muted); text-align: center; }
-.day { border: 1px solid var(--rule); border-radius: 10px; padding: 4px 6px; min-height: 58px; font-size: 0.85rem; background: var(--panel); }
+.day { border: 1px solid var(--rule); border-radius: 10px; padding: 4px 6px; min-height: 52px; font-size: 0.85rem; background: var(--panel); }
 .day .d { font-weight: 800; font-size: 0.95rem; }
 .day.weekend { background: var(--navy-soft); }
 .day.holiday { background: var(--signal-soft); }
 .day.leave { box-shadow: inset 0 0 0 2px var(--ok); }
 .day.counted { box-shadow: inset 0 0 0 2px var(--signal-fill); }
 .day.blank { border: 0; background: transparent; }
-.tag { display: block; font-size: 0.85rem; line-height: 1.25; overflow-wrap: anywhere; }
+.tag { display: block; font-size: 0.85rem; line-height: 1.25; overflow-wrap: break-word; hyphens: auto; }
 .week { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .attgrid { display: grid; gap: 3px; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 
@@ -180,6 +180,12 @@ tr.flash td { animation: flash 2.4s ease-out; }
 .monitor { font-family: var(--mono); font-size: 0.85rem; max-height: 260px; overflow: auto; background: var(--code-bg); border-radius: 12px; padding: 8px 10px; }
 .monitor div { white-space: pre-wrap; overflow-wrap: anywhere; }
 .replay-label { font-weight: 800; color: var(--ink); }
+/* Full screen: the house rule keeps paragraphs to 68 characters; the portal uses the width. */
+main p, main li { max-width: none; }
+/* Leave: the calendar gets the wider column, so a day cell holds whole words. */
+.grid.two.leave-grid { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+/* Cases: option chips wrap inside their cell. */
+td.options .chip { white-space: normal; margin: 2px 4px 2px 0; }
 /* Safety: the Runs table needs more room than the Monitor beside it. */
 .grid.two.safety-panels { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr); }
 

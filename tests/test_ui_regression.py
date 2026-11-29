@@ -598,3 +598,106 @@ def test_the_stopped_header_drops_the_run_timer_so_it_fits_one_line():
     # After a stop at 1280 by 720 the Stop button wrapped onto a second header line.
     assert "x-show=\"elapsed !== null && !['stopped', 'stopping'].includes(header.state)\"" in HTML
     assert "max-width: 8.5rem" in " ".join(css_rules(".topbar select"))
+
+
+def test_the_chat_shows_the_reply_to_hr_and_not_the_invites_to_attendees(tmp_path, monkeypatch):
+    # A booked meeting's turn showed the same TPL-16 text five times: the invites to the five
+    # attendees, which the Outbox panel already lists.
+    from types import SimpleNamespace
+
+    from handover.portal import chat
+    from handover.portal.viewer import viewer_for
+
+    from support.workspace import make_workspace
+
+    root = make_workspace(tmp_path)
+    ws = Workspace.at(root)
+    outbox = ws.mailbox / "outbox"
+    outbox.mkdir(parents=True, exist_ok=True)
+    for n, kind in enumerate(["reply", "invite", "invite", "escalation"]):
+        (outbox / f"req-20261201-0009-{kind}-{n}.json").write_text(
+            _json.dumps(
+                {
+                    "request_id": "req-20261201-0009",
+                    "kind": kind,
+                    "template_id": "TPL-16",
+                    "body": f"text {n}",
+                }
+            )
+        )
+    row = {
+        "channel": "chat:hr",
+        "submitted_by": "E021",
+        "route": "meeting_request",
+        "status": "booked",
+        "status_label": "Booked",
+        "chip": "green",
+        "started_at": "x",
+    }
+    info = SimpleNamespace(request_id="req-20261201-0009", start={"message_key": "chat-1:1"})
+    monkeypatch.setattr(chat, "all_visible", lambda ws, viewer: [(info, row)])
+    [session] = chat.chat_page(ws, viewer_for(ws, "E021"))["sessions"]
+    assert [r["kind"] for r in session["turns"][0]["replies"]] == ["reply"]
+
+
+def test_the_header_gaps_leave_room_for_a_stopped_run_on_one_line():
+    # With "scripted model" and the stop time, the Stop button wrapped at 1280 by 720.
+    top = [r for r in css_rules(".topbar") if "gap" in r][-1]
+    assert "gap: 4px 8px" in top
+    assert 'acknowledged_at">stopped <b' in HTML
+
+
+# --- the design pass: one main job per page, at most four blocks on the first screen ---
+
+
+def test_paragraphs_use_the_full_width_of_the_page():
+    # The house rule p, li { max-width: 68ch } wrapped the heartbeat line at 600 pixels.
+    assert "max-width: none" in " ".join(css_rules("main p, main li"))
+
+
+def test_the_reports_table_spans_the_page_and_its_counts_are_one_click_away():
+    # The counts in the By month row repeated the open report's tiles, and the table took half
+    # the page with nothing beside it.
+    assert "countsText(r.totals)" not in HTML
+    assert ":class=\"report ? 'grid two' : 'grid'\"" in HTML
+
+
+def test_the_leave_page_shows_balance_tiles_only_for_one_employee():
+    # With everyone chosen the page showed one tile, "25 employees", that no scene uses.
+    [everyone] = call_helpers(["balanceTiles"], state={"leave": {"balances": {"E001": {}}}})
+    assert everyone == []
+
+
+def test_the_leave_calendar_has_room_for_whole_words():
+    # "In discussion" broke as "discussio n" in a day cell.
+    assert 'class="grid two leave-grid"' in HTML
+    assert "1.25fr" in " ".join(css_rules(".grid.two.leave-grid"))
+    tag = " ".join(css_rules(".tag"))
+    assert "anywhere" not in tag and "break-word" in tag
+    [asked] = call_helpers(
+        ["askedText", {"date": "2026-12-23"}],
+        state={
+            "leave": {
+                "applications": [
+                    {
+                        "employee_id": "E007",
+                        "status": "in_discussion",
+                        "status_label": "In discussion",
+                        "counted_days": ["2026-12-23"],
+                    }
+                ]
+            }
+        },
+    )
+    assert asked == "E007: In discussion"
+
+
+def test_cases_are_one_table_not_a_grid_of_cards():
+    # At 1920 by 1080 the first screen held the Try it bar and six case cards.
+    assert 'id="cases-table"' in HTML
+    assert '<div class="panel case"' not in HTML
+
+
+def test_empty_state_text_is_ink_for_contrast():
+    # The empty monitor line measured 3.6 to 1 on its grey box.
+    assert "color: var(--ink)" in " ".join(css_rules(".empty"))

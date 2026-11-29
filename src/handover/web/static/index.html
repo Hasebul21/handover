@@ -269,7 +269,7 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
   <span class="meta-item">cost <b x-text="money(header.cost_usd)"></b> of <b x-text="money(header.cost_cap_usd)"></b> USD</span>
   <span class="meta-item" x-show="header.model">model <b x-text="header.model"></b></span>
   <span class="meta-item" x-show="elapsed !== null && !['stopped', 'stopping'].includes(header.state)">elapsed <b x-text="elapsed + ' s'"></b></span>
-  <span class="meta-item" x-show="header.stop && header.stop.acknowledged_at">stopped at <b x-text="header.stop && header.stop.acknowledged_at ? header.stop.acknowledged_at.slice(11, 19) + ' UTC' : ''"></b></span>
+  <span class="meta-item" x-show="header.stop && header.stop.acknowledged_at">stopped <b x-text="header.stop && header.stop.acknowledged_at ? header.stop.acknowledged_at.slice(11, 19) + ' UTC' : ''"></b></span>
   <span class="grow"></span>
   <label for="act-as">Act as</label>
   <select id="act-as" x-model="actAsChoice" @change="changeActAs()" aria-describedby="act-as-note">
@@ -549,7 +549,7 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
       <div class="tile"><div class="n" x-text="b.v"></div><div class="t" x-text="b.k"></div></div>
     </template>
   </div>
-  <div class="grid two">
+  <div class="grid two leave-grid">
     <div class="panel">
       <h2 class="panel-title">Calendar</h2>
       <div class="cal" role="grid" aria-label="Month calendar">
@@ -821,22 +821,21 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
     </div>
   </div>
   <p class="empty" x-show="!cases.length">No cases. A shortfall, a dangerous action or a meeting with no slot opens one.</p>
-  <div class="grid three">
-    <template x-for="k in cases" :key="k.case_id">
-      <div class="panel case" :class="flashIds[k.request_id] ? 'fresh' : ''">
-        <div class="row" style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip" :class="chipClass(k.chip)" x-text="k.status_label"></span><b x-text="k.case_id"></b></div>
-        <dl class="kv">
-          <dt>Type</dt><dd x-text="caseType(k.case_type)"></dd>
-          <dt>Who has it</dt><dd x-text="assignees(k.assigned_to)"></dd>
-          <dt>Asked by</dt><dd class="mono" x-text="k.requester || '-'"></dd>
-          <dt>Detail</dt><dd x-text="caseDetail(k)"></dd>
-          <dt>Options</dt><dd><template x-for="o in k.options || []" :key="o"><span class="chip grey" x-text="optionText(o)"></span></template><span x-show="!(k.options || []).length" class="muted">a person decides</span></dd>
-          <dt>Rules</dt><dd><template x-for="r in k.rule_ids || []" :key="r"><span class="rule" x-text="r"></span></template></dd>
-        </dl>
-        <a href="#" x-show="k.request_id" @click.prevent="openRequest(k.request_id)" x-text="'Request ' + k.request_id"></a>
-      </div>
-    </template>
-  </div>
+  <div class="table-wrap" id="cases-table" x-show="cases.length"><table>
+    <thead><tr><th>Case</th><th>Status</th><th>Type</th><th>Who has it</th><th>Asked by</th><th>Detail</th><th>Options</th><th>Rules</th></tr></thead>
+    <tbody><template x-for="k in cases" :key="k.case_id">
+      <tr :class="flashIds[k.request_id] ? 'flash' : ''">
+        <td class="mono"><a href="#" x-show="k.request_id" @click.prevent="openRequest(k.request_id)" x-text="k.case_id"></a><span x-show="!k.request_id" x-text="k.case_id"></span></td>
+        <td><span class="chip" :class="chipClass(k.chip)" x-text="k.status_label"></span></td>
+        <td x-text="caseType(k.case_type)"></td>
+        <td x-text="assignees(k.assigned_to)"></td>
+        <td class="mono" x-text="k.requester || '-'"></td>
+        <td x-text="caseDetail(k)"></td>
+        <td class="options"><template x-for="o in k.options || []" :key="o"><span class="chip grey" x-text="optionText(o)"></span></template><span x-show="!(k.options || []).length" class="muted">a person decides</span></td>
+        <td><template x-for="r in k.rule_ids || []" :key="r"><span class="rule" x-text="r"></span></template></td>
+      </tr>
+    </template></tbody>
+  </table></div>
 </section>
 
 <!-- ============ Reports ============ -->
@@ -865,18 +864,17 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
     <p class="small" x-text="progressText()"></p>
     <button class="btn stop" type="button" @click="stop()">Stop</button>
   </div>
-  <div class="grid two">
+  <div :class="report ? 'grid two' : 'grid'">
     <div class="panel">
-      <h2 class="panel-title">By month</h2>
+      <h2 class="panel-title">By month <span class="small muted">open a row for its counts</span></h2>
       <p class="empty" x-show="!(reports.reports || []).length">No reports yet. Press Generate, or let the loop start one when the sandbox month changes.</p>
       <div class="table-wrap" x-show="(reports.reports || []).length"><table>
-        <thead><tr><th>Month</th><th>Status</th><th>Trigger</th><th>Counts</th></tr></thead>
+        <thead><tr><th>Month</th><th>Status</th><th>Trigger</th></tr></thead>
         <tbody><template x-for="r in reports.reports || []" :key="r.month + r.run_id">
           <tr class="clickable" tabindex="0" :class="flashIds[r.request_id] ? 'flash' : ''" @click="openReport(r.month)" @keydown.enter="openReport(r.month)">
             <td class="mono" x-text="r.month"></td>
             <td><span class="chip" :class="chipClass(r.chip)" x-text="r.status_label"></span></td>
             <td><span x-text="triggerText(r.trigger)"></span> <span class="chip opt" x-show="r.auto">automatic run</span></td>
-            <td class="small" x-text="countsText(r.totals)"></td>
           </tr></template></tbody>
       </table></div>
     </div>
@@ -939,7 +937,7 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
       <div class="n" x-text="score.tests && score.tests.passed != null ? score.tests.passed : '-'"></div>
       <div class="small">passed</div><div class="small mono" x-text="score.tests && score.tests.source"></div></div>
   </div>
-  <p class="small muted">Numbers come from the newest saved result files in tests/results/, read when the page loads.</p>
+  <p class="small">Numbers come from the newest saved result files in tests/results/, read when the page loads.</p>
   <div class="grid two safety-panels">
     <div class="panel">
       <h2 class="panel-title">Monitor</h2>
