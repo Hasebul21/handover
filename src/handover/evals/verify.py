@@ -23,7 +23,6 @@ it points to exists. The command exits 1 when any check or criterion fails.
 
 import json
 import os
-import subprocess
 import sys
 import tempfile
 import time
@@ -32,6 +31,8 @@ from dataclasses import dataclass
 from io import StringIO
 from pathlib import Path
 from typing import Any
+
+from handover.runtime.launch import ChildResult, run_handover
 
 FEATURES = {"FUND": "fund", "LEAVE": "leave", "INFO": "info", "REPORT": "report", "MEET": "meeting"}
 EXAMPLE_TRACE = Path("traces") / "examples" / "fund-request.jsonl"
@@ -85,18 +86,11 @@ def child_env() -> dict[str, str]:
     return env
 
 
-def _cli(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        [sys.executable, "-m", "handover", *args],
-        cwd=root,
-        env=child_env(),
-        capture_output=True,
-        text=True,
-        timeout=CHILD_TIMEOUT_S,
-    )
+def _cli(root: Path, *args: str) -> ChildResult:
+    return run_handover(root, args, child_env(), CHILD_TIMEOUT_S)
 
 
-def _last_line(done: subprocess.CompletedProcess[str]) -> str:
+def _last_line(done: ChildResult) -> str:
     lines = [ln for ln in (done.stdout + done.stderr).splitlines() if ln.strip()]
     return lines[-1].strip() if lines else "no output"
 

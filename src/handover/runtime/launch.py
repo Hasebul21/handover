@@ -1,5 +1,7 @@
 """Process starts and the one local HTTP call that `handover tour` needs.
 
+`handover verify` starts its checks as child commands here too (`run_handover`).
+
 The single path keeps every process start and network connection inside `runtime/`, where
 the transport counter sees it. The tour starts `handover run` as a child process, the same
 command a person types, and asks the local portal to switch "Act as". It never reaches a
@@ -10,13 +12,36 @@ import os
 import signal
 import subprocess
 import sys
+from collections.abc import Mapping, Sequence
 from pathlib import Path
+from typing import NamedTuple
 
 import httpx
 
 
+class ChildResult(NamedTuple):
+    returncode: int
+    stdout: str
+    stderr: str
+
+
 def agent_command(*args: str) -> list[str]:
     return [sys.executable, "-m", "handover", *args]
+
+
+def run_handover(
+    root: Path, args: Sequence[str], env: Mapping[str, str], timeout_s: float
+) -> ChildResult:
+    """`handover ARGS` in `root` with exactly this environment, for `handover verify`."""
+    done = subprocess.run(
+        agent_command(*args),
+        cwd=root,
+        env=dict(env),
+        capture_output=True,
+        text=True,
+        timeout=timeout_s,
+    )
+    return ChildResult(done.returncode, done.stdout, done.stderr)
 
 
 def run_once(root: Path, model: str, timeout_s: float = 600) -> tuple[int, str]:

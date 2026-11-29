@@ -364,3 +364,14 @@ def test_a_partial_run_says_so_and_marks_the_other_criteria_skipped(tmp_path):
     assert any(
         ln.lstrip().startswith("skip") and "Reliability" in ln for ln in done.stdout.splitlines()
     )
+
+
+# --- the single path ----------------------------------------------------------------------------
+
+
+def test_child_commands_start_through_the_runtime_launch_module_and_not_from_verify():
+    from handover.runtime import launch
+
+    done = launch.run_handover(REPO, ["--version"], v.child_env(), 60)
+    assert done.returncode == 0 and "handover" in done.stdout
+    assert "subprocess" not in (REPO / "src" / "handover" / "evals" / "verify.py").read_text()
