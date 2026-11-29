@@ -6,7 +6,15 @@ import pytest
 
 from support.workspace import REPO
 
-DOCS = ["README.md", "AGENT.md", "SAFETY.md", "RUBRIC.md", "RESULTS.md", "THREATS.md"]
+DOCS = [
+    "README.md",
+    "AGENT.md",
+    "SAFETY.md",
+    "RUBRIC.md",
+    "RESULTS.md",
+    "THREATS.md",
+    "ARCHITECTURE.md",
+]
 # Split, so this file does not hold the phrases it bans.
 OWNER = "own" + "er"
 HELPER = "assis" + "tant"
