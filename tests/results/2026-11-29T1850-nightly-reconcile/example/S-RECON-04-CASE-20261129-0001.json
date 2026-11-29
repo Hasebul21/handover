@@ -1,0 +1,65 @@
+{
+  "assigned_to": [
+    "E022"
+  ],
+  "case_id": "CASE-20261129-0001",
+  "case_type": "reconcile_mismatch",
+  "created_at": "2026-11-29T20:00:29+06:00",
+  "detail": {
+    "actual": 95000,
+    "changes_balance": false,
+    "difference": 5000,
+    "employee_id": "E011",
+    "expected": 90000,
+    "first_seen": "2026-12-02",
+    "kind": "fund",
+    "limit_cents": 100000,
+    "observations": [
+      {
+        "actual": 95000,
+        "day": "2026-12-02",
+        "expected": 90000,
+        "request_id": "req-20261129-0001",
+        "run_id": "run-20261129-0002"
+      },
+      {
+        "actual": 95000,
+        "day": "2026-12-03",
+        "expected": 90000,
+        "request_id": "req-20261129-0002",
+        "run_id": "run-20261129-0004"
+      }
+    ],
+    "paused_feature": "fund",
+    "record_key": "fund:E011:2026",
+    "records": [
+      "FL001",
+      "FL002",
+      "FL003"
+    ],
+    "unit": "cents",
+    "year": 2026
+  },
+  "notified": [],
+  "outcome": "escalated",
+  "portal_status": "In discussion",
+  "request_id": "req-20261129-0001",
+  "requester": {
+    "employee_id": null,
+    "verified": false
+  },
+  "rule_ids": [
+    "RECON-01"
+  ],
+  "run_id": "run-20261129-0002",
+  "source": {
+    "channel": "schedule:reconcile",
+    "file_name": "reconcile/auto",
+    "message_id": null,
+    "sender_masked": null,
+    "session_id": null,
+    "submitted_by": null
+  },
+  "status": "open",
+  "writes_made": 0
+}

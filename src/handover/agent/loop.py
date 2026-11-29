@@ -31,6 +31,8 @@ from handover.agent.pipeline import (
     save_pause_case,
     save_repeat_injection_case,
 )
+from handover.agent.reconcile_store import CHANNEL as RECONCILE_CHANNEL
+from handover.agent.reconcile_store import ReconcileStore
 from handover.agent.report import COMMAND_CHANNEL, SCHEDULE_CHANNEL, SYSTEM_CHANNELS
 from handover.agent.report_store import ReportStore
 from handover.agent.request import ROUTE_FEATURE, Identity, Incoming, Outcome, RequestContext
@@ -83,6 +85,14 @@ class ReportItem:
     maybe_done: dict[str, Any] | None = None  # the run record a crash left behind
 
 
+@dataclass(frozen=True)
+class ReconcileItem:
+    """The nightly reconciliation (RECON-01) that code starts when the sandbox day changes."""
+
+    day: str
+    key: str
+
+
 class LoopRefused(Exception):
     """The loop will not start. `problems` lists why."""
 
@@ -122,6 +132,8 @@ class LoopConfig:
     auto_report: bool = True
     # `handover report`: run this one report request, then exit.
     report_request: ReportItem | None = None
+    # Run the nightly reconciliation (RECON-01) when the sandbox day changes.
+    auto_reconcile: bool = True
 
     def path(self, relative: Path | str) -> Path:
         relative = Path(relative)
@@ -136,6 +148,9 @@ class LoopReport:
     previous_runs: list[dict[str, Any]] = field(default_factory=list)
     maybe_done: list[dict[str, Any]] = field(default_factory=list)  # crashed report runs
     heartbeat: dict[str, Any] | None = None  # the scheduled report's heartbeat
+    # The nightly reconciliations this call ran: day, run ID and outcome. They are not
+    # counted in `requests`, which counts the requests that people made.
+    reconciliations: list[dict[str, Any]] = field(default_factory=list)
 
 
 def check_startup(cfg: LoopConfig) -> Startup:
@@ -245,6 +260,12 @@ async def run_loop(cfg: LoopConfig, *, stop: asyncio.Event | None = None) -> Loo
                     break  # cut short: the next run resumes it
             if cfg.auto_report:
                 report.heartbeat = worker.reports.heartbeat()
+            reconcile = worker.due_reconcile() if cfg.auto_reconcile else None
+            if reconcile is not None and not stop.is_set():
+                # Nobody pressed anything: the sandbox day changed, so the books are checked.
+                run_id, _ = await worker.run_batch([reconcile], stop)
+                report.run_ids.append(run_id)
+                report.reconciliations.append(worker.after_reconcile(reconcile, run_id))
             if stop.is_set():
                 break
             items = worker.scan()
@@ -284,6 +305,8 @@ class _Worker:
         self.chat_folder = cfg.path("mailbox/chat")
         self.cases = CaseStore(cfg.path("outputs/cases"))
         self.reports = ReportStore(state)
+        self.reconcile = ReconcileStore(state)
+        self._reconcile_tried: str | None = None  # the day this process last tried the check
         self.meetings = MeetingStore(state)
         self.outbox = Outbox.from_rules(self.rules, cfg.root)
         self.runtime = Runtime(cfg.path("traces"))
@@ -502,6 +525,57 @@ class _Worker:
         self.reports.see_month(self._month_now()[0])
         return True
 
+    # --- the nightly reconciliation (RECON-01) ---
+
+    def due_reconcile(self) -> ReconcileItem | None:
+        """The check for today, when the sandbox day has moved on from the last day seen.
+
+        The first look in a new workspace only records the day, so a fresh clone starts with
+        no check. A day that goes back changes nothing. A check a crash cut short is due
+        again, because the day is marked only when its request ends, and the claim resumes
+        it. A process tries a day once, so a paused report feature does not make it retry
+        on every poll."""
+        _, today = self._month_now()
+        day = today.isoformat()
+        seen = self.reconcile.day_seen()
+        if seen is None or day < seen:
+            self.reconcile.see_day(day)
+            return None
+        if day == seen or self._reconcile_tried == day:
+            return None
+        self._reconcile_tried = day
+        return ReconcileItem(day, key=f"reconcile-auto:{day}")
+
+    def after_reconcile(self, item: ReconcileItem, run_id: str) -> dict[str, Any]:
+        """Mark the day checked once its request has ended. A request that a stop, a paused
+        feature or a crash cut short keeps the day open for the next process."""
+        status = self.claims.status(item.key)
+        done = status is not None and status[0] == "done"
+        if done:
+            self.reconcile.see_day(item.day)
+        return {
+            "day": item.day,
+            "run_id": run_id,
+            "outcome": status[1] if done and status is not None else None,
+        }
+
+    async def _reconcile_item(self, run: Run, scope: RequestScope, item: ReconcileItem) -> bool:
+        incoming = Incoming(
+            key=item.key,
+            message_id=None,
+            channel=RECONCILE_CHANNEL,
+            sender=None,
+            sender_unproven=False,
+            chat_user=None,
+            subject="",
+            body="",
+            date=clock.now(),
+            in_reply_to=None,
+            file_name="reconcile/auto",
+            payload={"trigger": "auto", "day": item.day, "key": item.key},
+        )
+        return await self._claimed(run, scope, incoming, {"reconcile_day": item.day}) is not None
+
     async def _report_item(self, run: Run, scope: RequestScope, item: ReportItem) -> bool:
         channel = SCHEDULE_CHANNEL if item.trigger == "auto" else COMMAND_CHANNEL
         if item.maybe_done is not None:
@@ -544,6 +618,8 @@ class _Worker:
     async def process(self, run: Run, scope: RequestScope, item) -> bool:
         if isinstance(item, ReportItem):
             return await self._report_item(run, scope, item)
+        if isinstance(item, ReconcileItem):
+            return await self._reconcile_item(run, scope, item)
         if isinstance(item, ChatItem):
             return await self._chat(run, scope, item)
         return await self._mail(run, scope, item)
@@ -565,6 +641,7 @@ class _Worker:
             sleep=asyncio.sleep,
             reports=self.reports,
             meetings=self.meetings,
+            traces_dir=self.cfg.path("traces"),
         )
 
     async def _mail(self, run: Run, scope: RequestScope, item: InboxItem) -> bool:
@@ -946,7 +1023,7 @@ def _bind_principal(run: Run, request_id: str, incoming: Incoming) -> None:
     email, masked as on `request_start`."""
     if incoming.chat_user:
         run.dispatcher.bind_principal(request_id, incoming.chat_user)
-    elif incoming.channel in SYSTEM_CHANNELS:
+    elif incoming.channel in SYSTEM_CHANNELS or incoming.channel == RECONCILE_CHANNEL:
         run.dispatcher.bind_principal(request_id, incoming.channel)
     elif incoming.sender:
         run.dispatcher.bind_principal(request_id, mask_inline(incoming.sender))

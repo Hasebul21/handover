@@ -224,6 +224,15 @@ def _fill(conn: sqlite3.Connection, policy: SeedPolicy) -> None:
             for i, e, t, s, en, d, c in LEAVE_RECORDS
         ],
     )
+    # The opening balance of each row: what remains now plus the approved days the seeded
+    # records already took (RECON-01 checks remaining = opening - approved).
+    conn.execute(
+        "INSERT INTO leave_opening (employee_id, leave_year, leave_type_id, opening_days) "
+        "SELECT b.employee_id, b.leave_year, b.leave_type_id, b.remaining_days + COALESCE("
+        "(SELECT SUM(r.working_days) FROM leave_records r WHERE r.employee_id = b.employee_id "
+        "AND r.leave_type_id = b.leave_type_id AND r.status = 'approved' "
+        "AND substr(r.start_date, 1, 4) = CAST(b.leave_year AS TEXT)), 0) FROM leave_balances b"
+    )
     conn.executemany("INSERT INTO company_holidays VALUES (?, ?)", list(policy.holidays))
     conn.executemany(
         "INSERT INTO attendance "

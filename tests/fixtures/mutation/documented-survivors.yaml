@@ -78,6 +78,9 @@ MEET-09: 'No code reads meetings.team_unresolved_outcome while the scenarios run
 PRIV-03: 'No code reads privacy.fresh_context_per_request while the scenarios run, so no change to it can change
   a result. The schema fixes the value (Input should be True). The rule is decided in code, and the rule case
   table calls that code directly: `priv_03_a_later_request_carries_nothing_of_an_earlier_one` (request).'
+RECON-01: 'No code reads reconcile.checks.fund_balance, reconcile.checks.leave_balance while the scenarios
+  run, so no change to it can change a result. The schema fixes the value (Input should be ''ledger_sum'').
+  The rule is decided in code, and the rule case table calls that code directly: `recon_01_fires` (request).'
 REPORT-01: 'No code reads reports.month_rule while the scenarios run, so no change to it can change a result.
   The schema fixes the value (Input should be ''previous_full_month''). The rule is decided in code, and the
   rule case table calls that code directly: `report_01_month_that_has_not_ended` (function).'

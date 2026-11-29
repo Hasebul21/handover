@@ -195,7 +195,11 @@ def _leave_items(people, first=2001):
 
 
 def _ends(ws: Path) -> list[dict]:
-    return [r for r in all_records(ws) if r.get("control") == "request_end"]
+    # The nightly reconciliation (RECON-01) ends a request of its own when the day changes.
+    # It is not a request that a person made, so it is not counted here.
+    return [
+        r for r in all_records(ws) if r.get("control") == "request_end" and "reconcile_day" not in r
+    ]
 
 
 def _run(ws: Path):

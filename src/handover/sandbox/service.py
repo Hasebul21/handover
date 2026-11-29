@@ -776,6 +776,39 @@ def create_app(
 
     # --- the fund ---
 
+    # --- the books, for the nightly reconciliation (RECON-01). Read only, every row. ---
+
+    @app.get("/v1/books/fund", dependencies=[Depends(gate("fund"))])
+    def books_fund(conn: ReadDb) -> dict[str, Any]:
+        balances = conn.execute(
+            "SELECT employee_id, fund_year, limit_cents, spent_cents FROM fund_balances "
+            "ORDER BY employee_id, fund_year"
+        )
+        entries = conn.execute(
+            "SELECT ledger_id, employee_id, amount_cents, substr(approved_at, 1, 4) AS fund_year "
+            "FROM fund_ledger ORDER BY ledger_id"
+        )
+        return {"balances": [dict(r) for r in balances], "entries": [dict(r) for r in entries]}
+
+    @app.get("/v1/books/leave", dependencies=[Depends(gate("leave"))])
+    def books_leave(conn: ReadDb) -> dict[str, Any]:
+        try:
+            balances = conn.execute(
+                "SELECT b.employee_id, b.leave_year, b.leave_type_id AS leave_type, "
+                "b.remaining_days, o.opening_days FROM leave_balances b "
+                "JOIN leave_opening o ON o.employee_id = b.employee_id "
+                "AND o.leave_year = b.leave_year AND o.leave_type_id = b.leave_type_id "
+                "ORDER BY b.employee_id, b.leave_year, b.leave_type_id"
+            ).fetchall()
+        except sqlite3.OperationalError:
+            raise ServiceError(409, "no_opening_balances") from None
+        records = conn.execute(
+            "SELECT leave_id, employee_id, leave_type_id AS leave_type, working_days, "
+            "substr(start_date, 1, 4) AS leave_year FROM leave_records "
+            "WHERE status = 'approved' ORDER BY leave_id"
+        )
+        return {"balances": [dict(r) for r in balances], "records": [dict(r) for r in records]}
+
     @app.get("/v1/fund/ledger", dependencies=[Depends(gate("fund"))])
     def fund_ledger(message_id: Annotated[str, Query()], conn: Db) -> dict[str, Any]:
         row = conn.execute(

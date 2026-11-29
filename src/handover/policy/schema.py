@@ -726,6 +726,28 @@ class DailyCap(Section):
     reply_phrase: Literal["passed_to_hr"]
 
 
+class ReconcileChecks(Section):
+    fund_balance: Literal["ledger_sum"]  # the balance row's spent total equals its ledger entries
+    leave_balance: Literal["opening_minus_approved"]  # remaining = opening - approved days
+
+
+class ReconcileMismatch(Section):
+    case_type: Literal["reconcile_mismatch"]
+    pause_feature: Literal["owning_feature"]  # a fund record pauses fund, a leave record leave
+    same_record_again: Literal["add_to_case"]
+
+
+class Reconcile(Section):
+    """RECON-01: the nightly reconciliation. Once for each sandbox day the loop checks that
+    each fund balance equals the sum of its ledger entries and each leave balance equals the
+    opening balance minus the approved leave days. It only reads."""
+
+    schedule: Literal["once_per_sandbox_day"]
+    read_only: Literal[True]
+    checks: ReconcileChecks
+    on_mismatch: ReconcileMismatch
+
+
 class StopCategories(Section):
     """The fixed list of stop categories. Every request that does not complete ends with
     exactly one, written on its `request_end` record by code."""
@@ -792,6 +814,7 @@ class RulesDocument(Section):
     protected_fields: ProtectedFields
     stop: Stop
     daily_cap: DailyCap
+    reconcile: Reconcile
     stop_categories: StopCategories
     tool_registry: ToolRegistryRules
     feature_tool_allowlists: dict[Route, list[str]]

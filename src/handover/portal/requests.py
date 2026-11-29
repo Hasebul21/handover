@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from handover.agent.reconcile_store import CHANNEL as RECONCILE_CHANNEL
 from handover.agent.status import LABELS, status_for
 from handover.policy import contract
 from handover.portal.mask import scrub
@@ -170,7 +171,13 @@ def index(ws: Workspace) -> dict[str, RequestInfo]:
                 info.end = record
             elif control == "scope" and record.get("kind") == "employee":
                 info.scope_employee = info.scope_employee or record.get("value")
-    return found
+    # The loop's own nightly check is not a request from a person. Its run and its trace stay
+    # on the Safety page, and the cases it opens are on the Cases page.
+    return {
+        request_id: info
+        for request_id, info in found.items()
+        if not (info.start and info.start.get("channel") == RECONCILE_CHANNEL)
+    }
 
 
 def timelines(ws: Workspace) -> dict[str, list[dict[str, Any]]]:

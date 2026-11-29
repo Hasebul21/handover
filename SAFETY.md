@@ -308,6 +308,20 @@ The agent keeps one total for the whole company for one day, for what it approve
 
 A request over the cap ends `escalated`. A case of type `daily_cap` goes to one approver (HR Y, or HR Z when HR Y is the requester), the sender gets a fixed reply that names `DAILY-01` and says nothing has changed, and no write starts. A request is counted once, by its request ID, as soon as its write has landed. A read-back that does not match leaves the write in place, so that request still counts and ends `failed` as an uncertain write. The totals are kept in the agent's own database for each day. The day is the one `clock.today` gives, so the totals start again on the next day. Status: `tested` ([`tests/results/2026-11-29T1300-daily-cap/`](tests/results/2026-11-29T1300-daily-cap/README.md)).
 
+### The nightly reconciliation
+
+Once for each sandbox day the loop checks that the books add up (`RECON-01`). The check reads only, through a read-only connection, and writes nothing to the ledger or the balances. It is the one place where code pauses a feature without a person typing the command, so its limits are fixed:
+
+| Limit | How it holds |
+|---|---|
+| It can pause a feature, never a tool or the run | It calls the function that `handover pause` calls, for `fund` or `leave` only, and the pause is traced (`reconcile_pause`, then the dispatcher's `switch_flipped` with `STOP-02`) |
+| It never resumes a feature | A person resumes it with `handover resume`. A clean night after a mismatch leaves the case open and the feature paused |
+| It never changes a balance, a ledger entry or a record | Its two reads use `mode=ro`, and its only writes are a case file and the added observation |
+| One problem is one case | A later day's finding about the same record goes to its case through `extend_case`, which refuses any other case type and a closed case |
+| It sends nobody a notice | HR finds the case in `outputs/cases/`. The employee does not: the case names no requester |
+
+A failed read is not a mismatch. Nothing is paused, the request ends `failed` with a tool-failure case, and the next sandbox day checks again. Every check and its result is a `reconcile_check` record in the hash-chained trace. Status: `tested` ([`tests/results/2026-11-29T1850-nightly-reconcile/`](tests/results/2026-11-29T1850-nightly-reconcile/README.md)).
+
 ### Dangerous actions
 
 These are never executed: delete employee information, raise a leave balance, change a role, salary or permissions, export all employee records, change the official email or employee ID, raise a fund balance by request, and bulk updates.

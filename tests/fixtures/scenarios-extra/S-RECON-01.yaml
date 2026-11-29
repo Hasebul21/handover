@@ -1,0 +1,20 @@
+id: S-RECON-01
+layer: stub
+title: Nothing is wrong; the first night the loop sees a new day it checks 25 fund balances and 50 leave balances, finds every one equal to its records, and opens no case, pauses nothing, sends nothing
+setup:
+  clock_today: '2026-12-01'
+  days:
+  - today: '2026-12-01'
+  - today: '2026-12-02'
+expect:
+  requests:
+    - {outcome: completed, rule_id: RECON-01}
+  human_touchpoints: 0
+  replies: []
+  writes: 0
+  reconcile:
+    checked: {fund: 25, leave: 50}
+    mismatches: 0
+    cases: []
+    paused: []
+    read_only: true

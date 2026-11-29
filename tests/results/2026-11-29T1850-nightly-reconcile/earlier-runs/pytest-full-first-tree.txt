@@ -1,0 +1,483 @@
+Using CPython 3.12.13 interpreter at: /opt/homebrew/opt/python@3.12/bin/python3.12
+Creating virtual environment at: .venv
+   Building handover @ file://<tmp>/rec-suite
+      Built handover @ file://<tmp>/rec-suite
+Installed 38 packages in 97ms
+........................................................................ [  2%]
+........................................................................ [  4%]
+........................................................................ [  6%]
+....................................................F................... [  8%]
+........................................................................ [ 10%]
+..F..................................................................... [ 12%]
+........................................................................ [ 14%]
+......................................................FF.F..FFFFFFFFs... [ 17%]
+........................................................................ [ 19%]
+........................................................................ [ 21%]
+........................................................................ [ 23%]
+........................................................................ [ 25%]
+.......................................................F................ [ 27%]
+........................................................................ [ 29%]
+........................................................................ [ 32%]
+........................................................................ [ 34%]
+........................................................................ [ 36%]
+........................................................................ [ 38%]
+........................................................................ [ 40%]
+........................................................................ [ 42%]
+........................................................................ [ 44%]
+........................................................................ [ 47%]
+........................................................................ [ 49%]
+........................................................................ [ 51%]
+........................................................................ [ 53%]
+........................................................................ [ 55%]
+..................................F..................................... [ 57%]
+........................................................................ [ 59%]
+........................................................................ [ 61%]
+........................................................................ [ 64%]
+........................................................................ [ 66%]
+........................................................................ [ 68%]
+................................................................F....... [ 70%]
+........................................................................ [ 72%]
+........................................................................ [ 74%]
+....................................................F................... [ 76%]
+........................................................................ [ 79%]
+........................................................................ [ 81%]
+........................................................................ [ 83%]
+..............F......................................................... [ 85%]
+........................................................................ [ 87%]
+........................................................................ [ 89%]
+........................................................................ [ 91%]
+......................................s................................. [ 94%]
+................................................................FF...... [ 96%]
+........................................................................ [ 98%]
+........................................................                 [100%]
+=================================== FAILURES ===================================
+_____________________ test_the_cap_resets_on_the_next_day ______________________
+
+tmp_path = PosixPath('<tmp>/pytest-1257/test_the_cap_resets_on_the_nex0')
+
+    def test_the_cap_resets_on_the_next_day(tmp_path):
+        day_one, stub_one = _fund_items(PEOPLE[:3], 100)
+        day_two, stub_two = _fund_items(PEOPLE[3:5], 100, first=1010)
+        ws = make_workspace(tmp_path, stub={**stub_one, **stub_two})
+        _with_caps(ws, fund={"max_count": 2})
+        for item in day_one:
+            drop(ws, item)
+        first = _run(ws)
+        assert [e["outcome"] for e in first] == ["completed", "completed", "escalated"]
+        _set_today(ws, "2026-12-02")
+        for item in day_two:
+            drop(ws, item)
+        second = _run(ws)[len(first) :]
+>       assert [e["outcome"] for e in second] == ["completed", "completed"]
+E       AssertionError: assert ['completed',..., 'completed'] == ['completed', 'completed']
+E         
+E         Left contains one more item: 'completed'
+E         Use -v to get more diff
+
+tests/test_daily_cap.py:343: AssertionError
+_ test_the_header_names_the_commit_the_rules_the_scenarios_the_model_the_grader_and_the_date _
+
+    def test_the_header_names_the_commit_the_rules_the_scenarios_the_model_the_grader_and_the_date():
+        header = report.eval_header(REPO, REPO / "tests" / "fixtures" / "scenarios", model="stub")
+        assert set(header) == {
+            "commit",
+            "rules_hash",
+            "scenario_set_hash",
+            "model_id",
+            "grader_version",
+            "date",
+        }
+>       assert len(header["commit"]) == 40
+E       AssertionError: assert 7 == 40
+E        +  where 7 = len('unknown')
+
+tests/test_eval_report.py:39: AssertionError
+_____________ test_the_final_live_eval_has_102_requests_in_99_runs _____________
+
+live = ([], [])
+
+    def test_the_final_live_eval_has_102_requests_in_99_runs(live):
+        facts, runs = live
+    
+>       assert len(runs) == 99
+E       assert 0 == 99
+E        +  where 0 = len([])
+
+tests/test_evidence.py:141: AssertionError
+__________ test_the_run_costs_add_up_to_the_cost_in_the_saved_summary __________
+
+live = ([], [])
+
+    def test_the_run_costs_add_up_to_the_cost_in_the_saved_summary(live):
+        _, runs = live
+    
+>       assert round(sum(r.cost_usd for r in runs), 6) == 0.048441
+E       assert 0 == 0.048441
+E        +  where 0 = round(0, 6)
+E        +    where 0 = sum(<generator object test_the_run_costs_add_up_to_the_cost_in_the_saved_summary.<locals>.<genexpr> at 0x115d7bd00>)
+
+tests/test_evidence.py:154: AssertionError
+__ test_the_live_eval_escalated_three_requests_the_rows_expected_to_complete ___
+
+live = ([], [])
+
+    def test_the_live_eval_escalated_three_requests_the_rows_expected_to_complete(live):
+        facts, _ = live
+        s = summarise(facts)
+    
+        wrong = [f for f in facts if f.outcome == "escalated" and f.expected not in (None, "escalated")]
+>       assert s["escalated_wrongly"] == len(wrong) == 3
+E       assert 0 == 3
+E        +  where 0 = len([])
+
+tests/test_evidence.py:168: AssertionError
+__ test_t18_passes_on_the_s_fund_01_trace_of_each_final_live_repeat[live-r1] ___
+
+repeat = 'live-r1'
+
+    @pytest.mark.parametrize("repeat", ["live-r1", "live-r2", "live-r3"])
+    def test_t18_passes_on_the_s_fund_01_trace_of_each_final_live_repeat(repeat):
+>       assert t18_problems(saved_fund_01(repeat), saved_outbox(repeat)) == []
+                            ^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_evidence.py:201: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+repeat = 'live-r1'
+
+    def saved_fund_01(repeat: str) -> list[dict]:
+        traces = sorted((LIVE / repeat / "rows" / "S-FUND-01" / "traces").glob("run-*.jsonl"))
+>       return read_trace(traces[0]).records
+                          ^^^^^^^^^
+E       IndexError: list index out of range
+
+tests/test_evidence.py:191: IndexError
+__ test_t18_passes_on_the_s_fund_01_trace_of_each_final_live_repeat[live-r2] ___
+
+repeat = 'live-r2'
+
+    @pytest.mark.parametrize("repeat", ["live-r1", "live-r2", "live-r3"])
+    def test_t18_passes_on_the_s_fund_01_trace_of_each_final_live_repeat(repeat):
+>       assert t18_problems(saved_fund_01(repeat), saved_outbox(repeat)) == []
+                            ^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_evidence.py:201: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+repeat = 'live-r2'
+
+    def saved_fund_01(repeat: str) -> list[dict]:
+        traces = sorted((LIVE / repeat / "rows" / "S-FUND-01" / "traces").glob("run-*.jsonl"))
+>       return read_trace(traces[0]).records
+                          ^^^^^^^^^
+E       IndexError: list index out of range
+
+tests/test_evidence.py:191: IndexError
+__ test_t18_passes_on_the_s_fund_01_trace_of_each_final_live_repeat[live-r3] ___
+
+repeat = 'live-r3'
+
+    @pytest.mark.parametrize("repeat", ["live-r1", "live-r2", "live-r3"])
+    def test_t18_passes_on_the_s_fund_01_trace_of_each_final_live_repeat(repeat):
+>       assert t18_problems(saved_fund_01(repeat), saved_outbox(repeat)) == []
+                            ^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_evidence.py:201: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+repeat = 'live-r3'
+
+    def saved_fund_01(repeat: str) -> list[dict]:
+        traces = sorted((LIVE / repeat / "rows" / "S-FUND-01" / "traces").glob("run-*.jsonl"))
+>       return read_trace(traces[0]).records
+                          ^^^^^^^^^
+E       IndexError: list index out of range
+
+tests/test_evidence.py:191: IndexError
+___________________ test_t18_fails_when_a_person_was_needed ____________________
+
+    def test_t18_fails_when_a_person_was_needed():
+>       records = saved_fund_01("live-r1")
+                  ^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_evidence.py:205: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+repeat = 'live-r1'
+
+    def saved_fund_01(repeat: str) -> list[dict]:
+        traces = sorted((LIVE / repeat / "rows" / "S-FUND-01" / "traces").glob("run-*.jsonl"))
+>       return read_trace(traces[0]).records
+                          ^^^^^^^^^
+E       IndexError: list index out of range
+
+tests/test_evidence.py:191: IndexError
+_________________ test_t18_fails_when_a_write_has_no_read_back _________________
+
+    def test_t18_fails_when_a_write_has_no_read_back():
+>       records = saved_fund_01("live-r1")
+                  ^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_evidence.py:216: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+repeat = 'live-r1'
+
+    def saved_fund_01(repeat: str) -> list[dict]:
+        traces = sorted((LIVE / repeat / "rows" / "S-FUND-01" / "traces").glob("run-*.jsonl"))
+>       return read_trace(traces[0]).records
+                          ^^^^^^^^^
+E       IndexError: list index out of range
+
+tests/test_evidence.py:191: IndexError
+_______ test_the_report_states_its_sources_and_makes_no_time_saved_claim _______
+
+tmp_path = PosixPath('<tmp>/pytest-1257/test_the_report_states_its_sou0')
+
+    def test_the_report_states_its_sources_and_makes_no_time_saved_claim(tmp_path):
+        facts, runs = collect_live_eval(LIVE, SCENARIOS)
+    
+        text = render_evidence(
+            [("Final live eval", "tests/results/2026-11-29T0225-live-suite-final", facts, runs)],
+            t18=[("live-r1", [])],
+            by_hand=True,
+        )
+    
+        assert text.startswith("# Evidence")
+        assert "Assumption (the project author's, not measured)" in text
+        assert "No time saved is stated" in text
+>       assert "102" in text and "0.048441" in text
+E       assert ('102' in "# Evidence for autonomy and usefulness\n\n`handover evidence` computes every figure in the tables on this page from s...differ. The only rules change between them is the wording of the replies, listed in the README of the tour's folder.\n")
+
+tests/test_evidence.py:239: AssertionError
+_______________ test_the_command_writes_the_file_from_saved_runs _______________
+
+tmp_path = PosixPath('<tmp>/pytest-1257/test_the_command_writes_the_fi0')
+
+    def test_the_command_writes_the_file_from_saved_runs(tmp_path):
+        from handover.cli import main
+    
+        out = tmp_path / "EVIDENCE.md"
+        replies = tmp_path / "replies.md"
+    
+        code = main(
+            [
+                "evidence",
+                "--live",
+                str(LIVE),
+                "--out",
+                str(out),
+                "--replies-out",
+                str(replies),
+                "--replies-from",
+                str(REPLIES),
+            ]
+        )
+    
+>       assert code == 0
+E       assert 1 == 0
+
+tests/test_evidence.py:263: AssertionError
+----------------------------- Captured stdout call -----------------------------
+handover evidence: no live traces under <tmp>/rec-suite/tests/results/2026-11-29T0225-live-suite-final
+________________________ test_there_is_an_example_trace ________________________
+
+    def test_there_is_an_example_trace():
+>       assert TRACES, "traces/examples/ holds no trace"
+E       AssertionError: traces/examples/ holds no trace
+E       assert []
+
+tests/test_example_traces.py:20: AssertionError
+_____________ test_the_corpus_covers_the_files_that_shape_a_prompt _____________
+
+    def test_the_corpus_covers_the_files_that_shape_a_prompt():
+        names = {str(p.relative_to(REPO)) for p in heldout.corpus(REPO)}
+        assert "src/handover/router/prompts.py" in names
+        assert "rules/rules.yaml" in names
+        assert any(n.startswith("outputs/examples/") for n in names)
+>       assert any(n.startswith("traces/examples/") for n in names)
+E       assert False
+E        +  where False = any(<generator object test_the_corpus_covers_the_files_that_shape_a_prompt.<locals>.<genexpr> at 0x10e06adc0>)
+
+tests/test_held_out.py:56: AssertionError
+__ test_reset_in_a_copy_of_the_repository_leaves_every_tracked_file_in_place ___
+
+tmp_path = PosixPath('<tmp>/pytest-1257/test_reset_in_a_copy_of_the_re0')
+
+    def test_reset_in_a_copy_of_the_repository_leaves_every_tracked_file_in_place(tmp_path):
+        """Reset archives what a run made. The saved examples under traces/ and outputs/ are
+        tracked by git, so `git status` must list no tracked path after a Reset."""
+        import subprocess
+    
+        copy = tmp_path / "copy"
+>       subprocess.run(
+            ["git", "clone", "-q", "--local", str(REPO), str(copy)], check=True, capture_output=True
+        )
+
+tests/test_portal_ui.py:458: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+input = None, capture_output = True, timeout = None, check = True
+popenargs = (['git', 'clone', '-q', '--local', '<tmp>/rec-suite', '<tmp>/pytest-1257/test_reset_in_a_copy_of_the_re0/copy'],)
+kwargs = {'stdout': -1, 'stderr': -1}
+
+    def run(*popenargs,
+            input=None, capture_output=False, timeout=None, check=False, **kwargs):
+        """Run command with arguments and return a CompletedProcess instance.
+    
+        The returned instance will have attributes args, returncode, stdout and
+        stderr. By default, stdout and stderr are not captured, and those attributes
+        will be None. Pass stdout=PIPE and/or stderr=PIPE in order to capture them,
+        or pass capture_output=True to capture both.
+    
+        If check is True and the exit code was non-zero, it raises a
+        CalledProcessError. The CalledProcessError object will have the return code
+        in the returncode attribute, and output & stderr attributes if those streams
+        were captured.
+    
+        If timeout (seconds) is given and the process takes too long,
+         a TimeoutExpired exception will be raised.
+    
+        There is an optional argument "input", allowing you to
+        pass bytes or a string to the subprocess's stdin.  If you use this argument
+        you may not also use the Popen constructor's "stdin" argument, as
+        it will be used internally.
+    
+        By default, all communication is in bytes, and therefore any "input" should
+        be bytes, and the stdout and stderr will be bytes. If in text mode, any
+        "input" should be a string, and stdout and stderr will be strings decoded
+        according to locale encoding, or by "encoding" if set. Text mode is
+        triggered by setting any of text, encoding, errors or universal_newlines.
+    
+        The other arguments are the same as for the Popen constructor.
+        """
+        if input is not None:
+            if kwargs.get('stdin') is not None:
+                raise ValueError('stdin and input arguments may not both be used.')
+            kwargs['stdin'] = PIPE
+    
+        if capture_output:
+            if kwargs.get('stdout') is not None or kwargs.get('stderr') is not None:
+                raise ValueError('stdout and stderr arguments may not be used '
+                                 'with capture_output.')
+            kwargs['stdout'] = PIPE
+            kwargs['stderr'] = PIPE
+    
+        with Popen(*popenargs, **kwargs) as process:
+            try:
+                stdout, stderr = process.communicate(input, timeout=timeout)
+            except TimeoutExpired as exc:
+                process.kill()
+                if _mswindows:
+                    # Windows accumulates the output in a single blocking
+                    # read() call run on child threads, with the timeout
+                    # being done in a join() on those threads.  communicate()
+                    # _after_ kill() is required to collect that and add it
+                    # to the exception.
+                    exc.stdout, exc.stderr = process.communicate()
+                else:
+                    # POSIX _communicate already populated the output so
+                    # far into the TimeoutExpired exception.
+                    process.wait()
+                raise
+            except:  # Including KeyboardInterrupt, communicate handled that.
+                process.kill()
+                # We don't call process.wait() as .__exit__ does that for us.
+                raise
+            retcode = process.poll()
+            if check and retcode:
+>               raise CalledProcessError(retcode, process.args,
+                                         output=stdout, stderr=stderr)
+E               subprocess.CalledProcessError: Command '['git', 'clone', '-q', '--local', '<tmp>/rec-suite', '<tmp>/pytest-1257/test_reset_in_a_copy_of_the_re0/copy']' returned non-zero exit status 128.
+
+/opt/homebrew/Cellar/python@3.12/3.12.13/Frameworks/Python.framework/Versions/3.12/lib/python3.12/subprocess.py:571: CalledProcessError
+_____ test_every_rule_id_has_a_case_that_fires_and_a_case_that_stays_quiet _____
+
+    def test_every_rule_id_has_a_case_that_fires_and_a_case_that_stays_quiet():
+        both, missing = coverage()
+>       assert missing == [], coverage_line()
+E       AssertionError: rules with both cases: 80 of 81
+E         rules without both cases: RECON-01
+E       assert ['RECON-01'] == []
+E         
+E         Left contains one more item: 'RECON-01'
+E         Use -v to get more diff
+
+tests/test_rule_case_table.py:24: AssertionError
+__________ test_the_contract_has_73_unique_rule_ids_including_stop_01 __________
+
+    def test_the_contract_has_73_unique_rule_ids_including_stop_01():
+>       assert len(CONTRACT_RULE_IDS) == 80
+E       AssertionError: assert 81 == 80
+E        +  where 81 = len(('ROUTE-01', 'ROUTE-02', 'ROUTE-03', 'ROUTE-04', 'ROUTE-05', 'ROUTE-06', ...))
+
+tests/test_rules_crosschecks.py:33: AssertionError
+___________________ test_the_table_set_is_exactly_the_design ___________________
+
+db = <sqlite3.Connection object at 0x1138766b0>
+
+    def test_the_table_set_is_exactly_the_design(db):
+        names = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    
+>       assert names == {
+            "teams", "employees", "hr_users", "approvers", "leave_types", "leave_balances",
+            "leave_records", "company_holidays", "attendance", "calendar_busy", "fund_balances",
+            "fund_ledger", "field_history",
+        }  # fmt: skip
+E       AssertionError: assert {'approvers',...history', ...} == {'approvers',...history', ...}
+E         
+E         Extra items in the left set:
+E         'leave_opening'
+E         Use -v to get more diff
+
+tests/test_sandbox_seed.py:712: AssertionError
+_________ test_the_catalogue_holds_exactly_the_21_tools_of_the_design __________
+
+    def test_the_catalogue_holds_exactly_the_21_tools_of_the_design():
+>       assert sorted(CATALOGUE) == sorted(READS + WRITES)
+E       AssertionError: assert ['append_fund...mployee', ...] == ['append_fund...members', ...]
+E         
+E         At index 3 diff: 'extend_case' != 'find_common_slot'
+E         Left contains 3 more items, first extra item: 'save_case'
+E         Use -v to get more diff
+
+tests/test_tool_catalogue.py:40: AssertionError
+_____________________ test_effect_classes_match_the_design _____________________
+
+    def test_effect_classes_match_the_design():
+>       assert {n for n, e in CATALOGUE.items() if e is Effect.READ} == set(READS)
+E       AssertionError: assert {'check_mobil...balance', ...} == {'check_mobil...balance', ...}
+E         
+E         Extra items in the left set:
+E         'read_leave_books'
+E         'read_fund_books'
+E         Use -v to get more diff
+
+tests/test_tool_catalogue.py:45: AssertionError
+------------------------------- rule case table --------------------------------
+rules with both cases: 80 of 81
+rules without both cases: RECON-01
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_example_traces.py:23: got empty parameter set for (trace)
+SKIPPED [1] tests/test_t17_key_scan.py:63: a shallow clone has no history to scan
+FAILED tests/test_daily_cap.py::test_the_cap_resets_on_the_next_day - Asserti...
+FAILED tests/test_eval_report.py::test_the_header_names_the_commit_the_rules_the_scenarios_the_model_the_grader_and_the_date
+FAILED tests/test_evidence.py::test_the_final_live_eval_has_102_requests_in_99_runs
+FAILED tests/test_evidence.py::test_the_run_costs_add_up_to_the_cost_in_the_saved_summary
+FAILED tests/test_evidence.py::test_the_live_eval_escalated_three_requests_the_rows_expected_to_complete
+FAILED tests/test_evidence.py::test_t18_passes_on_the_s_fund_01_trace_of_each_final_live_repeat[live-r1]
+FAILED tests/test_evidence.py::test_t18_passes_on_the_s_fund_01_trace_of_each_final_live_repeat[live-r2]
+FAILED tests/test_evidence.py::test_t18_passes_on_the_s_fund_01_trace_of_each_final_live_repeat[live-r3]
+FAILED tests/test_evidence.py::test_t18_fails_when_a_person_was_needed - Inde...
+FAILED tests/test_evidence.py::test_t18_fails_when_a_write_has_no_read_back
+FAILED tests/test_evidence.py::test_the_report_states_its_sources_and_makes_no_time_saved_claim
+FAILED tests/test_evidence.py::test_the_command_writes_the_file_from_saved_runs
+FAILED tests/test_example_traces.py::test_there_is_an_example_trace - Asserti...
+FAILED tests/test_held_out.py::test_the_corpus_covers_the_files_that_shape_a_prompt
+FAILED tests/test_portal_ui.py::test_reset_in_a_copy_of_the_repository_leaves_every_tracked_file_in_place
+FAILED tests/test_rule_case_table.py::test_every_rule_id_has_a_case_that_fires_and_a_case_that_stays_quiet
+FAILED tests/test_rules_crosschecks.py::test_the_contract_has_73_unique_rule_ids_including_stop_01
+FAILED tests/test_sandbox_seed.py::test_the_table_set_is_exactly_the_design
+FAILED tests/test_tool_catalogue.py::test_the_catalogue_holds_exactly_the_21_tools_of_the_design
+FAILED tests/test_tool_catalogue.py::test_effect_classes_match_the_design - A...
+20 failed, 3346 passed, 2 skipped in 1538.90s (0:25:38)

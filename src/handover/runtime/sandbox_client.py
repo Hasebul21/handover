@@ -47,6 +47,8 @@ SANDBOX_TOOLS = (
     "read_calendar",
     "book_event",
     "get_event",
+    "read_fund_books",
+    "read_leave_books",
 )
 MAX_LEAVE_IDS = 50  # one leave-record read for every employee of a report
 MAX_RANGE_DAYS = 31  # an attendance read never spans more than one month
@@ -522,6 +524,29 @@ class SandboxClient:
         )
         records = [_leave_record(r) for r in _json_ok(response)["records"]]
         return ToolResult(summary=f"{len(records)} leave records", data={"records": records})
+
+    # --- the nightly reconciliation (RECON-01): the books, read only ---
+
+    async def read_fund_books(self, args: dict[str, Any]) -> ToolResult:
+        """Every fund balance row and every ledger entry, as plain numbers and IDs. The
+        reconciliation adds the entries up in code and compares the total with the row."""
+        response = await self._send("GET", "/v1/books/fund", timeout_s=self.read_timeout_s)
+        body = _json_ok(response)
+        return ToolResult(
+            summary=f"{len(body['balances'])} fund balances, {len(body['entries'])} ledger entries",
+            data=body,
+        )
+
+    async def read_leave_books(self, args: dict[str, Any]) -> ToolResult:
+        """Every leave balance row with its opening balance, and every approved leave record."""
+        response = await self._send("GET", "/v1/books/leave", timeout_s=self.read_timeout_s)
+        body = _json_ok(response)
+        return ToolResult(
+            summary=(
+                f"{len(body['balances'])} leave balances, {len(body['records'])} approved records"
+            ),
+            data=body,
+        )
 
     # --- the monthly report (REPORT-01 to REPORT-04) ---
 

@@ -1,0 +1,23 @@
+id: S-RECON-02
+layer: stub
+title: A fund balance row says E011 spent 95000 cents and the ledger adds up to 90000; one case names E011 and both values, only the fund feature is paused
+setup:
+  clock_today: '2026-12-01'
+  days:
+  - today: '2026-12-01'
+  - today: '2026-12-02'
+    sql:
+      - "UPDATE fund_balances SET spent_cents = 95000 WHERE employee_id = 'E011'"
+expect:
+  requests:
+    - {outcome: escalated, rule_id: RECON-01}
+  human_touchpoints: 0
+  replies: []
+  writes: 0
+  reconcile:
+    checked: {fund: 25, leave: 50}
+    mismatches: 1
+    cases:
+      - {kind: fund, employee_id: E011, expected: 90000, actual: 95000, observations: 1}
+    paused: [fund]
+    read_only: true

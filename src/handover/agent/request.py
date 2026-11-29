@@ -9,6 +9,7 @@ import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import datetime
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from handover.agent.cases import CaseStore
@@ -115,6 +116,7 @@ class RequestContext:
         sleep: Callable[[float], Awaitable[None]],
         reports: "ReportStore | None" = None,
         meetings: "MeetingStore | None" = None,
+        traces_dir: Path | None = None,
     ) -> None:
         self.run = run
         self.rules = rules
@@ -128,6 +130,9 @@ class RequestContext:
         self.sleep = sleep
         self.reports = reports  # the `reports` table, for the monthly report (decision 31)
         self.meetings = meetings  # the meeting tables and chat follow-ups (decision 31)
+        # The folder that holds the kill switch file, for the one request that may pause a
+        # feature: the nightly reconciliation (RECON-01).
+        self.traces_dir = traces_dir
         # A chat follow-up this message answers, found by code before routing.
         self.followup: dict[str, Any] | None = None
         self._step = 0
@@ -332,6 +337,31 @@ class RequestContext:
             rule_ids=rule_ids,
         )
 
+    async def extend_case(
+        self, *, case_id: str, owner: str, observation: dict[str, Any], route: str
+    ) -> str | None:
+        """Add a dated observation to a case an earlier request opened, and read the file
+        back. Returns its path under outputs/cases/, or None when either call failed."""
+        self.scope.issue_case(self.request_id, case_id, owner)
+        added = await self.tool(
+            "extend_case",
+            {"case_id": case_id, "observation": observation, "request_id": self.request_id},
+            "Add the finding to the case already open for this record.",
+            route=route,
+        )
+        if not added.ok:
+            return None
+        check = await self.tool(
+            "read_case",
+            {"case_id": case_id, "request_id": self.request_id, "sha256": added.value["sha256"]},
+            "Read the case back.",
+            route=route,
+            verifies=added.call_id,
+        )
+        if not (check.ok and check.value.get("matches")):
+            return None
+        return str(added.value["file"])
+
     async def reply_phrase(self, identity: Identity, route: str, phrase: str, rule_id: str) -> bool:
         return await self.reply(
             identity, route, "TPL-12", {"result_phrase": phrase, "rule_id": rule_id}, [rule_id]
@@ -366,11 +396,15 @@ class RequestContext:
         identity: Identity | None,
         detail: dict[str, Any],
         writes_made: int | None = None,
+        file_under: str | None = None,
     ) -> str | None:
-        """Save a case for HR and read it back. Returns its path under outputs/cases/."""
+        """Save a case for HR and read it back. Returns its path under outputs/cases/.
+
+        `file_under` files a case that no requester owns under the employee it is about, as
+        the nightly reconciliation does. The case still names no requester."""
         case_id = self.claims.case_id_for(self.request_id, purpose, self.day)
         verified = bool(identity and identity.verified and identity.sender)
-        owner = identity.sender["employee_id"] if verified else None
+        owner = identity.sender["employee_id"] if verified else file_under
         # Who has the case: an escalation goes to the approvers its case type names, never
         # the requester (ID-05). A failure goes to HR as a case with no approver.
         assigned = pick_approvers(self.rules, case_type, owner) if outcome == "escalated" else []
@@ -392,7 +426,7 @@ class RequestContext:
                 "sender_masked": mask_inline(incoming.sender) if incoming.sender else None,
                 "submitted_by": incoming.chat_user,
             },
-            "requester": {"employee_id": owner, "verified": verified},
+            "requester": {"employee_id": owner if verified else None, "verified": verified},
             "notified": [],
             "assigned_to": assigned,
             "writes_made": writes_made,

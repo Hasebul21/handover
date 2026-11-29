@@ -89,6 +89,45 @@ class CaseStore:
             hidden.unlink(missing_ok=True)
         return path, digest
 
+    def add_observation(
+        self, employee_id: str | None, case_id: str, observation: dict[str, Any], *, case_type: str
+    ) -> tuple[Path, str, bool]:
+        """Add one dated observation to `detail.observations` of an open case of `case_type`,
+        filed under `employee_id`. Returns the path, the sha256 and whether it was added.
+
+        A later day's finding about the same record goes here, so one problem stays one case.
+        An observation for a day the case already has changes nothing, so a resumed request
+        adds it once. The file is replaced whole, by an atomic rename, so a reader sees the
+        case before or after the addition and never half of it. Any other case type, a closed
+        case or a missing file is refused.
+        """
+        path = self.path_for(employee_id, case_id)
+        if path.is_symlink() or not path.is_file():
+            raise CaseError("no such case under this employee")
+        case = json.loads(path.read_text(encoding="utf-8"))
+        if case.get("case_type") != case_type:
+            raise CaseError("the case is of another type")
+        if case.get("status", "open") != "open":
+            raise CaseError("the case is closed")
+        found = sorted({k for s in _strings(observation) for k in hygiene.problems(s)})
+        if found:
+            raise CaseError(
+                f"the observation holds text a case file cannot carry: {', '.join(found)}"
+            )
+        detail = case.setdefault("detail", {})
+        observations = detail.setdefault("observations", [])
+        if any(o.get("day") == observation.get("day") for o in observations):
+            return path, hashlib.sha256(path.read_bytes()).hexdigest(), False
+        observations.append(observation)
+        data = (json.dumps(case, indent=2, ensure_ascii=False, sort_keys=True) + "\n").encode()
+        hidden = path.parent / f".{case_id}-{uuid.uuid4().hex[:12]}.tmp"
+        with hidden.open("xb") as handle:
+            handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(hidden, path)
+        return path, hashlib.sha256(data).hexdigest(), True
+
     def get(self, employee_id: str | None, case_id: str) -> dict[str, Any] | None:
         """The case, only when it is filed under this employee. Never another's."""
         try:

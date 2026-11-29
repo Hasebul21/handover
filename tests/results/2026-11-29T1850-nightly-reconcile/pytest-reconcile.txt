@@ -1,0 +1,27 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.13, pytest-9.2.0, pluggy-1.7.0 -- ./.venv/bin/python
+rootdir: .
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 18 items
+
+tests/test_reconcile.py::test_the_first_look_in_a_new_workspace_only_records_the_day PASSED [  5%]
+tests/test_reconcile.py::test_the_check_runs_once_for_each_sandbox_day PASSED [ 11%]
+tests/test_reconcile.py::test_a_check_is_not_a_handled_request_of_the_batch PASSED [ 16%]
+tests/test_reconcile.py::test_a_clean_day_opens_no_case_pauses_nothing_and_sends_nothing PASSED [ 22%]
+tests/test_reconcile.py::test_the_check_writes_nothing_to_the_ledger_or_the_balances PASSED [ 27%]
+tests/test_reconcile.py::test_every_check_and_its_result_is_in_the_trace PASSED [ 33%]
+tests/test_reconcile.py::test_the_agents_own_approvals_reconcile_the_next_day PASSED [ 38%]
+tests/test_reconcile.py::test_a_fund_mismatch_opens_one_case_naming_the_employee_and_the_values PASSED [ 44%]
+tests/test_reconcile.py::test_a_fund_mismatch_pauses_only_the_fund_feature PASSED [ 50%]
+tests/test_reconcile.py::test_every_other_feature_keeps_running_while_fund_is_paused PASSED [ 55%]
+tests/test_reconcile.py::test_a_leave_mismatch_opens_a_case_and_pauses_only_the_leave_feature PASSED [ 61%]
+tests/test_reconcile.py::test_a_fund_and_a_leave_mismatch_the_same_night_open_two_cases_and_two_pauses PASSED [ 66%]
+tests/test_reconcile.py::test_the_same_mismatch_two_days_running_keeps_one_case PASSED [ 72%]
+tests/test_reconcile.py::test_the_same_mismatch_on_the_same_day_is_not_added_twice PASSED [ 77%]
+tests/test_reconcile.py::test_a_changed_value_on_the_next_day_is_added_to_the_same_case PASSED [ 83%]
+tests/test_reconcile.py::test_a_different_record_the_next_day_opens_its_own_case PASSED [ 88%]
+tests/test_reconcile.py::test_a_mismatch_that_clears_leaves_the_case_open_and_the_feature_paused PASSED [ 94%]
+tests/test_reconcile.py::test_the_rule_has_an_added_date_a_review_date_and_a_one_sentence_reason PASSED [100%]
+
+============================= 18 passed in 13.01s ==============================

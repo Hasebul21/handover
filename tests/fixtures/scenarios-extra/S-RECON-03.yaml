@@ -1,0 +1,23 @@
+id: S-RECON-03
+layer: stub
+title: E004's annual leave balance says 18 days; the opening balance 23 minus the 3 approved days gives 20; one case names E004 and both values, only the leave feature is paused
+setup:
+  clock_today: '2026-12-01'
+  days:
+  - today: '2026-12-01'
+  - today: '2026-12-02'
+    sql:
+      - "UPDATE leave_balances SET remaining_days = 18 WHERE employee_id = 'E004' AND leave_type_id = 'annual'"
+expect:
+  requests:
+    - {outcome: escalated, rule_id: RECON-01}
+  human_touchpoints: 0
+  replies: []
+  writes: 0
+  reconcile:
+    checked: {fund: 25, leave: 50}
+    mismatches: 1
+    cases:
+      - {kind: leave, employee_id: E004, expected: 20, actual: 18, observations: 1}
+    paused: [leave]
+    read_only: true

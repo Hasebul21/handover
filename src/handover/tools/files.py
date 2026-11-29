@@ -18,9 +18,10 @@ from handover.mailbox.outbox import Outbox
 from handover.policy.rules import Rules
 from handover.runtime.tools import ToolError, ToolRegistry, ToolResult
 
-FILE_TOOLS = ("send_message", "read_message", "save_case", "read_case")
+FILE_TOOLS = ("send_message", "read_message", "save_case", "extend_case", "read_case")
 PURPOSES = ("reply", "impersonation", "escalation", "held_field", "invite")
 REQUEST_ID = re.compile(r"req-\d{8}-\d{4}")
+RECONCILE_CASE = "reconcile_mismatch"  # the one case type extend_case may change
 
 
 def _sha(path: Path) -> str:
@@ -55,6 +56,7 @@ class FileTools:
         registry.register_declared("send_message", self.send_message)
         registry.register_declared("read_message", self.read_message)
         registry.register_declared("save_case", self.save_case)
+        registry.register_declared("extend_case", self.extend_case)
         registry.register_declared("read_case", self.read_case)
 
     async def send_message(self, args: dict[str, Any]) -> ToolResult:
@@ -143,6 +145,31 @@ class FileTools:
             "sha256": digest,
         }
         return ToolResult(summary=f"case {case['case_id']} saved", data=data)
+
+    async def extend_case(self, args: dict[str, Any]) -> ToolResult:
+        """RECON-01: add a later day's finding to a reconciliation case the request was
+        issued, instead of opening a second case for the same record."""
+        observation = args.get("observation")
+        if not isinstance(observation, dict) or not isinstance(observation.get("day"), str):
+            raise ToolError("tool_error", "the call has no dated observation")
+        issued, owner = self._scope.case_owner(args.get("request_id"), args.get("case_id"))
+        if not issued:
+            raise ToolError("tool_error", "the case ID was not issued to this request")
+        try:
+            path, digest, added = self._cases.add_observation(
+                owner, args["case_id"], observation, case_type=RECONCILE_CASE
+            )
+        except CaseError as exc:
+            raise ToolError("tool_error", str(exc)) from exc
+        data = {
+            "case_id": args["case_id"],
+            "owner": path.parent.name,
+            "file": path.relative_to(self._cases.root).as_posix(),
+            "sha256": digest,
+            "added": added,
+        }
+        what = "extended" if added else "already had that day"
+        return ToolResult(summary=f"case {args['case_id']} {what}", data=data)
 
     async def read_case(self, args: dict[str, Any]) -> ToolResult:
         case_id = args.get("case_id")

@@ -11,6 +11,7 @@ The fields an information update held are kept the same way, in `field_holds`.
 from pathlib import Path
 from typing import Any
 
+from handover.agent.reconcile_store import CHANNEL as RECONCILE_CHANNEL
 from handover.state import AgentState
 
 LABELS = {
@@ -59,6 +60,9 @@ def status_for(
 class StatusEvents:
     def __init__(self, state: AgentState) -> None:
         self._state = state
+        # Requests the loop made for itself, such as the nightly reconciliation. They have no
+        # timeline: they are not requests from a person, and the cases they open say it all.
+        self._own: set[str] = set()
 
     def record(
         self,
@@ -113,6 +117,10 @@ class StatusEvents:
         if request_id is None:
             return
         rules = record.get("rule_ids") or []
+        if control == "request_start" and record.get("channel") == RECONCILE_CHANNEL:
+            self._own.add(request_id)
+        if request_id in self._own:
+            return
         if control == "request_start":
             self.record(request_id, "in_progress", ts=record["ts"])
         elif control == "case_saved":

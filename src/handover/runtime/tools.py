@@ -35,12 +35,15 @@ CATALOGUE: Mapping[str, Effect] = MappingProxyType(
         "read_report": Effect.READ,
         "read_message": Effect.READ,
         "read_case": Effect.READ,
+        "read_fund_books": Effect.READ,
+        "read_leave_books": Effect.READ,
         "append_fund_ledger": Effect.REVERSIBLE_WRITE,
         "record_leave_approval": Effect.REVERSIBLE_WRITE,
         "update_employee_fields": Effect.REVERSIBLE_WRITE,
         "generate_report": Effect.REVERSIBLE_WRITE,
         "book_event": Effect.REVERSIBLE_WRITE,
         "save_case": Effect.REVERSIBLE_WRITE,
+        "extend_case": Effect.REVERSIBLE_WRITE,
         "send_message": Effect.REVERSIBLE_WRITE,
     }
 )

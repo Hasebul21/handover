@@ -79,6 +79,7 @@ def all_cases() -> list[Case]:
         fund_info,
         leave,
         meeting,
+        reconcile,
         report,
         routing,
         safety,

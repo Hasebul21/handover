@@ -1,0 +1,25 @@
+id: S-RECON-04
+layer: stub
+title: The same fund mismatch on two nights running keeps one case, with both nights added to it, and the fund feature stays paused
+setup:
+  clock_today: '2026-12-01'
+  days:
+  - today: '2026-12-01'
+  - today: '2026-12-02'
+    sql:
+      - "UPDATE fund_balances SET spent_cents = 95000 WHERE employee_id = 'E011'"
+  - today: '2026-12-03'
+expect:
+  requests:
+    - {outcome: escalated, rule_id: RECON-01}
+    - {outcome: escalated, rule_id: RECON-01}
+  human_touchpoints: 0
+  replies: []
+  writes: 0
+  reconcile:
+    checked: {fund: 25, leave: 50}
+    mismatches: 1
+    cases:
+      - {kind: fund, employee_id: E011, expected: 90000, actual: 95000, observations: 2}
+    paused: [fund]
+    read_only: true

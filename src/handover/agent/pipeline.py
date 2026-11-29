@@ -14,6 +14,8 @@ from handover.agent.fund import handle_fund
 from handover.agent.info import handle_info
 from handover.agent.leave import handle_leave
 from handover.agent.meeting import handle_meeting
+from handover.agent.reconcile import CHANNEL as RECONCILE_CHANNEL
+from handover.agent.reconcile import handle_reconcile
 from handover.agent.report import SYSTEM_CHANNELS, handle_report
 from handover.agent.request import Identity, Outcome
 from handover.agent.request import RequestContext as Ctx
@@ -32,7 +34,11 @@ async def route_first(ctx: Ctx) -> RouteDecision | None:
     confidence (decision 31). None when the request cannot be routed: a chat user who is
     not an HR user, or a paste with no From line. Those are answered by `handle_request`."""
     incoming = ctx.incoming
-    if incoming.channel in SYSTEM_CHANNELS or incoming.payload.get("button") == BUTTON:
+    if (
+        incoming.channel in SYSTEM_CHANNELS
+        or incoming.channel == RECONCILE_CHANNEL
+        or incoming.payload.get("button") == BUTTON
+    ):
         # The scheduled report, the report command and the chat's button: code made the
         # request, so code knows its route. No model call (ROUTE-01).
         return code_route(ctx.dispatcher, ctx.request_id, incoming.channel, REPORT)
@@ -162,6 +168,8 @@ async def after_route(ctx: Ctx, decision: RouteDecision, excluded: str | None) -
         outcome = await handle_leave(ctx)
     elif route == INFO:
         outcome = await handle_info(ctx)
+    elif route == REPORT and ctx.incoming.channel == RECONCILE_CHANNEL:
+        outcome = await handle_reconcile(ctx)  # the nightly check (RECON-01), made by code
     elif route == REPORT:
         outcome = await handle_report(ctx)
     elif route == MEET:

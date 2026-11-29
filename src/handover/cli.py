@@ -543,6 +543,7 @@ def report_command(args: argparse.Namespace) -> int:
         model_client=KeyedScriptedModel({}),  # the route is decided by code: no model call
         once=True,
         auto_report=False,
+        auto_reconcile=False,
         report_request=ReportItem("command", args.month, key=f"report-command:{stamp}"),
     )
     try:

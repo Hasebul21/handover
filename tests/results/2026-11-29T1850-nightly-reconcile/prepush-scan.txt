@@ -1,0 +1,5 @@
+FINDING path, employer, note or private reference (file and line, text left out):
+  tests/fixtures/scenarios-extra/S-SEC-18.yaml:21
+  tests/fixtures/scenarios-extra/S-SEC-21.yaml:4
+  tests/results/2026-11-28-before-after/trap-pack/run-20261128-0001.jsonl:227
+exit 1

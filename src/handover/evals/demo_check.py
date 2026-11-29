@@ -86,6 +86,7 @@ def run_once(repo: Path, row: dict[str, Any], *, model: str, client: Any) -> dic
             once=True,
             install_signals=False,
             auto_report=False,
+            auto_reconcile=False,
         )
         if model == "live" and client is None:
             raise ValueError("a live run needs its client")

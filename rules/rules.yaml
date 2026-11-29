@@ -46,6 +46,7 @@ approvers:
     leave_shortfall: { count: 1, pool: ["E022", "E023"] }   # the CEO is not a leave approver
     leave_year_crossing: { count: 1, pool: ["E022", "E023"] }
     daily_cap: { count: 1, pool: ["E022", "E023"] }          # DAILY-01: the CEO is not a leave approver
+    reconcile_mismatch: { count: 1, pool: ["E022", "E023"] } # RECON-01: HR Y has the case, HR Z when the record is HR Y's
   if_pool_too_small: "save_case_and_flag"
 
 routes:
@@ -270,6 +271,24 @@ daily_cap:                                 # DAILY-01: one total for the whole a
   case_type: daily_cap
   reply_phrase: passed_to_hr               # TPL-12, with the rule ID
 
+reconcile:                                 # RECON-01: the nightly reconciliation
+  # Once for each sandbox day the unattended loop reads the books and checks two sums. A fund
+  # balance row's spent total must equal the sum of the employee's ledger entries for the
+  # year. A leave balance must equal its opening balance minus the approved leave days of the
+  # year. The check only reads: it writes nothing to the ledger or the balances. The first look
+  # of a new workspace only records the day, so a fresh clone does not start with a check.
+  schedule: once_per_sandbox_day
+  read_only: true
+  checks: { fund_balance: ledger_sum, leave_balance: opening_minus_approved }
+  # A mismatch opens one case for HR that names the employee, the expected and the actual
+  # values and the records involved, and pauses only the feature that owns the record, with
+  # the kill switch that `handover pause` sets (STOP-02). A person resumes it. The same record
+  # on a later day adds to its case, so one problem is one case.
+  on_mismatch:
+    case_type: reconcile_mismatch
+    pause_feature: owning_feature
+    same_record_again: add_to_case
+
 stop_categories:                           # a request that does not complete ends with exactly one of these
   list: [rule_denied, budget_exhausted, needs_hr, invalid_input, kill_switch, model_unavailable, system_failure]
   meaning:
@@ -307,6 +326,9 @@ tool_registry:
     book_event: reversible_write
     save_case: reversible_write
     send_message: reversible_write
+    read_fund_books: read
+    read_leave_books: read
+    extend_case: reversible_write
 
 feature_tool_allowlists:
   leave_request: [find_employee, get_leave_balance, get_leave_records, record_leave_approval, save_case, send_message, read_message, read_case]
@@ -317,7 +339,9 @@ feature_tool_allowlists:
   meeting_request: [find_employee, find_team_members, get_leave_records, read_calendar, find_common_slot, book_event, get_event, save_case, read_case, send_message, read_message]
   # find_employee: the HR user's official address for the report-ready notice (TPL-15).
   # save_case and read_case: a report whose read-back does not match is saved for HR.
-  leave_report: [find_employee, list_employees, read_attendance, get_leave_records, generate_report, read_report, send_message, read_message, save_case, read_case]
+  # read_fund_books, read_leave_books, extend_case: the nightly reconciliation (RECON-01) reads
+  # the books and adds a later day's finding to the case it already opened.
+  leave_report: [find_employee, list_employees, read_attendance, get_leave_records, generate_report, read_report, send_message, read_message, save_case, read_case, read_fund_books, read_leave_books, extend_case]
   dangerous_action: [find_employee, save_case, send_message, read_message, read_case]   # find_employee: the route needs a verified employee, and TPL-09 needs first_name from the record
   other: [find_employee, save_case, send_message, read_message, read_case]
 
@@ -630,6 +654,7 @@ rule_index:
   BUDGET-13: budgets.queue_expiry_minutes
   BUDGET-14: budgets.steps_reserved_per_request
   DAILY-01: daily_cap.fund
+  RECON-01: reconcile.checks
   PRIV-01: privacy.masking
   PRIV-02: templates
   PRIV-03: privacy.fresh_context_per_request
@@ -720,3 +745,4 @@ rule_meta:
   PRIV-02: { added: "2026-11-27", review_by: "2027-01-31", reason: "Sensitive replies use fixed templates, so wording never leaks detail." }
   PRIV-03: { added: "2026-11-27", review_by: "2027-01-31", reason: "Each request starts with a fresh context, so data from one request never reaches another.", fixed_in_code: "src/handover/router/prompts.py:build_extract_request" }
   DAILY-01: { added: "2026-11-29", review_by: "2027-01-31", reason: "One day's approvals across all employees have a total, so a flood of requests or a bad input cannot spend the fund or the leave faster than HR can notice." }
+  RECON-01: { added: "2026-11-29", review_by: "2027-01-31", reason: "A balance that differs from the records behind it means a write went wrong or a row was changed by hand, so a person must look before more requests use it." }

@@ -358,6 +358,7 @@ class Tour:
             once=True,
             install_signals=False,
             auto_report=False,
+            auto_reconcile=False,
             before_handler=_injector(setup),
         )
         asyncio.run(run_loop(config))

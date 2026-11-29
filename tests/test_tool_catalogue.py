@@ -24,6 +24,9 @@ READS = [
     # Step 4: the read-backs of a sent message and a saved case.
     "read_message",
     "read_case",
+    # RECON-01: the nightly reconciliation reads the books.
+    "read_fund_books",
+    "read_leave_books",
 ]
 WRITES = [
     "append_fund_ledger",
@@ -33,12 +36,14 @@ WRITES = [
     "book_event",
     "save_case",
     "send_message",
+    # RECON-01: a later night's finding is added to the case already open for the record.
+    "extend_case",
 ]
 
 
-def test_the_catalogue_holds_exactly_the_21_tools_of_the_design():
+def test_the_catalogue_holds_exactly_the_24_tools_of_the_design():
     assert sorted(CATALOGUE) == sorted(READS + WRITES)
-    assert len(CATALOGUE) == 21
+    assert len(CATALOGUE) == 24
 
 
 def test_effect_classes_match_the_design():

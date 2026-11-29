@@ -356,6 +356,9 @@ def trace_reads(rows: list[dict[str, Any]], repo: Path) -> set[tuple[str, str]]:
         return original_get(self, name)
 
     def traced_start(*args: Any, **kwargs: Any):
+        # A row that runs the loop on several days starts it again each day. Start-up reads
+        # every setting each time, so reads stop while it runs.
+        state["on"] = False
         startup = original_start(*args, **kwargs)
         state["on"] = True
         return startup

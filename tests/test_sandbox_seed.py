@@ -713,6 +713,9 @@ def test_the_table_set_is_exactly_the_design(db):
         "teams", "employees", "hr_users", "approvers", "leave_types", "leave_balances",
         "leave_records", "company_holidays", "attendance", "calendar_busy", "fund_balances",
         "fund_ledger", "field_history",
+        # RECON-01: the opening balance of each leave balance. It is not one of TABLES,
+        # so the seed digest stays what it was.
+        "leave_opening",
     }  # fmt: skip
 
 

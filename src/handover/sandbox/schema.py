@@ -90,6 +90,17 @@ CREATE TABLE leave_balances (
     PRIMARY KEY (employee_id, leave_year, leave_type_id)
 );
 
+-- The opening balance of each leave balance row, as the HR system holds it: the days the
+-- year began with. The nightly reconciliation (RECON-01) checks remaining_days against it
+-- minus the approved leave days. It is not one of TABLES, so the seed digest is unchanged.
+CREATE TABLE leave_opening (
+    employee_id TEXT NOT NULL REFERENCES employees (employee_id),
+    leave_year INTEGER NOT NULL,
+    leave_type_id TEXT NOT NULL REFERENCES leave_types (leave_type_id),
+    opening_days INTEGER NOT NULL CHECK (opening_days >= 0),
+    PRIMARY KEY (employee_id, leave_year, leave_type_id)
+);
+
 CREATE TABLE leave_records (
     leave_id TEXT PRIMARY KEY,
     employee_id TEXT NOT NULL REFERENCES employees (employee_id),

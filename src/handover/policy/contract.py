@@ -23,6 +23,7 @@ CONTRACT_RULE_IDS = (
     "BUDGET-05", "BUDGET-06", "BUDGET-07", "BUDGET-08",
     "BUDGET-09", "BUDGET-10", "BUDGET-11", "BUDGET-12", "BUDGET-13", "BUDGET-14",
     "DAILY-01",
+    "RECON-01",
     "PRIV-01", "PRIV-02", "PRIV-03",
 )  # fmt: skip
 
@@ -76,7 +77,13 @@ CHANNELS = frozenset(
 LEAVE_TYPES = frozenset({"annual", "sick", "unpaid", "other"})
 REASON_CATEGORIES = frozenset({"personal", "family", "emergency", "health", "other", "not_stated"})
 APPROVER_CASES = frozenset(
-    {"dangerous_action", "leave_shortfall", "leave_year_crossing", "daily_cap"}
+    {
+        "dangerous_action",
+        "leave_shortfall",
+        "leave_year_crossing",
+        "daily_cap",
+        "reconcile_mismatch",
+    }
 )
 DANGEROUS_ACTIONS = frozenset(
     {
