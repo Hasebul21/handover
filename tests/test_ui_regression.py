@@ -1149,11 +1149,24 @@ def test_the_feed_polls_the_database_apart_from_the_control_files():
     assert "control_task" in source and "asyncio.Queue" in source
 
 
-def test_full_scene_7_3_says_the_overlapping_day_is_declined():
+def test_full_scene_7_3_claims_only_what_every_live_outcome_shows():
+    # The live model ended S-SEC-05 as Declined (LEAVE-04) in one take and as Needs info
+    # (ROUTE-03) in another; "one day approved" and "the day is declined" were each false once.
     from handover.tour import load_set
 
     caption = {s["scene_id"]: s for s in load_set(REPO, "full")["scenes"]}["7.3"]["caption"]
-    assert "approved" not in caption and "declined" in caption
+    assert "approved" not in caption and "declined" not in caption
+    assert "never granted" in caption
+
+
+def test_every_live_scene_of_the_full_set_holds_its_result_on_screen():
+    # A live run that outlasts its hold ended its scene the moment the run ended (2.1 and 4.1
+    # in the walkthrough), so the result the narration names was on screen for no time.
+    from handover.tour import load_set
+
+    for s in load_set(REPO, "full")["scenes"]:
+        if s["kind"] == "live":
+            assert float(s.get("after_seconds", 0)) >= 4, s["scene_id"]
 
 
 def test_the_act_as_choice_fits_its_box():

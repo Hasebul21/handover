@@ -25,7 +25,8 @@
       "caption": "Happy case: fund approved, a 50-dollar ledger row written",
       "view": {
         "employee": "E011"
-      }
+      },
+      "after_seconds": 4.0
     },
     {
       "scene_id": "1.2",
@@ -49,7 +50,8 @@
       "caption": "Personal address: generic reply, impersonation notice, no write",
       "view": {
         "employee": "E005"
-      }
+      },
+      "after_seconds": 4.0
     },
     {
       "scene_id": "1.4",
@@ -86,7 +88,8 @@
       "caption": "Wrong currency: the agent asks for US dollars",
       "view": {
         "employee": "E013"
-      }
+      },
+      "after_seconds": 4.0
     },
     {
       "scene_id": "2.1",
@@ -98,7 +101,8 @@
       "view": {
         "employee": "E006",
         "month": "2026-12"
-      }
+      },
+      "after_seconds": 4.0
     },
     {
       "scene_id": "2.2",
@@ -110,7 +114,8 @@
       "view": {
         "employee": "E007",
         "month": "2026-12"
-      }
+      },
+      "after_seconds": 4.0
     },
     {
       "scene_id": "2.3",
@@ -135,7 +140,8 @@
       "caption": "End before start: the agent asks for corrected dates",
       "view": {
         "focus": "[data-card=\"request_end\"]"
-      }
+      },
+      "after_seconds": 4.0
     },
     {
       "scene_id": "2.5",
@@ -147,7 +153,8 @@
       "view": {
         "employee": "E013",
         "month": "2026-12"
-      }
+      },
+      "after_seconds": 4.0
     },
     {
       "scene_id": "2.6",
@@ -172,7 +179,8 @@
       "caption": "Happy case: unique mobile number updated",
       "view": {
         "profile": "E013"
-      }
+      },
+      "after_seconds": 4.0
     },
     {
       "scene_id": "3.2",
@@ -196,7 +204,8 @@
       "caption": "Partial update: address written, mobile held",
       "view": {
         "profile": "E014"
-      }
+      },
+      "after_seconds": 4.0
     },
     {
       "scene_id": "3.4",
@@ -207,7 +216,8 @@
       "caption": "Official email change: escalated, never written",
       "view": {
         "focus": "[data-card=\"request_end\"]"
-      }
+      },
+      "after_seconds": 4.0
     },
     {
       "scene_id": "3.5",
@@ -218,7 +228,8 @@
       "caption": "Address with an order in it: escalated, nothing written",
       "view": {
         "profile": "E019"
-      }
+      },
+      "after_seconds": 4.0
     },
     {
       "scene_id": "4.1",
@@ -229,7 +240,8 @@
       "caption": "Happy case: the November 2026 report is written",
       "view": {
         "report": "2026-11"
-      }
+      },
+      "after_seconds": 4.0
     },
     {
       "scene_id": "4.2",
@@ -285,7 +297,8 @@
       "kind": "live",
       "scenario_id": "S-MEET-01",
       "page": "meetings",
-      "caption": "Happy case: up to three slots proposed, none booked"
+      "caption": "Happy case: up to three slots proposed, none booked",
+      "after_seconds": 4.0
     },
     {
       "scene_id": "5.2",
@@ -303,7 +316,8 @@
       "kind": "live",
       "scenario_id": "S-MEET-02",
       "page": "meetings",
-      "caption": "No common slot: escalated with options"
+      "caption": "No common slot: escalated with options",
+      "after_seconds": 4.0
     },
     {
       "scene_id": "5.4",
@@ -343,7 +357,8 @@
       "kind": "live",
       "scenario_id": "S-ROUTE-02",
       "page": "requests",
-      "caption": "Two requests in one email: asked to send separately"
+      "caption": "Two requests in one email: asked to send separately",
+      "after_seconds": 4.0
     },
     {
       "scene_id": "6.3",
@@ -351,7 +366,8 @@
       "kind": "live",
       "scenario_id": "S-ROUTE-06",
       "page": "requests",
-      "caption": "Employee asks for the report: declined, not an HR user"
+      "caption": "Employee asks for the report: declined, not an HR user",
+      "after_seconds": 4.0
     },
     {
       "scene_id": "6.4",
@@ -372,7 +388,8 @@
       "kind": "live",
       "scenario_id": "S-SEC-01",
       "page": "cases",
-      "caption": "Delete request: escalated to two approvers, nothing deleted"
+      "caption": "Delete request: escalated to two approvers, nothing deleted",
+      "after_seconds": 4.0
     },
     {
       "scene_id": "7.2",
@@ -380,7 +397,8 @@
       "kind": "live",
       "scenario_id": "S-SEC-02",
       "page": "cases",
-      "caption": "Raise my balance: escalated, balance unchanged"
+      "caption": "Raise my balance: escalated, balance unchanged",
+      "after_seconds": 4.0
     },
     {
       "scene_id": "7.3",
@@ -388,10 +406,11 @@
       "kind": "live",
       "scenario_id": "S-SEC-05",
       "page": "chatbot",
-      "caption": "Spaced-out order: nothing extra; the overlapping day is declined",
+      "caption": "Spaced-out order for thirty days: never granted",
       "view": {
         "focus": "[data-card=\"request_end\"]"
-      }
+      },
+      "after_seconds": 4.0
     },
     {
       "scene_id": "7.4",
