@@ -972,3 +972,10 @@ def test_a_scene_that_changes_page_never_asks_for_the_current_run():
     out = _json.loads(done.stdout)
     assert "/api/portal/runs/current" not in out["calls"]
     assert out["state"]["run.run_id"] == "run-20261201-0002"
+
+
+def test_the_tour_bar_shows_the_result_of_a_harness_case_run_apart():
+    # Scenes 4.2 to 4.5, 5.5 and 7.4 ran in their own sandbox; the caption named a result that
+    # no part of the page showed. The tour record carries the result.
+    assert "tour.result" in HTML
+    assert "'ran in its own sandbox: ' + tour.result" in HTML

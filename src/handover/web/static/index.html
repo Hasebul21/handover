@@ -297,6 +297,7 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
   <span class="chip opt" x-show="tour && tour.scenario_id" x-text="tour && tour.scenario_id"></span>
   <span class="finished-label" x-show="tour && tour.finished_run">finished run</span>
   <span class="chip grey" x-show="tour && tour.harness">test harness case, scripted model</span>
+  <span class="chip ok" x-show="tour && tour.kind === 'isolated' && tour.result" x-text="tour && tour.result ? 'ran in its own sandbox: ' + tour.result : ''"></span>
 </div>
 </div>
 
