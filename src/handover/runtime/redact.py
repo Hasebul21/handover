@@ -41,6 +41,7 @@ NUMBER_RUN = re.compile(r"(?<![\w-])[+(]?\d[\d ().\/-]*+")
 NUMBER_SEPARATORS = " ().\\/-"
 NUMBER_MIN_DIGITS = 7
 ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+SECONDS = re.compile(r"\d{2}\.\d{1,9}")
 # A decimal amount, never a phone number: a fraction such as a cost of 0.000248 USD, or money
 # with two decimals such as 1000.00. No phone number starts with "0." or ends in one dot and
 # two digits after at most six digits.
@@ -175,6 +176,10 @@ def mask_numbers(text: str) -> str:
     def mask(match: re.Match[str]) -> str:
         after = match.string[match.end() : match.end() + 5]
         if COMPACT_STAMP.fullmatch(match.group(0)) and re.fullmatch(r"T\d{4}", after):
+            return match.group(0)
+        # The seconds of a clock time, such as 26.497174 in 05:22:26.497174Z: never a phone.
+        before = match.string[max(0, match.start() - 3) : match.start()]
+        if re.fullmatch(r"\d{2}:", before) and SECONDS.fullmatch(match.group(0).rstrip()):
             return match.group(0)
         return _mask_number(match)
 
