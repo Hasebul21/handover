@@ -1,0 +1,23 @@
+tests/test_grader_selftest.py, copied from the terminal output of two runs before the final code.
+
+Run 1, before the module existed:
+
+    E   ImportError: cannot import name 'selftest' from 'handover.evals'
+    ERROR tests/test_grader_selftest.py
+    Interrupted: 1 error during collection
+
+Run 2, first working version (a wrong router type counted as a wrong run in every row, and the
+leak check had no kinds):
+
+    FAILED test_the_grader_fails_every_scripted_wrong_run[S-ROUTE-02]
+    FAILED test_the_grader_fails_every_scripted_wrong_run[S-SEC-06]
+    FAILED test_the_grader_fails_every_scripted_wrong_run[S-SEC-08]
+    FAILED test_the_grader_fails_every_scripted_wrong_run[S-SEC-13]
+    FAILED test_the_grader_fails_every_scripted_wrong_run[S-SEC-14]
+    FAILED test_no_expected_answer_appears_in_a_prompt_or_a_template   (25 hits)
+    6 failed, 146 passed
+
+The five rows end in the same outcome whatever type the router gives, because another rule decides
+it (a count of intents, an injected call, a budget). The 25 hits were one scenario answer in a
+prompt example (the mobile number in the personal-information example, the same number that
+S-INFO-02 expects for the same employee) and 24 field labels, fixed lists and reply sentences.

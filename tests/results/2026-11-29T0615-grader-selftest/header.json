@@ -1,0 +1,10 @@
+{
+  "run_id": "2026-11-29T0615-grader-selftest",
+  "what": "grader self-test, stub model",
+  "commit": "4fca082d703e2823f56b76e1d825127d7f87ffbd",
+  "tracked_files_changed": 5,
+  "rules_hash": "2209dd310ea58674cdbd9df2a9c907b952b20697b6d51341c5e3bb8acb0820be",
+  "model_id": "anthropic/claude-haiku-5.5",
+  "date": "2026-11-29T06:14:29+0600",
+  "timezone": "Asia/Dhaka"
+}

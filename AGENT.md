@@ -193,6 +193,10 @@ The `submission-plus` tour set shows a guardrail denying a call, a booking that 
 
 Every rule ID in `rules/rules.yaml` has two cases in `src/handover/evals/rule_cases/`: one that must fire and one that must stay quiet. A case calls the code that decides the rule and returns the ID of the rule that decided, or `none`. A quiet case names the different result it must give, so it proves the same code ran and chose differently. The test output and the `handover eval` report print `rules with both cases: N of M` and list any rule that lacks a case. `tested` ([`tests/results/2026-11-29T0555-rule-case-table/`](tests/results/2026-11-29T0555-rule-case-table/README.md)).
 
+## Grader self-test
+
+`handover grader-selftest` runs, for every scenario row, a scripted correct run that the eval grader must pass and scripted wrong runs that it must fail. A wrong run is a stub script whose router gives a wrong type or a wrong count of intents, or the correct run with its outcome, deciding rule, replies or writes changed afterwards. A wrong model reply that changes nothing the row can see, because another rule decides the outcome, is listed as not applicable. The command also searches the answers the rows expect in the prompt files and the reply templates, and exits with an error if a value that belongs to one scenario appears there. `tested` ([`tests/results/2026-11-29T0615-grader-selftest/`](tests/results/2026-11-29T0615-grader-selftest/README.md)).
+
 ## Demo check
 
 `handover demo-check` runs the demo task five times from a reset sandbox and judges each run by its outputs: the outbox, the HR database, the status timeline and the trace. A recorded cassette of one good live run replays if the network fails (`--cassette`). `tested` ([`tests/results/2026-11-28T2355-demo-check/`](tests/results/2026-11-28T2355-demo-check/README.md)).

@@ -380,6 +380,10 @@ Each control is shown in the `submission-plus` tour set and checked on screen wi
 
 A guardrail that no case exercises is a claim and not a control. Every rule ID in the rules file has one case that must fire and one that must stay quiet. Each case calls the code that decides the rule: a policy hook, the function that owns the rule, or a whole request on the scripted stub model. A rule counts as decided only when it is the deciding rule, so a rule that was checked and passed does not make a fire case pass. `pytest` and `handover eval` print `rules with both cases: N of M` and list any rule that lacks a case, so a new rule cannot ship without both. Status: `tested` ([`tests/results/2026-11-29T0555-rule-case-table/`](tests/results/2026-11-29T0555-rule-case-table/README.md)).
 
+### Grader self-test
+
+A score is only as good as the grader. For every scenario row, `handover grader-selftest` builds a scripted correct run that the grader must pass and scripted wrong runs that it must fail, and a test confirms that a grader which passes everything is caught. The same command searches the answers the rows expect in the prompt files and the reply templates, so a model cannot copy an answer from the text it is given. One answer was found in a prompt example and was replaced. Status: `tested` ([`tests/results/2026-11-29T0615-grader-selftest/`](tests/results/2026-11-29T0615-grader-selftest/README.md)).
+
 ### Demo check
 
 `handover demo-check` proves the demo path holds before a recording. Each of five runs starts from a reset sandbox in a temporary copy and passes only if the outputs are right: one notice in the outbox, one ledger row and the right balance in the HR database, the status timeline, and a trace whose hash chain verifies. A model that claims success cannot pass, because the check never reads its words. `tested` ([`tests/results/2026-11-28T2355-demo-check/`](tests/results/2026-11-28T2355-demo-check/README.md)).
