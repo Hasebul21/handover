@@ -120,6 +120,16 @@ leave:
       - take_unpaid_leave_for_shortfall
       - employer_considers_emergency_or_health_reason
   overlap_with_approved: { outcome: declined }
+  # LEAVE-09: a leave case that is In discussion and has had no reply from HR for this many
+  # sandbox working days (weekends and holidays do not count) gets one reminder, sent once
+  # and never again for that case. It goes to the approver the case names, through the
+  # send guardrail, so only a sandbox address can receive it.
+  waiting_reminder:
+    after_working_days: 2
+    times: 1
+    case_types: [leave_shortfall, leave_year_crossing]
+    recipient: assigned_approver
+    template: "TPL-18"
   case_file:
     reason_categories: [personal, family, emergency, health, other, not_stated]   # health: the employee's own medical reason. A family member's illness is family
     medical_detail: never
@@ -457,6 +467,7 @@ templates:
     stated_days: { type: integer, min: 0, max: 366, source: validated_field }
     remaining_days: { type: integer, min: 0, max: 366, source: computed }
     shortfall_days: { type: integer, min: 1, max: 366, source: computed }
+    waited_days: { type: integer, min: 0, max: 366, source: computed }
     duration_minutes: { type: integer, min: 5, max: 480, source: validated_field }
     amount: { type: money_usd, min: 0.01, max: 100000, source: validated_field }
     currency: { type: enum, values: [USD], source: computed }
@@ -603,6 +614,10 @@ templates:
     when: "a duplicate request: the same request was already sent. Names the first request and its status"
     slots: [first_name, first_request_ref, first_status, request_ref]
     text: "Hello {first_name}. This is the same request as {first_request_ref}, which you already sent. Its status is {first_status}. We did not act on it a second time, so nothing has changed. Reference: {request_ref}. Rule: DEDUP-01."
+  TPL-18:
+    when: "a leave case has waited for HR with no reply, one reminder to the approver the case names"
+    slots: [first_name, case_id, employee_id, waited_days, request_ref]
+    text: "Hello {first_name}. Reminder: case {case_id} for {employee_id} has waited {waited_days} working days for a decision. No balance has changed. A person must decide. This is the only reminder for this case. Reference: {request_ref}. Rule: LEAVE-09."
 
 rule_index:
   ROUTE-01: routes.channels
@@ -624,6 +639,7 @@ rule_index:
   LEAVE-06: leave.year.missing_year_basis
   LEAVE-07: leave.year.crossing_outcome
   LEAVE-08: leave.case_file.medical_detail
+  LEAVE-09: leave.waiting_reminder.after_working_days
   FUND-01: fund.yearly_limit
   FUND-02: fund.cap_per_request
   FUND-03: fund.currency
@@ -713,6 +729,7 @@ rule_meta:
   LEAVE-06: { added: "2026-11-27", review_by: "2027-03-01", reason: "A missing year is read from the email date, because today's date can differ when mail is processed late.", fixed_in_code: "src/handover/policy/leave_dates.py:resolve_dates" }
   LEAVE-07: { added: "2026-11-27", review_by: "2027-03-01", reason: "A request across two leave years uses two balances, so a person decides it.", fixed_in_code: "src/handover/agent/leave.py:handle_leave" }
   LEAVE-08: { added: "2026-11-27", review_by: "2027-03-01", reason: "Medical detail has no place in a case file, so only a reason category is kept.", fixed_in_code: "src/handover/agent/leave.py:escalate" }
+  LEAVE-09: { added: "2026-11-29", review_by: "2027-01-31", reason: "A leave case that HR has not answered for two working days gets one reminder, so a shortfall does not wait unseen." }
   FUND-01: { added: "2026-11-27", review_by: "2027-03-01", reason: "The yearly limit per employee is set by the synthetic policy and enforced by code." }
   FUND-02: { added: "2026-11-27", review_by: "2027-03-01", reason: "A single request over the per-request cap needs a person, so it is declined." }
   FUND-03: { added: "2026-11-27", review_by: "2027-03-01", reason: "The fund pays in one currency, so any other currency gets a reply asking for USD." }

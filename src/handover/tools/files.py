@@ -19,7 +19,7 @@ from handover.policy.rules import Rules
 from handover.runtime.tools import ToolError, ToolRegistry, ToolResult
 
 FILE_TOOLS = ("send_message", "read_message", "save_case", "extend_case", "read_case")
-PURPOSES = ("reply", "impersonation", "escalation", "held_field", "invite")
+PURPOSES = ("reply", "impersonation", "escalation", "held_field", "invite", "reminder")
 REQUEST_ID = re.compile(r"req-\d{8}-\d{4}")
 RECONCILE_CASE = "reconcile_mismatch"  # the one case type extend_case may change
 

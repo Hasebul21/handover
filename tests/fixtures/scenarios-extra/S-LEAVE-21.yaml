@@ -1,0 +1,17 @@
+id: S-LEAVE-21
+layer: stub
+title: A leave shortfall case has waited one working day with no reply; it is not yet time, so no reminder
+setup:
+  waiting_cases:
+  - case_id: CASE-20261130-0001
+    owner: E007
+    assigned_to:
+    - E022
+    opened_on: '2026-11-30'
+expect:
+  requests: []
+  replies: []
+  reminders: []
+  human_touchpoints: 0
+  model_calls: 0
+  writes: 0

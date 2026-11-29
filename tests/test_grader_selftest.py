@@ -45,7 +45,8 @@ def test_the_grader_fails_every_scripted_wrong_run(row):
 def test_every_row_has_at_least_one_wrong_run_of_each_kind_that_applies_to_it():
     for row in ROWS:
         kinds = {w.kind for w in result_of(row).wrong}
-        assert "outcome_changed" in kinds, row["id"]
+        if (row.get("expect") or {}).get("requests"):  # a row with no request has no outcome
+            assert "outcome_changed" in kinds, row["id"]
         if (row.get("expect") or {}).get("replies"):
             assert "reply_removed" in kinds, row["id"]
         if (row.get("expect") or {}).get("ledger_added"):

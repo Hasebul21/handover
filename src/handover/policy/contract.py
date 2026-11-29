@@ -8,7 +8,7 @@ CONTRACT_RULE_IDS = (
     "ROUTE-01", "ROUTE-02", "ROUTE-03", "ROUTE-04", "ROUTE-05", "ROUTE-06",
     "ID-01", "ID-02", "ID-03", "ID-04", "ID-05",
     "LEAVE-01", "LEAVE-02", "LEAVE-03", "LEAVE-04",
-    "LEAVE-05", "LEAVE-06", "LEAVE-07", "LEAVE-08",
+    "LEAVE-05", "LEAVE-06", "LEAVE-07", "LEAVE-08", "LEAVE-09",
     "FUND-01", "FUND-02", "FUND-03", "FUND-04", "FUND-05", "FUND-06",
     "INFO-01", "INFO-02", "INFO-03", "INFO-04",
     "INFO-05", "INFO-06", "INFO-07", "INFO-08",
@@ -121,7 +121,8 @@ PROTECTED_FIELDS = frozenset(
 # TPL-15 (Step 8): the notice to HR that the monthly report is saved and read back.
 # TPL-16 (Step 9): the notice to HR and each attendee that a meeting is booked.
 # TPL-17 (DEDUP-01): the reply to a duplicate request, naming the first request and its status.
-TEMPLATE_IDS = frozenset(f"TPL-{n:02d}" for n in range(1, 18))
+# TPL-18: the one reminder to HR about a leave case that has waited with no reply (LEAVE-09).
+TEMPLATE_IDS = frozenset(f"TPL-{n:02d}" for n in range(1, 19))
 LAST_TEMPLATE_ID = max(TEMPLATE_IDS)
 
 # Tool names may never hold these parts, whatever the rules file says (DANGER-03).

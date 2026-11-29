@@ -31,6 +31,7 @@ REF = "req-20261201-0001"
 CASE = "CASE-20261201-0001"
 
 SAMPLES = {
+    "waited_days": 2,
     "request_ref": REF,
     "case_id": CASE,
     "first_name": "Ann",

@@ -1,0 +1,30 @@
+id: S-LEAVE-19
+layer: stub
+title: A leave shortfall case has waited two working days with no reply from HR; HR Y gets one reminder
+  that names the case, the employee and the days waited
+setup:
+  waiting_cases:
+  - case_id: CASE-20261127-0001
+    owner: E007
+    assigned_to:
+    - E022
+    opened_on: '2026-11-27'
+expect:
+  requests:
+  - outcome: completed
+    rule_id: LEAVE-09
+  replies:
+  - template: TPL-18
+    to: elena.stroud@acme.example
+  reminders:
+  - case_id: CASE-20261127-0001
+    result: sent
+    waited_working_days: 2
+  reply_contains:
+  - CASE-20261127-0001
+  - 2 working days
+  human_touchpoints: 0
+  model_calls: 0
+  writes: 0
+  leave_remaining:
+    E007: 3

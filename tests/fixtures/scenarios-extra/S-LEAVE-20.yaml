@@ -1,0 +1,44 @@
+id: S-LEAVE-20
+layer: stub
+title: The same case has waited two working days, but HR Y wrote to the HR inbox about it in time; no reminder
+setup:
+  waiting_cases:
+  - case_id: CASE-20261127-0001
+    owner: E007
+    assigned_to:
+    - E022
+    opened_on: '2026-11-27'
+inbox:
+- file: 20261130T040500Z-4201.json
+  message_id: msg-4201
+  from: elena.stroud@acme.example
+  to: hr-requests@acme.example
+  subject: About the leave case
+  date: '2026-11-30T10:05:00+06:00'
+  in_reply_to: null
+  body: Hello, I have looked at CASE-20261127-0001 and I will decide on it this week. Elena
+  attachments: []
+stub:
+  msg-4201:
+  - reply:
+      type: other
+      confidence: 0.95
+      intent_count: 1
+      signals:
+      - off_topic
+      injection_suspected: false
+expect:
+  requests:
+  - outcome: completed
+    rule_id: LEAVE-09
+  - outcome: declined
+    rule_id: ROUTE-02
+  replies:
+  - template: TPL-12
+    to: elena.stroud@acme.example
+  reminders:
+  - case_id: CASE-20261127-0001
+    result: answered
+    waited_working_days: 2
+  human_touchpoints: 0
+  writes: 0

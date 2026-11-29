@@ -38,6 +38,8 @@ TABLES = {
     "chat_followups",
     # DEDUP-01: the digest of each request's key, to tell a duplicate from a new request.
     "request_keys",
+    # LEAVE-09: leave cases that went to HR, and the one reminder each may get.
+    "waiting_cases",
 }
 
 

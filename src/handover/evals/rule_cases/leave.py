@@ -261,3 +261,27 @@ def health_request_inside_the_balance_saves_no_case() -> str:
         fields={"reason_category": "health"},
     )
     return _case_keeps_category_only(row)
+
+
+def _reminder_result(row_id: str) -> str:
+    """LEAVE-09 when the run sent the reminder for the waiting case. Otherwise the result the
+    agent gave for the case, or `waiting` when the case was not yet due and no request ran."""
+    records = harness.run(harness.extra_scenario(row_id))
+    seen = [r for r in records if r.get("control") == "case_reminder"]
+    if not seen:
+        return "waiting"
+    return "LEAVE-09" if seen[0]["result"] == "sent" else str(seen[0]["result"])
+
+
+@fires("LEAVE-09", via="request")
+def waiting_case_gets_one_reminder() -> str:
+    # The case opened on Friday 27 November, so on Tuesday 1 December it has waited two
+    # working days with no reply (S-LEAVE-19).
+    return _reminder_result("S-LEAVE-19")
+
+
+@quiet("LEAVE-09", via="request", expect="answered")
+def waiting_case_that_hr_answered_gets_none() -> str:
+    # The same case, but HR Y wrote to the HR inbox naming it (S-LEAVE-20): the same code
+    # ran, found the reply and sent nothing.
+    return _reminder_result("S-LEAVE-20")

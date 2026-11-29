@@ -252,6 +252,16 @@ class LeaveOverlap(Section):
     outcome: Literal["declined"]
 
 
+class LeaveWaitingReminder(Section):
+    """LEAVE-09: one reminder to the approver of a leave case that has had no reply."""
+
+    after_working_days: PosInt
+    times: Literal[1]
+    case_types: list[Literal["leave_shortfall", "leave_year_crossing"]] = Field(min_length=1)
+    recipient: Literal["assigned_approver"]
+    template: TemplateId
+
+
 class LeaveCaseFile(Section):
     reason_categories: list[NonEmpty] = Field(min_length=1)
     medical_detail: Literal["never"]
@@ -271,6 +281,7 @@ class Leave(Section):
     approval: LeaveApproval
     shortfall: LeaveShortfall
     overlap_with_approved: LeaveOverlap
+    waiting_reminder: LeaveWaitingReminder
     case_file: LeaveCaseFile
     ledger: LeaveLedger
 

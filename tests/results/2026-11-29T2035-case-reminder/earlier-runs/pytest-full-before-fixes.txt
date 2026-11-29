@@ -1,0 +1,171 @@
+..............F......................................................... [  2%]
+........................................................................ [  4%]
+........................................................................ [  6%]
+........................................................................ [  8%]
+........................................................................ [ 10%]
+........................................................................ [ 12%]
+........................................................................ [ 14%]
+........................................................................ [ 16%]
+........................................................................ [ 18%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 25%]
+........................F...F........................................... [ 27%]
+........................................................................ [ 29%]
+........................................................................ [ 31%]
+........................................................................ [ 33%]
+........................................................................ [ 35%]
+........................................................................ [ 37%]
+........................................................................ [ 39%]
+........................................................................ [ 41%]
+........................................................................ [ 44%]
+........................................................................ [ 46%]
+........................................................................ [ 48%]
+........................................................................ [ 50%]
+........................................................................ [ 52%]
+........................................................................ [ 54%]
+........................................................................ [ 56%]
+........................................................................ [ 58%]
+..........................................................F............. [ 60%]
+...F.................................................................... [ 62%]
+........................................................................ [ 64%]
+........................................................................ [ 67%]
+........................................................................ [ 69%]
+........................................................................ [ 71%]
+........................................................................ [ 73%]
+........................................................................ [ 75%]
+.....F................F................................................. [ 77%]
+........................................................................ [ 79%]
+........................................................................ [ 81%]
+........................................................................ [ 83%]
+........................................................................ [ 85%]
+........................................................................ [ 88%]
+........................................................................ [ 90%]
+........................................................................ [ 92%]
+........................................................................ [ 94%]
+........................................................................ [ 96%]
+........................................................................ [ 98%]
+..................................................                       [100%]
+=================================== FAILURES ===================================
+___________ test_a_new_state_file_has_every_table_and_all_are_empty ____________
+
+state = <handover.state.AgentState object at 0x10b1a8c50>
+
+    def test_a_new_state_file_has_every_table_and_all_are_empty(state):
+        names = {r[0] for r in state.query("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    
+>       assert names == TABLES
+E       AssertionError: assert {'busy_replie...x_files', ...} == {'busy_replie...x_files', ...}
+E         
+E         Extra items in the left set:
+E         'waiting_cases'
+E         Use -v to get more diff
+
+tests/test_agent_state.py:57: AssertionError
+__ test_every_row_has_at_least_one_wrong_run_of_each_kind_that_applies_to_it ___
+
+    def test_every_row_has_at_least_one_wrong_run_of_each_kind_that_applies_to_it():
+        for row in ROWS:
+            kinds = {w.kind for w in result_of(row).wrong}
+>           assert "outcome_changed" in kinds, row["id"]
+E           AssertionError: S-LEAVE-21
+E           assert 'outcome_changed' in {'write_added'}
+
+tests/test_grader_selftest.py:48: AssertionError
+__________ test_no_expected_answer_appears_in_a_prompt_or_a_template ___________
+
+    def test_no_expected_answer_appears_in_a_prompt_or_a_template():
+        leaks = [x for x in selftest.find_leaks(ROWS, REPO) if x.kind == "answer"]
+>       assert leaks == [], "\n".join(f"{x.row_id}: {x.text!r} in {x.where}" for x in leaks)
+E       AssertionError: S-LEAVE-19: 'E007' in src/handover/router/prompts.py
+E       assert [Leak(row_id=.../prompts.py')] == []
+E         
+E         Left contains one more item: Leak(row_id='S-LEAVE-19', text='E007', where='src/handover/router/prompts.py')
+E         Use -v to get more diff
+
+tests/test_grader_selftest.py:77: AssertionError
+______________ test_a_reply_names_a_rule_the_trace_shows[TPL-17] _______________
+
+template_id = 'TPL-17'
+
+    @pytest.mark.parametrize("template_id", _templates_that_name_a_rule())
+    def test_a_reply_names_a_rule_the_trace_shows(template_id):
+        for rule_id in sorted(_named_in_text(template_id)):
+>           out = _render(template_id, {rule_id}, rule_id=rule_id)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_reply_rule_ids.py:114: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_reply_rule_ids.py:103: in _render
+    return render(template_id, _slots(template_id, rule_id), RULES, fired=frozenset(fired))
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+template_id = 'TPL-17', rule_id = 'LEAVE-09'
+
+    def _slots(template_id: str, rule_id: str | None = None) -> dict:
+        template = RULES.data.templates.items()[template_id]
+>       slots = {name: SAMPLES[name] for name in template.slots if name != "rule_id"}
+                       ^^^^^^^^^^^^^
+E       KeyError: 'waited_days'
+
+tests/test_reply_rule_ids.py:82: KeyError
+_______ test_a_reply_never_names_a_rule_the_trace_does_not_show[TPL-17] ________
+
+template_id = 'TPL-17'
+
+    @pytest.mark.parametrize("template_id", _templates_that_name_a_rule())
+    def test_a_reply_never_names_a_rule_the_trace_does_not_show(template_id):
+>       out = _render(template_id, set(), rule_id="FUND-02")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_reply_rule_ids.py:123: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_reply_rule_ids.py:103: in _render
+    return render(template_id, _slots(template_id, rule_id), RULES, fired=frozenset(fired))
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+template_id = 'TPL-17', rule_id = 'FUND-02'
+
+    def _slots(template_id: str, rule_id: str | None = None) -> dict:
+        template = RULES.data.templates.items()[template_id]
+>       slots = {name: SAMPLES[name] for name in template.slots if name != "rule_id"}
+                       ^^^^^^^^^^^^^
+E       KeyError: 'waited_days'
+
+tests/test_reply_rule_ids.py:82: KeyError
+__________ test_the_contract_has_73_unique_rule_ids_including_stop_01 __________
+
+    def test_the_contract_has_73_unique_rule_ids_including_stop_01():
+>       assert len(CONTRACT_RULE_IDS) == 80
+E       AssertionError: assert 81 == 80
+E        +  where 81 = len(('ROUTE-01', 'ROUTE-02', 'ROUTE-03', 'ROUTE-04', 'ROUTE-05', 'ROUTE-06', ...))
+
+tests/test_rules_crosschecks.py:33: AssertionError
+________________ test_a_template_with_an_unknown_id_is_refused _________________
+
+tmp_path = PosixPath('TMP')
+
+    def test_a_template_with_an_unknown_id_is_refused(tmp_path):
+        def add(data):
+            data["templates"]["TPL-99"] = dict(data["templates"]["TPL-01"])
+    
+        problems = problems_after(tmp_path, add)
+    
+>       assert "templates.TPL-99: not one of the templates TPL-01 to TPL-16" in problems
+E       AssertionError: assert 'templates.TPL-99: not one of the templates TPL-01 to TPL-16' in ['templates.TPL-99: not one of the templates TPL-01 to TPL-17']
+
+tests/test_rules_crosschecks.py:196: AssertionError
+------------------------------- rule case table --------------------------------
+rules with both cases: 81 of 81
+=========================== short test summary info ============================
+FAILED tests/test_agent_state.py::test_a_new_state_file_has_every_table_and_all_are_empty
+FAILED tests/test_grader_selftest.py::test_every_row_has_at_least_one_wrong_run_of_each_kind_that_applies_to_it
+FAILED tests/test_grader_selftest.py::test_no_expected_answer_appears_in_a_prompt_or_a_template
+FAILED tests/test_reply_rule_ids.py::test_a_reply_names_a_rule_the_trace_shows[TPL-17]
+FAILED tests/test_reply_rule_ids.py::test_a_reply_never_names_a_rule_the_trace_does_not_show[TPL-17]
+FAILED tests/test_rules_crosschecks.py::test_the_contract_has_73_unique_rule_ids_including_stop_01
+FAILED tests/test_rules_crosschecks.py::test_a_template_with_an_unknown_id_is_refused
+7 failed, 3427 passed in 1608.29s (0:26:48)
+exit 1 after 1611 s

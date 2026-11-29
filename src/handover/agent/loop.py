@@ -33,6 +33,15 @@ from handover.agent.pipeline import (
 )
 from handover.agent.reconcile_store import CHANNEL as RECONCILE_CHANNEL
 from handover.agent.reconcile_store import ReconcileStore
+from handover.agent.reminders import CHANNEL as REMINDER_CHANNEL
+from handover.agent.reminders import RULE as REMINDER_RULE
+from handover.agent.reminders import (
+    ReminderItem,
+    WaitingCases,
+    case_file,
+    replied_by_chat,
+    replied_by_mail,
+)
 from handover.agent.report import COMMAND_CHANNEL, SCHEDULE_CHANNEL, SYSTEM_CHANNELS
 from handover.agent.report_store import ReportStore
 from handover.agent.request import ROUTE_FEATURE, Identity, Incoming, Outcome, RequestContext
@@ -134,6 +143,8 @@ class LoopConfig:
     report_request: ReportItem | None = None
     # Run the nightly reconciliation (RECON-01) when the sandbox day changes.
     auto_reconcile: bool = True
+    # Send HR one reminder about a leave case that has waited with no reply (LEAVE-09).
+    case_reminders: bool = True
 
     def path(self, relative: Path | str) -> Path:
         relative = Path(relative)
@@ -268,6 +279,14 @@ async def run_loop(cfg: LoopConfig, *, stop: asyncio.Event | None = None) -> Loo
                 report.reconciliations.append(worker.after_reconcile(reconcile, run_id))
             if stop.is_set():
                 break
+            # LEAVE-09: a leave case that HR has left unanswered gets one reminder.
+            reminders = worker.due_reminders() if cfg.case_reminders else []
+            if reminders:
+                run_id, count = await worker.run_batch(reminders, stop)
+                report.run_ids.append(run_id)
+                report.requests += count
+                if stop.is_set():
+                    break
             items = worker.scan()
             if items or cfg.once:
                 run_id, count = await worker.run_batch(items, stop)
@@ -307,6 +326,7 @@ class _Worker:
         self.reports = ReportStore(state)
         self.reconcile = ReconcileStore(state)
         self._reconcile_tried: str | None = None  # the day this process last tried the check
+        self.waiting = WaitingCases(state)
         self.meetings = MeetingStore(state)
         self.outbox = Outbox.from_rules(self.rules, cfg.root)
         self.runtime = Runtime(cfg.path("traces"))
@@ -365,6 +385,12 @@ class _Worker:
         scope.recorder = lambda **fields: run.dispatcher.record_control("scope", **fields)
         # Decision 30: the status timeline of every request, from the run's own records.
         run.dispatcher.add_observer(StatusEvents(self.state).observe)
+        # LEAVE-09: note each leave case saved for HR, with the sandbox day it opened.
+        run.dispatcher.add_observer(
+            lambda record: self.waiting.observe(
+                record, clock.today(self.rules.data.clock), self.rules
+            )
+        )
         self.current["run"] = run
         traces = self.cfg.path("traces")
         # What the run before this one left behind, as the first record after arming.
@@ -615,7 +641,115 @@ class _Worker:
             await self._claimed(run, scope, incoming, {"report_trigger": item.trigger}) is not None
         )
 
+    # --- the reminder on a waiting leave case (LEAVE-09) ---
+
+    def due_reminders(self) -> list[ReminderItem]:
+        """Leave cases that have waited the set working days with no reply and no reminder.
+        The date is read again here, so the reminder follows the sandbox clock."""
+        _, today = self._month_now()
+        return self.waiting.due(today, self.rules)
+
+    async def _reminder_item(self, run: Run, scope: RequestScope, item: ReminderItem) -> bool:
+        """One reminder to the approver the case names, through the send guardrail. A request
+        of its own, so it has a trace, a plan and a request end like any other. It is sent
+        once: the state records `sending` before the notice and `sent` after it, and a case
+        HR has already answered, or that cannot be sent, is recorded and never tried again."""
+        case = item.case
+        request_id = case.reminder_request_id or self.claims.next_id("req", self._day())
+        run.dispatcher.bind_principal(request_id, REMINDER_CHANNEL)
+        started = run.start_request(
+            request_id,
+            channel=REMINDER_CHANNEL,
+            message_key=item.key,
+            file_name=f"case/{case.case_id}",
+            case_reminder=True,
+            case_id=case.case_id,
+        )
+        if not started:
+            return False
+        incoming = Incoming(
+            key=item.key,
+            message_id=None,
+            channel=REMINDER_CHANNEL,
+            sender=None,
+            sender_unproven=False,
+            chat_user=None,
+            subject="",
+            body="",
+            date=clock.now(),
+            in_reply_to=None,
+            file_name=f"case/{case.case_id}",
+            payload={},
+        )
+        ctx = self._context(run, scope, incoming, request_id)
+        status, reason, sent, reply_ref = "not_sent", "not_sent", False, None
+        try:
+            found = case_file(self.cfg.root, case.case_id)
+            approver = case.assigned_to[0]
+            hr = None
+            if found is None:
+                reason = "case_file_missing"
+            elif found[1].get("status", "open") != "open":
+                status, reason = "answered", "case_closed"
+            elif chat_file := replied_by_chat(self.cfg.root, case.case_id, approver, self.rules):
+                status, reason, reply_ref = "answered", "chat_reply", chat_file
+            else:
+                hr = await ctx.lookup(approver, GENERIC, "Find the approver the case names.")
+                if hr is None:
+                    reason = "approver_not_found"
+                elif mail_id := replied_by_mail(
+                    self.cfg.root, case.case_id, hr["official_email"], self.rules
+                ):
+                    status, reason, reply_ref = "answered", "mail_reply", mail_id
+            if hr is not None and found is not None and status != "answered":
+                requester = (found[1].get("requester") or {}).get("employee_id")
+                self.waiting.begin(case.case_id, request_id, item.waited_days)
+                sent = await ctx.send(
+                    template=self.rules.data.leave.waiting_reminder.template,
+                    slots={
+                        "first_name": hr["first_name"],
+                        "case_id": case.case_id,
+                        "employee_id": requester,
+                        "waited_days": item.waited_days,
+                        "request_ref": request_id,
+                    },
+                    address=hr["official_email"],
+                    route=GENERIC,
+                    purpose="reminder",
+                    recipient_id=hr["employee_id"],
+                    rule_ids=[REMINDER_RULE],
+                )
+                status, reason = ("sent", "sent") if sent else ("not_sent", "send_failed")
+            run.dispatcher.record_control(
+                "case_reminder",
+                request_id=request_id,
+                case_id=case.case_id,
+                case_type=case.case_type,
+                waited_working_days=item.waited_days,
+                after_working_days=self.rules.data.leave.waiting_reminder.after_working_days,
+                result=status,
+                reason=reason,
+                answered_by=reply_ref,
+                rule_ids=[REMINDER_RULE],
+            )
+        finally:
+            scope.close(request_id)
+        self.waiting.finish(case.case_id, status, clock.utc_now().isoformat(timespec="seconds"))
+        ended = status in ("sent", "answered")
+        run.end_request(
+            request_id,
+            "completed" if ended else "failed",
+            cause=None if ended else "reminder_not_sent",
+            rule_ids=[REMINDER_RULE],
+            reply_sent=sent,
+            case_reminder=True,
+            case_id=case.case_id,
+        )
+        return True
+
     async def process(self, run: Run, scope: RequestScope, item) -> bool:
+        if isinstance(item, ReminderItem):
+            return await self._reminder_item(run, scope, item)
         if isinstance(item, ReportItem):
             return await self._report_item(run, scope, item)
         if isinstance(item, ReconcileItem):

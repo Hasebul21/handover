@@ -335,6 +335,20 @@ The same employee sends the same request type with the same key fields within 7 
 
 The trace shows the match in a `duplicate_match` record: the earlier request, its status, the key fields that matched and the days between. The agent database keeps only a digest of the key. A reply names `DEDUP-01` only because the trace holds it for the request. The check runs after the sender is verified, so an unverified sender still gets the generic reply and learns nothing about other requests. Two existing tests changed because they sent equal requests from one employee under different message IDs: the `FUND-04` quiet case now uses a different amount, and the stop-file test of the loop gives each request its own amount. Status: `tested` ([`tests/results/2026-11-29T1910-duplicate-requests`](tests/results/2026-11-29T1910-duplicate-requests/README.md)).
 
+### The reminder on a waiting leave case
+
+A leave case for HR stays In discussion until a person resolves it. When it has had no reply for two sandbox working days, the loop sends the approver the case names one reminder (TPL-18), with the case, the employee and the days waited. The rule is `LEAVE-09`. The loop acts alone here, so each limit sits in code and in the rules file:
+
+| Limit | What holds it |
+|---|---|
+| One reminder for a case, even across restarts | The agent database row for the case (`waiting_cases`) is `sending` before the notice and `sent` after it. A crash between the two repeats the same request, and the outbox key is the same, so no second notice is written |
+| Only a sandbox HR address | The notice is a `send_message` call through the dispatcher and the hooks. A recipient outside `acme.example` and `mail.example` is withheld and traced (`EFFECT-02`), and the case is recorded `not_sent` |
+| No reminder when HR has answered | The case file is no longer open, or the approver named the case in the chat or in an email from their official address. The trace names the message that stopped it (`answered_by`) |
+| No weekend or holiday counted | The days come from the company calendar, the same count as `LEAVE-01` |
+| Not an employee's request | The reminder is the agent's own request. It has no row on the Requests page and no count on the Dashboard |
+
+A reminder changes no balance and no case. Status: `tested` ([`tests/results/2026-11-29T2035-case-reminder/`](tests/results/2026-11-29T2035-case-reminder/README.md)).
+
 ### Dangerous actions
 
 These are never executed: delete employee information, raise a leave balance, change a role, salary or permissions, export all employee records, change the official email or employee ID, raise a fund balance by request, and bulk updates.
@@ -608,6 +622,7 @@ The Tier A runtime and the Tier B controls are built. The table lists the state 
 
 | Gap | Status |
 |---|---|
+| The reminder on a waiting leave case (`LEAVE-09`): one reminder after two sandbox working days with no reply, once across restarts and crashes, only to a sandbox address through the send guardrail, traced | tested with the scripted stub model, [`tests/results/2026-11-29T2035-case-reminder/`](tests/results/2026-11-29T2035-case-reminder/README.md). Two limits stay. The sandbox cannot prove that an email header is genuine, so a forged reply from the approver's address could stop a reminder, and nothing else (the trace names the message). There is one reminder and no escalation after it, and a reminder that could not be sent is recorded and not tried again |
 | Rules file, its start-up checks, and the hooks that apply its rules | implemented, unit tests pass, no saved result |
 | The `after_tool` hook | implemented, unit tests pass, no saved result |
 | Sender identity checks (ID-01 to ID-03), binding of each ledger write, recipient and case to the request's verified employee, reply slot value types and the fund tools' argument shapes | tested with the scripted stub model, `tests/results/2026-11-28-step4/`. The leave feature uses the same checks, tested in `tests/results/2026-11-28-step5/` |

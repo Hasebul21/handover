@@ -114,8 +114,8 @@ class StatusEvents:
         """The dispatcher calls this with every control record."""
         control = record.get("control")
         request_id = record.get("request_id")
-        if request_id is None:
-            return
+        if request_id is None or record.get("case_reminder"):
+            return  # a reminder to HR (LEAVE-09) is not an employee's request
         rules = record.get("rule_ids") or []
         if control == "request_start" and record.get("channel") == RECONCILE_CHANNEL:
             self._own.add(request_id)

@@ -30,8 +30,8 @@ def test_the_shipped_file_passes_every_cross_check():
 
 
 def test_the_contract_has_73_unique_rule_ids_including_stop_01():
-    assert len(CONTRACT_RULE_IDS) == 82
-    assert len(set(CONTRACT_RULE_IDS)) == 82
+    assert len(CONTRACT_RULE_IDS) == 83
+    assert len(set(CONTRACT_RULE_IDS)) == 83
     assert "STOP-01" in CONTRACT_RULE_IDS
 
 
@@ -193,7 +193,7 @@ def test_a_template_with_an_unknown_id_is_refused(tmp_path):
 
     problems = problems_after(tmp_path, add)
 
-    assert "templates.TPL-99: not one of the templates TPL-01 to TPL-17" in problems
+    assert "templates.TPL-99: not one of the templates TPL-01 to TPL-18" in problems
 
 
 def test_a_slot_with_no_type_is_refused(tmp_path):

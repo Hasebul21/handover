@@ -231,6 +231,22 @@ CREATE TABLE IF NOT EXISTS busy_replies (
     sent_at TEXT NOT NULL
 );
 
+-- LEAVE-09: a leave case that went to HR, with the sandbox day it opened. The reminder to HR
+-- is recorded here: `sending` before the notice is written, `sent` after it, and `answered`
+-- when HR had replied, and `not_sent` when nothing could be sent, so a case is reminded once,
+-- even across restarts and crashes.
+CREATE TABLE IF NOT EXISTS waiting_cases (
+    case_id TEXT PRIMARY KEY,
+    request_id TEXT NOT NULL,
+    case_type TEXT NOT NULL,
+    assigned_to TEXT NOT NULL,
+    opened_on TEXT NOT NULL,
+    reminder_status TEXT CHECK (reminder_status IN ('sending', 'sent', 'answered', 'not_sent')),
+    reminder_request_id TEXT,
+    reminder_waited_days INTEGER,
+    reminder_at TEXT
+);
+
 -- The head anchor of each finished run's hash chain (`handover trace verify`).
 CREATE TABLE IF NOT EXISTS trace_heads (
     run_id TEXT PRIMARY KEY,
