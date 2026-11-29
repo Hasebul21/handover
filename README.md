@@ -153,6 +153,12 @@ The 15-minute clock covers the clone, this file, `.env.example` and a working ru
    uv run handover verify
    ```
 
+   To run only the offline eval, every scenario row on the stub model with its gate, run this. It takes about a minute.
+
+   ```sh
+   uv run handover eval --model stub
+   ```
+
 6. Read what the run did, in order, then check its decisions again with the replay. Replace `RUN_ID` with the ID from step 4.
 
    ```sh
@@ -161,7 +167,7 @@ The 15-minute clock covers the clone, this file, `.env.example` and a working ru
    uv run handover trace verify RUN_ID
    ```
 
-7. Open the HR portal and watch the same agent. It serves one page on `127.0.0.1` with twelve pages and a live feed. Stop it with Ctrl+C.
+7. Open the HR portal and watch the same agent. It serves http://127.0.0.1:8730/ (change it with `--port`), one page with twelve sections and a live feed. Stop it with Ctrl+C.
 
    ```sh
    uv run handover serve
@@ -174,7 +180,7 @@ The 15-minute clock covers the clone, this file, `.env.example` and a working ru
    uv run handover run --once --model live
    ```
 
-Without `--once`, `run` keeps polling the inbox until you press Ctrl+C or create `traces/RUN_ID/STOP`. To try your own request, put a JSON file in `mailbox/inbox/`. To stop a run by its ID, run `uv run handover stop RUN_ID`.
+Without `--once`, `run` keeps polling the inbox until you press Ctrl+C or create `traces/RUN_ID/STOP`. To try your own request, put a JSON file in `mailbox/inbox/`. To stop a run by its ID, run `uv run handover stop RUN_ID`. A stub run finishes in under a second, so on a single request `stop` usually reports that the run has already finished. To watch a stop cancel an active call and the queued ones, start `uv run handover serve`, run `uv run handover tour --set submission` in a second terminal and press Stop in the portal during the tour, or run the stop tests: `uv run pytest -q tests/test_t8_t10_stop.py tests/test_kill_switch_sizes.py tests/test_stop_under_load.py`.
 
 ## Open in Codespaces
 
