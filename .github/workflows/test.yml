@@ -13,6 +13,8 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0  # the key scan test reads the git history
       - uses: astral-sh/setup-uv@v10.3.3
         with:
           python-version: "3.12"
