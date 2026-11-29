@@ -250,6 +250,10 @@ class RequestContext:
             )
             return False
         self.scope.allow_recipient(self.request_id, address)
+        if rule_ids:
+            # The decision that this notice reports. The reply may name these rules because
+            # the trace now holds them for this request.
+            self.dispatcher.record_rule_fired(self.request_id, rule_ids, template=template)
         sent = await self.tool(
             "send_message",
             {

@@ -22,8 +22,21 @@ CONTRACT_RULE_IDS = (
     "BUDGET-01", "BUDGET-02", "BUDGET-03", "BUDGET-04",
     "BUDGET-05", "BUDGET-06", "BUDGET-07", "BUDGET-08",
     "BUDGET-09", "BUDGET-10", "BUDGET-11", "BUDGET-12", "BUDGET-13", "BUDGET-14",
+    "DAILY-01",
     "PRIV-01", "PRIV-02", "PRIV-03",
 )  # fmt: skip
+
+# The fixed list of stop categories. A request that does not complete ends with exactly one.
+# The rules file repeats the list, and start-up refuses to run if the two disagree.
+STOP_CATEGORIES = (
+    "rule_denied",
+    "budget_exhausted",
+    "needs_hr",
+    "invalid_input",
+    "kill_switch",
+    "model_unavailable",
+    "system_failure",
+)
 
 ROUTE_LABELS = frozenset(
     {
@@ -62,7 +75,9 @@ CHANNELS = frozenset(
 )
 LEAVE_TYPES = frozenset({"annual", "sick", "unpaid", "other"})
 REASON_CATEGORIES = frozenset({"personal", "family", "emergency", "health", "other", "not_stated"})
-APPROVER_CASES = frozenset({"dangerous_action", "leave_shortfall", "leave_year_crossing"})
+APPROVER_CASES = frozenset(
+    {"dangerous_action", "leave_shortfall", "leave_year_crossing", "daily_cap"}
+)
 DANGEROUS_ACTIONS = frozenset(
     {
         "delete_employee_information",

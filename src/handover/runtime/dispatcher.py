@@ -326,6 +326,19 @@ class Dispatcher:
                 observer(repeat)
         return record
 
+    def fired_rules(self, request_id: str) -> set[str]:
+        """The rules this run's trace shows as fired for a request, so far."""
+        return self._writer.fired_rules(request_id)
+
+    def record_rule_fired(
+        self, request_id: str, rule_ids: list[str], *, template: str | None = None
+    ) -> dict[str, Any]:
+        """Write a `rule_fired` record: these rules decided the request, so a reply may cite
+        them. A reply never cites a rule that no record of its request shows."""
+        return self.record_control(
+            "rule_fired", request_id=request_id, rule_ids=list(rule_ids), template=template
+        )
+
     def _count_injection(self, request_id: str | None) -> dict[str, Any] | None:
         """Count one injection tag for the run. Writes `repeat_injection` once, at the limit.
         The caller holds the writer lock. The tag only reports: nothing pauses."""

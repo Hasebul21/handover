@@ -9,6 +9,7 @@ not known, the greeting is "Hello." with no name.
 
 import math
 import re
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal, InvalidOperation
@@ -27,6 +28,9 @@ REPORT_PATH = re.compile(r"outputs/reports/leave-report-\d{4}-\d{2}-run-\d{8}-\d
 # A slot value may never carry these into the text: braces, brackets or a line break.
 UNSAFE = re.compile(r"[{}\[\]\r\n\x00-\x1f\x7f]")
 PHRASE_SLOTS = {"need": "need_phrase", "result_phrase": "result_phrase"}
+# A sentence that names a rule: "Rule: FUND-02." It stays in a reply only when the trace
+# shows that rule fired for the request.
+RULE_SENTENCE = re.compile(r"[ \t]*Rule: ([A-Z]+-\d{2})\.")
 FALLBACK = "TPL-12"
 FALLBACK_RULE = "PRIV-02"
 
@@ -63,7 +67,17 @@ class Rendered:
     fallback_from: str | None = None
 
 
-def render(template_id: str, slots: dict[str, Any], rules: Rules) -> Rendered:
+def render(
+    template_id: str,
+    slots: dict[str, Any],
+    rules: Rules,
+    *,
+    fired: Collection[str] | None = None,
+) -> Rendered:
+    """Fill a template. `fired` is the set of rules the trace shows for the request. A rule
+    sentence that names a rule outside it is left out, so a reply never names a rule that did
+    not fire. With `fired` left as None no trace is given and the text is kept whole, which
+    only a test or a page of examples does."""
     templates = rules.data.templates
     template = templates.items().get(template_id)
     if template is None:
@@ -106,11 +120,24 @@ def render(template_id: str, slots: dict[str, Any], rules: Rules) -> Rendered:
         return value
 
     body = PLACEHOLDER.sub(fill, text)
+    if fired is not None:
+        body = _only_fired_rules(body, fired)
     subject = SUBJECTS.get(template_id, "HR")
     ref = values.get("request_ref") or values.get("case_id")
     if ref:
         subject = f"{subject} ({ref})"
     return Rendered(template_id=template_id, subject=subject, body=body, slots=dict(slots))
+
+
+def _only_fired_rules(body: str, fired: Collection[str]) -> str:
+    """Drop each rule sentence whose rule is not in `fired`, and tidy the gap it leaves."""
+
+    def keep(match: re.Match[str]) -> str:
+        return match.group(0) if match.group(1) in fired else ""
+
+    out = RULE_SENTENCE.sub(keep, body)
+    # "calendar gives 5. Rule: LEAVE-01.]" can leave an empty tail, so close any gap.
+    return re.sub(r"[ \t]+(?=[\r\n]|$)", "", out)
 
 
 def render_or_fallback(
@@ -120,13 +147,19 @@ def render_or_fallback(
     *,
     request_ref: str | None = None,
     fallback_phrase: str = "not_read",
+    fired: Collection[str] | None = None,
+    on_fallback: Any = None,
 ) -> Rendered:
     """Render, or send TPL-12 with PRIV-02 when a value fails its type. The fallback keeps
-    the first name only if it passes its own check."""
+    the first name only if it passes its own check. `on_fallback(rule_ids)` runs before the
+    fallback text is built, so the trace holds PRIV-02 before a reply names it."""
     try:
-        return render(template_id, slots, rules)
+        return render(template_id, slots, rules, fired=fired)
     except RenderError:
         pass
+    if on_fallback is not None:
+        on_fallback([FALLBACK_RULE])
+        fired = {*(fired or ()), FALLBACK_RULE}
     first_name = slots.get("first_name")
     ref = request_ref or slots.get("request_ref")
     fallback = {
@@ -136,9 +169,9 @@ def render_or_fallback(
         "rule_id": FALLBACK_RULE,
     }
     try:
-        out = render(FALLBACK, fallback, rules)
+        out = render(FALLBACK, fallback, rules, fired=fired)
     except RenderError:
-        out = render(FALLBACK, {**fallback, "first_name": None}, rules)
+        out = render(FALLBACK, {**fallback, "first_name": None}, rules, fired=fired)
     return Rendered(out.template_id, out.subject, out.body, out.slots, fallback_from=template_id)
 
 

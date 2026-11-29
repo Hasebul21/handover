@@ -41,6 +41,11 @@ class Claims:
     def __init__(self, state: AgentState) -> None:
         self._state = state
 
+    @property
+    def state(self) -> AgentState:
+        """The agent database these claims live in."""
+        return self._state
+
     def next_id(self, prefix: str, day: str) -> str:
         """The next `PREFIX-YYYYMMDD-NNNN` for the day. Never reused."""
         key = f"{prefix}-{day}"

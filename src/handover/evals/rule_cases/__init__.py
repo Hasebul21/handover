@@ -75,6 +75,7 @@ def all_cases() -> list[Case]:
     # no module is imported by name at run time.
     from handover.evals.rule_cases import (  # noqa: F401
         budget,
+        daily,
         fund_info,
         leave,
         meeting,

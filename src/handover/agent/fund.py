@@ -28,6 +28,7 @@ from handover.agent.common import (
     stopped,
     verify_sender,
 )
+from handover.agent.daily_cap import DailyCap, day_of, escalate_over_cap
 from handover.agent.request import Outcome
 from handover.agent.request import RequestContext as Ctx
 from handover.policy.arith import money
@@ -93,6 +94,9 @@ async def handle_fund(ctx: Ctx) -> Outcome:
 
     # --- the plan: read, write, read back ---
     cents = _cents(amount)
+    day = day_of(ctx.rules, at=ctx.now())
+    daily = DailyCap(ctx.claims.state, ctx.rules)
+    over_limit: dict[str, str] = {}
     course_text = " ".join(str(course).split())[:200]
     key = ctx.incoming.key
     reads = rules.budgets.tool_read_attempts
@@ -146,6 +150,11 @@ async def handle_fund(ctx: Ctx) -> Outcome:
                 return "already_applied" if matches(row) else "message_id_conflict"
             if data["remaining_cents"] < cents:
                 return "insufficient_balance"
+            # DAILY-01 sits on top of the limits above, which have already passed.
+            limit = daily.over(day, "fund", cents)
+            if limit is not None:
+                over_limit["kind"] = limit
+                return "daily_cap"
             return None
         if number == 2:
             status = data.get("status")
@@ -165,6 +174,10 @@ async def handle_fund(ctx: Ctx) -> Outcome:
 
     result = await commit(ctx, plan, check)
     plan_data = result.data
+    # Count the effect as soon as the write is known to have landed, before any later step can
+    # fail. A read-back that does not match leaves the write in place, so it still counts.
+    if (plan_data.get(2) or {}).get("status") in ("applied", "duplicate"):
+        daily.record(day, "fund", ctx.request_id, cents)
     first = plan_data.get(1) or {}
     reply_slots = {"amount": _usd(cents), "currency": "USD"}
 
@@ -180,6 +193,16 @@ async def handle_fund(ctx: Ctx) -> Outcome:
     if failed is not None:
         return failed
     reason = result.end_reason
+    if reason == "daily_cap":
+        return await escalate_over_cap(
+            ctx,
+            identity,
+            feature="fund",
+            route=ROUTE,
+            limit=over_limit["kind"],
+            day=day,
+            cents=cents,
+        )
     if reason == "insufficient_balance":
         remaining = first["remaining_cents"]
         sent = await ctx.reply(
@@ -241,6 +264,7 @@ async def handle_fund(ctx: Ctx) -> Outcome:
         # so the balance before is the balance now plus the amount the entry holds.
         remaining = first["remaining_cents"]
         before = remaining + first["ledger_row"]["amount_cents"]
+        daily.record(day, "fund", ctx.request_id, cents)
         sent = await ctx.reply(
             identity,
             ROUTE,

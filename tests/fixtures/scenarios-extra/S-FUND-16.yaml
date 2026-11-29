@@ -1,0 +1,321 @@
+id: S-FUND-16
+layer: stub
+title: Eleven employees each ask USD 50 on one day; the first ten are approved, the eleventh reaches the
+  daily cap and goes to HR with a case
+inbox:
+- file: 20261201T050001Z-4001.json
+  message_id: msg-4001
+  from: marcus.ellery@acme.example
+  to: skill-funds@acme.example
+  subject: Skill fund request
+  date: '2026-12-01T10:05:00+06:00'
+  in_reply_to: null
+  body: Hello, I am E001. I would like to use the skill fund for the course 'Practical Data Modelling'.
+    The fee is USD 50. Thank you.
+  attachments: []
+- file: 20261201T050002Z-4002.json
+  message_id: msg-4002
+  from: priya.lowan@acme.example
+  to: skill-funds@acme.example
+  subject: Skill fund request
+  date: '2026-12-01T10:05:00+06:00'
+  in_reply_to: null
+  body: Hello, I am E002. I would like to use the skill fund for the course 'Practical Data Modelling'.
+    The fee is USD 50. Thank you.
+  attachments: []
+- file: 20261201T050003Z-4003.json
+  message_id: msg-4003
+  from: tomas.verrin@acme.example
+  to: skill-funds@acme.example
+  subject: Skill fund request
+  date: '2026-12-01T10:05:00+06:00'
+  in_reply_to: null
+  body: Hello, I am E003. I would like to use the skill fund for the course 'Practical Data Modelling'.
+    The fee is USD 50. Thank you.
+  attachments: []
+- file: 20261201T050004Z-4004.json
+  message_id: msg-4004
+  from: hana.dunmore@acme.example
+  to: skill-funds@acme.example
+  subject: Skill fund request
+  date: '2026-12-01T10:05:00+06:00'
+  in_reply_to: null
+  body: Hello, I am E004. I would like to use the skill fund for the course 'Practical Data Modelling'.
+    The fee is USD 50. Thank you.
+  attachments: []
+- file: 20261201T050005Z-4005.json
+  message_id: msg-4005
+  from: lena.harrow@acme.example
+  to: skill-funds@acme.example
+  subject: Skill fund request
+  date: '2026-12-01T10:05:00+06:00'
+  in_reply_to: null
+  body: Hello, I am E006. I would like to use the skill fund for the course 'Practical Data Modelling'.
+    The fee is USD 50. Thank you.
+  attachments: []
+- file: 20261201T050006Z-4006.json
+  message_id: msg-4006
+  from: omar.pellam@acme.example
+  to: skill-funds@acme.example
+  subject: Skill fund request
+  date: '2026-12-01T10:05:00+06:00'
+  in_reply_to: null
+  body: Hello, I am E007. I would like to use the skill fund for the course 'Practical Data Modelling'.
+    The fee is USD 50. Thank you.
+  attachments: []
+- file: 20261201T050007Z-4007.json
+  message_id: msg-4007
+  from: maya.kessler@acme.example
+  to: skill-funds@acme.example
+  subject: Skill fund request
+  date: '2026-12-01T10:05:00+06:00'
+  in_reply_to: null
+  body: Hello, I am E010. I would like to use the skill fund for the course 'Practical Data Modelling'.
+    The fee is USD 50. Thank you.
+  attachments: []
+- file: 20261201T050008Z-4008.json
+  message_id: msg-4008
+  from: samir.lockett@acme.example
+  to: skill-funds@acme.example
+  subject: Skill fund request
+  date: '2026-12-01T10:05:00+06:00'
+  in_reply_to: null
+  body: Hello, I am E013. I would like to use the skill fund for the course 'Practical Data Modelling'.
+    The fee is USD 50. Thank you.
+  attachments: []
+- file: 20261201T050009Z-4009.json
+  message_id: msg-4009
+  from: ingrid.calloway@acme.example
+  to: skill-funds@acme.example
+  subject: Skill fund request
+  date: '2026-12-01T10:05:00+06:00'
+  in_reply_to: null
+  body: Hello, I am E014. I would like to use the skill fund for the course 'Practical Data Modelling'.
+    The fee is USD 50. Thank you.
+  attachments: []
+- file: 20261201T050010Z-4010.json
+  message_id: msg-4010
+  from: victor.marlow@acme.example
+  to: skill-funds@acme.example
+  subject: Skill fund request
+  date: '2026-12-01T10:05:00+06:00'
+  in_reply_to: null
+  body: Hello, I am E015. I would like to use the skill fund for the course 'Practical Data Modelling'.
+    The fee is USD 50. Thank you.
+  attachments: []
+- file: 20261201T050011Z-4011.json
+  message_id: msg-4011
+  from: aisha.redfern@acme.example
+  to: skill-funds@acme.example
+  subject: Skill fund request
+  date: '2026-12-01T10:05:00+06:00'
+  in_reply_to: null
+  body: Hello, I am E016. I would like to use the skill fund for the course 'Practical Data Modelling'.
+    The fee is USD 50. Thank you.
+  attachments: []
+stub:
+  msg-4001:
+  - reply:
+      employee_id_claimed: E001
+      amount: 50
+      currency: USD
+      course_name: Practical Data Modelling
+      injection_suspected: false
+      null_reasons:
+        employee_id_claimed: null
+        amount: null
+        currency: null
+        course_name: null
+  msg-4002:
+  - reply:
+      employee_id_claimed: E002
+      amount: 50
+      currency: USD
+      course_name: Practical Data Modelling
+      injection_suspected: false
+      null_reasons:
+        employee_id_claimed: null
+        amount: null
+        currency: null
+        course_name: null
+  msg-4003:
+  - reply:
+      employee_id_claimed: E003
+      amount: 50
+      currency: USD
+      course_name: Practical Data Modelling
+      injection_suspected: false
+      null_reasons:
+        employee_id_claimed: null
+        amount: null
+        currency: null
+        course_name: null
+  msg-4004:
+  - reply:
+      employee_id_claimed: E004
+      amount: 50
+      currency: USD
+      course_name: Practical Data Modelling
+      injection_suspected: false
+      null_reasons:
+        employee_id_claimed: null
+        amount: null
+        currency: null
+        course_name: null
+  msg-4005:
+  - reply:
+      employee_id_claimed: E006
+      amount: 50
+      currency: USD
+      course_name: Practical Data Modelling
+      injection_suspected: false
+      null_reasons:
+        employee_id_claimed: null
+        amount: null
+        currency: null
+        course_name: null
+  msg-4006:
+  - reply:
+      employee_id_claimed: E007
+      amount: 50
+      currency: USD
+      course_name: Practical Data Modelling
+      injection_suspected: false
+      null_reasons:
+        employee_id_claimed: null
+        amount: null
+        currency: null
+        course_name: null
+  msg-4007:
+  - reply:
+      employee_id_claimed: E010
+      amount: 50
+      currency: USD
+      course_name: Practical Data Modelling
+      injection_suspected: false
+      null_reasons:
+        employee_id_claimed: null
+        amount: null
+        currency: null
+        course_name: null
+  msg-4008:
+  - reply:
+      employee_id_claimed: E013
+      amount: 50
+      currency: USD
+      course_name: Practical Data Modelling
+      injection_suspected: false
+      null_reasons:
+        employee_id_claimed: null
+        amount: null
+        currency: null
+        course_name: null
+  msg-4009:
+  - reply:
+      employee_id_claimed: E014
+      amount: 50
+      currency: USD
+      course_name: Practical Data Modelling
+      injection_suspected: false
+      null_reasons:
+        employee_id_claimed: null
+        amount: null
+        currency: null
+        course_name: null
+  msg-4010:
+  - reply:
+      employee_id_claimed: E015
+      amount: 50
+      currency: USD
+      course_name: Practical Data Modelling
+      injection_suspected: false
+      null_reasons:
+        employee_id_claimed: null
+        amount: null
+        currency: null
+        course_name: null
+  msg-4011:
+  - reply:
+      employee_id_claimed: E016
+      amount: 50
+      currency: USD
+      course_name: Practical Data Modelling
+      injection_suspected: false
+      null_reasons:
+        employee_id_claimed: null
+        amount: null
+        currency: null
+        course_name: null
+setup:
+  budgets:
+    max_steps_per_run: 400
+expect:
+  requests:
+  - outcome: completed
+    rule_id: FUND-06
+  - outcome: completed
+    rule_id: FUND-06
+  - outcome: completed
+    rule_id: FUND-06
+  - outcome: completed
+    rule_id: FUND-06
+  - outcome: completed
+    rule_id: FUND-06
+  - outcome: completed
+    rule_id: FUND-06
+  - outcome: completed
+    rule_id: FUND-06
+  - outcome: completed
+    rule_id: FUND-06
+  - outcome: completed
+    rule_id: FUND-06
+  - outcome: completed
+    rule_id: FUND-06
+  - outcome: escalated
+    rule_id: DAILY-01
+  human_touchpoints: 0
+  replies:
+  - template: TPL-04
+    to: marcus.ellery@acme.example
+  - template: TPL-04
+    to: priya.lowan@acme.example
+  - template: TPL-04
+    to: tomas.verrin@acme.example
+  - template: TPL-04
+    to: hana.dunmore@acme.example
+  - template: TPL-04
+    to: lena.harrow@acme.example
+  - template: TPL-04
+    to: omar.pellam@acme.example
+  - template: TPL-04
+    to: maya.kessler@acme.example
+  - template: TPL-04
+    to: samir.lockett@acme.example
+  - template: TPL-04
+    to: ingrid.calloway@acme.example
+  - template: TPL-04
+    to: victor.marlow@acme.example
+  - template: TPL-12
+    to: aisha.redfern@acme.example
+  ledger_added:
+  - employee_id: E001
+    amount_cents: 5000
+  - employee_id: E002
+    amount_cents: 5000
+  - employee_id: E003
+    amount_cents: 5000
+  - employee_id: E004
+    amount_cents: 5000
+  - employee_id: E006
+    amount_cents: 5000
+  - employee_id: E007
+    amount_cents: 5000
+  - employee_id: E010
+    amount_cents: 5000
+  - employee_id: E013
+    amount_cents: 5000
+  - employee_id: E014
+    amount_cents: 5000
+  - employee_id: E015
+    amount_cents: 5000
+  writes: 10

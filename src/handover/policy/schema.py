@@ -691,6 +691,41 @@ class Stop(Section):
     tool_switch: ToolSwitch
 
 
+class DailyFund(Section):
+    max_count: PosInt
+    max_usd: PosInt
+
+
+class DailyLeave(Section):
+    max_count: PosInt
+
+
+class DailyCap(Section):
+    """DAILY-01: one total for the whole agent for one day, for what it approves on its own."""
+
+    fund: DailyFund
+    leave: DailyLeave
+    over_cap_outcome: Literal["escalated"]
+    case_type: Literal["daily_cap"]
+    reply_phrase: Literal["passed_to_hr"]
+
+
+class StopCategories(Section):
+    """The fixed list of stop categories. Every request that does not complete ends with
+    exactly one, written on its `request_end` record by code."""
+
+    categories: list[NonEmpty] = Field(alias="list", min_length=1)
+    meaning: dict[NonEmpty, NonEmpty]
+
+    @model_validator(mode="after")
+    def _meaning_for_each(self) -> "StopCategories":
+        if len(set(self.categories)) != len(self.categories):
+            raise ValueError("a category is listed twice")
+        if set(self.meaning) != set(self.categories):
+            raise ValueError("meaning needs one entry for each listed category, and no other")
+        return self
+
+
 class GateLimits(Section):
     stub: NonNegInt
     live: NonNegInt
@@ -733,6 +768,8 @@ class RulesDocument(Section):
     dangerous_actions: DangerousActions
     protected_fields: ProtectedFields
     stop: Stop
+    daily_cap: DailyCap
+    stop_categories: StopCategories
     tool_registry: ToolRegistryRules
     feature_tool_allowlists: dict[Route, list[str]]
     recipients: Recipients

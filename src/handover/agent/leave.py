@@ -35,6 +35,7 @@ from handover.agent.common import (
     stopped,
     verify_sender,
 )
+from handover.agent.daily_cap import DailyCap, day_of, escalate_over_cap
 from handover.agent.request import Identity, Outcome
 from handover.agent.request import RequestContext as Ctx
 from handover.policy.arith import counted_days
@@ -156,6 +157,9 @@ async def approve(ctx: Ctx, identity: Identity, leave: Leave) -> Outcome:
     key = ctx.incoming.key
     reads = rules.budgets.tool_read_attempts
     year = leave.dates.start.year
+    day = day_of(ctx.rules, at=ctx.now())
+    daily = DailyCap(ctx.claims.state, ctx.rules)
+    over_limit: dict[str, str] = {}
     balance_args = {
         "employee_id": leave.employee_id,
         "leave_type": leave.leave_type,
@@ -236,7 +240,14 @@ async def approve(ctx: Ctx, identity: Identity, leave: Leave) -> Outcome:
                 return "shortfall"
             return None
         if number == 2:
-            return "overlap" if data.get("records") else None
+            if data.get("records"):
+                return "overlap"
+            # DAILY-01 sits on top of the balance and overlap checks, which have passed.
+            limit = daily.over(day, "leave")
+            if limit is not None:
+                over_limit["kind"] = limit
+                return "daily_cap"
+            return None
         if number == 3:
             status = data.get("status")
             if status == "rejected":
@@ -257,6 +268,10 @@ async def approve(ctx: Ctx, identity: Identity, leave: Leave) -> Outcome:
         return None
 
     result = await commit(ctx, plan, check)
+    # Count the effect as soon as the write is known to have landed, before any later step can
+    # fail. A read-back that does not match leaves the write in place, so it still counts.
+    if (result.data.get(3) or {}).get("status") in ("applied", "duplicate"):
+        daily.record(day, "leave", ctx.request_id)
     failed = await stopped(
         ctx,
         identity,
@@ -277,6 +292,23 @@ async def approve(ctx: Ctx, identity: Identity, leave: Leave) -> Outcome:
         return await escalate(
             ctx, identity, leave, "leave_shortfall", "LEAVE-03", "shortfall", remaining
         )
+    if reason == "daily_cap":
+        outcome = await escalate_over_cap(
+            ctx,
+            identity,
+            feature="leave",
+            route=ROUTE,
+            limit=over_limit["kind"],
+            day=day,
+            extra={
+                "leave_type": leave.leave_type,
+                "start_date": leave.dates.start.isoformat(),
+                "end_date": leave.dates.end.isoformat(),
+                "working_days": leave.count,
+            },
+        )
+        outcome.fields.update(leave.fields())
+        return outcome
     if reason == "rejected_at_write":
         # The balance fell between the read and the write. The write changed nothing.
         remaining = (data.get(3) or {}).get("remaining_days")
@@ -317,6 +349,7 @@ async def approve(ctx: Ctx, identity: Identity, leave: Leave) -> Outcome:
         first = data.get(1) or {}
         remaining = first["remaining_days"]
         before = remaining + first["leave_record"]["working_days"]
+        daily.record(day, "leave", ctx.request_id)
         sent = await _approved_reply(ctx, identity, leave, remaining, before)
         return Outcome(
             "completed",

@@ -305,12 +305,17 @@ class _Worker:
         registry = ToolRegistry()
         self.sandbox.register(registry)
         holder: dict[str, str] = {}
+        live: dict[str, Run] = {}
         FileTools(
             outbox=self.outbox,
             cases=self.cases,
             rules=self.rules,
             scope=scope,
             run_id=lambda: holder["run_id"],
+            fired_rules=lambda request_id: live["run"].dispatcher.fired_rules(request_id),
+            fire_rule=lambda request_id, rule_ids, template: live[
+                "run"
+            ].dispatcher.record_rule_fired(request_id, rule_ids, template=template),
         ).register(registry)
         ReportTools(root=self.cfg.root, rules=self.rules, run_id=lambda: holder["run_id"]).register(
             registry
@@ -325,6 +330,7 @@ class _Worker:
             guardrail_hooks=self.cfg.guardrail_hooks,
         )
         holder["run_id"] = run.run_id
+        live["run"] = run
         for recovered in self.runtime.recovered:
             if recovered.head_hash is not None:
                 self.state.record_head(recovered.run_id, recovered.records, recovered.head_hash)

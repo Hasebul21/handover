@@ -9,11 +9,20 @@ from handover.evals.runner import load_rows, run_row_records
 
 REPO = Path(__file__).resolve().parents[4]
 SCENARIOS = REPO / "tests" / "fixtures" / "scenarios"
+EXTRA_SCENARIOS = REPO / "tests" / "fixtures" / "scenarios-extra"
 
 
 def scenario(row_id: str) -> dict[str, Any]:
     """A copy of a shipped scenario row. Change the copy, never the file."""
     for row in load_rows(SCENARIOS):
+        if row["id"] == row_id:
+            return copy.deepcopy(row)
+    raise KeyError(row_id)
+
+
+def extra_scenario(row_id: str) -> dict[str, Any]:
+    """A copy of a row from the extra folder. Change the copy, never the file."""
+    for row in load_rows(EXTRA_SCENARIOS):
         if row["id"] == row_id:
             return copy.deepcopy(row)
     raise KeyError(row_id)

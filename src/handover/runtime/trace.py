@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from handover import clock
+from handover.runtime.rule_hits import fired_in_record
 
 HEAD_FIELDS = ("run_id", "seq", "type", "ts")
 CHAIN_FIELDS = ("prev_hash", "hash")
@@ -98,6 +99,7 @@ class TraceWriter:
         self.lock = threading.RLock()
         self.broken = False
         self._next_seq = next_seq
+        self._fired: dict[str, set[str]] = {}
         self._prev_hash = prev_hash or genesis_hash(run_id)
         self._fd: int | None = os.open(path, flags, 0o644)
         if create:
@@ -126,6 +128,11 @@ class TraceWriter:
         with self.lock:
             return self._prev_hash
 
+    def fired_rules(self, request_id: str) -> set[str]:
+        """The rules the records written so far show as fired for one request."""
+        with self.lock:
+            return set(self._fired.get(request_id, ()))
+
     def append(self, record: dict[str, Any], *, fsync: bool = False) -> dict[str, Any]:
         """Write one record and return it as written. Fields set to None are left out."""
         if "type" not in record:
@@ -152,6 +159,9 @@ class TraceWriter:
                 raise TraceWriteError(f"trace write failed at seq {line['seq']}") from exc
             self._next_seq += 1
             self._prev_hash = line["hash"]
+            request_id = line.get("request_id")
+            if isinstance(request_id, str):
+                self._fired.setdefault(request_id, set()).update(fired_in_record(line))
             if fsync:
                 try:
                     self._fsync()

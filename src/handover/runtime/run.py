@@ -10,6 +10,7 @@ from typing import Any
 from handover import clock
 from handover.policy.hooks import build_hooks
 from handover.policy.rules import Rules
+from handover.policy.stop_categories import stop_category
 from handover.runtime.anchor import write_head
 from handover.runtime.breaker import CircuitBreaker
 from handover.runtime.dispatcher import STOP_RULE, CallResult, Dispatcher, Proposal
@@ -222,6 +223,7 @@ class Run:
                 request_id=request_id,
                 outcome="failed",
                 cause=cause,
+                stop_category=stop_category("failed", cause, rule_ids),
                 rule_ids=rule_ids,
                 calls=0,
                 cost_usd=0.0,
@@ -270,6 +272,7 @@ class Run:
             request_id=request_id,
             outcome=outcome,
             cause=cause,
+            stop_category=stop_category(outcome, cause, rule_ids),
             rule_ids=rule_ids or [],
             calls=calls,
             cost_usd=round(cost, 6),

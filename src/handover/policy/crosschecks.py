@@ -27,6 +27,8 @@ def cross_check(doc: RulesDocument, raw: dict[str, Any]) -> list[str]:
         _rule_index,
         _rule_meta,
         _rule_references,
+        _stop_categories,
+        _daily_cap,
         _tools,
         _allowlists,
         _templates,
@@ -131,6 +133,26 @@ def _rule_meta(doc: RulesDocument, raw: dict[str, Any]) -> list[str]:
         f"rule_meta.{rule_id}: not a contract rule ID" for rule_id in sorted(set(meta) - expected)
     ]
     return problems
+
+
+def _stop_categories(doc: RulesDocument, raw: dict[str, Any]) -> list[str]:
+    """The rules file lists the same stop categories, in the same order, as the code."""
+    listed = tuple(doc.stop_categories.categories)
+    if listed == contract.STOP_CATEGORIES:
+        return []
+    return [
+        "stop_categories.list: must be exactly "
+        + ", ".join(contract.STOP_CATEGORIES)
+        + " (the list is fixed in code)"
+    ]
+
+
+def _daily_cap(doc: RulesDocument, raw: dict[str, Any]) -> list[str]:
+    """The daily fund value must hold at least one request at the per-request cap, or the
+    agent could never approve a request of that size."""
+    if doc.daily_cap.fund.max_usd < doc.fund.cap_per_request:
+        return ["daily_cap.fund.max_usd: is lower than fund.cap_per_request"]
+    return []
 
 
 def _rule_references(doc: RulesDocument, raw: dict[str, Any]) -> list[str]:

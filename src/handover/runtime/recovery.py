@@ -10,6 +10,7 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+from handover.policy.stop_categories import stop_category
 from handover.runtime.anchor import write_head
 from handover.runtime.lifecycle import FINAL_STATES
 from handover.runtime.runlock import RunLock, run_lock_path
@@ -96,6 +97,7 @@ def recover_run(path: Path, run_id: str) -> Recovered | None:
                     "request_id": request_id,
                     "outcome": "failed",
                     "cause": "crash",
+                    "stop_category": stop_category("failed", "crash", []),
                     "human_touchpoints": sum(
                         1
                         for r in records

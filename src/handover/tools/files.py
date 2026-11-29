@@ -7,7 +7,7 @@ template here, in code (PRIV-02): the call carries only the template ID and type
 
 import hashlib
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from pathlib import Path
 from typing import Any
 
@@ -36,7 +36,15 @@ class FileTools:
         rules: Rules,
         scope: RequestScope,
         run_id: Callable[[], str],
+        fired_rules: Callable[[str], Collection[str]] | None = None,
+        fire_rule: Callable[[str, list[str], str | None], Any] | None = None,
     ) -> None:
+        # `fired_rules(request_id)` reads the rules the run's trace shows for a request, and
+        # `fire_rule(request_id, rule_ids, template)` writes a `rule_fired` record. A reply
+        # names only a rule that `fired_rules` returns. Without them (a test of this tool
+        # alone) the text is kept whole.
+        self._fired_rules = fired_rules
+        self._fire_rule = fire_rule
         self._scope = scope
         self._outbox = outbox
         self._cases = cases
@@ -67,7 +75,20 @@ class FileTools:
         # call cannot choose it. The scope hooks hold the request ID and the address.
         to_hash = hashlib.sha256(address.lower().encode("utf-8")).hexdigest()[:12]
         key = f"{request_id}-{purpose}-{to_hash}"
-        rendered = render_or_fallback(template, dict(slots), self._rules, request_ref=request_id)
+        fired = self._fired_rules(request_id) if self._fired_rules is not None else None
+        on_fallback = (
+            (lambda rule_ids: self._fire_rule(request_id, list(rule_ids), template))
+            if self._fire_rule is not None
+            else None
+        )
+        rendered = render_or_fallback(
+            template,
+            dict(slots),
+            self._rules,
+            request_ref=request_id,
+            fired=fired,
+            on_fallback=on_fallback,
+        )
         try:
             path, written = self._outbox.write_once(
                 key=key,
