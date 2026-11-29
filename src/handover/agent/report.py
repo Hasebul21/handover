@@ -103,7 +103,7 @@ async def handle_report(ctx: Ctx) -> Outcome:
         trigger=trigger,
         requested_by=requester,
     )
-    if not claim.ok:
+    if not claim.ok and ctx.rules.data.reports.one_run_per_month:
         holder = claim.holder or {}
         ctx.dispatcher.record_control(
             "report_refused",
@@ -328,6 +328,12 @@ async def _build(
         return await _unreconciled(ctx, hr, month, controls, fields)
 
     # --- 6. write, read back, count again ---
+    if not ctx.rules.data.reports.totals.read_back_check:
+        # REPORT-05: a report is sent only after a read-back counts it again. The rules file
+        # pins the check on; with it off, nothing is written and HR gets a case.
+        return await fail_tool(
+            ctx, hr, route=ROUTE, rule="REPORT-05", stage="read_back_off", phrase="passed_to_hr"
+        )
     written = await ctx.tool(
         "generate_report",
         {"report": report, "request_id": ctx.request_id},

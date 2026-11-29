@@ -641,6 +641,14 @@ def tour_command(args: argparse.Namespace) -> int:
         reset=not args.no_reset,
         out=lambda line: print(line, flush=True),
     )
+    import signal
+
+    def stopped(signum: int, _frame: object) -> None:
+        # A SIGTERM ends the tour through its cleanup: the loop it started is stopped and a
+        # moved sandbox date is put back. Python's default for SIGTERM skips both.
+        raise SystemExit(128 + signum)
+
+    signal.signal(signal.SIGTERM, stopped)
     try:
         return tour.run()
     except (TourError, OSError, ValueError) as exc:

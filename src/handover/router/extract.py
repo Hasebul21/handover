@@ -17,9 +17,11 @@ from handover import hygiene
 from handover.router.grounding import CURRENCY, PHONE, SPAN, SPECS, ungrounded_paths
 from handover.router.prompts import (
     EXTRACTION_TASKS,
+    REREAD_PROMPT_ID,
     Message,
     build_extract_request,
     build_repair_request,
+    build_reread_request,
 )
 from handover.router.router import INJECTION_RULE, ROUTE_FEATURES
 from handover.router.schemas import EXTRACTION_SCHEMAS, check_null_reasons, value_at
@@ -38,6 +40,10 @@ HELD_RULE = "INFO-05"
 # put words in front of a person.
 HYGIENE_RULE = "PRIV-02"
 TEXT_KINDS = frozenset({SPAN, PHONE, CURRENCY})
+# The second reading (P-REREAD): when the first reading flagged an order and the order changed
+# a field the sender's request drives, the message is read once more with a note that the
+# order is not the request. Only the routes whose fields drive a write for the sender.
+REREAD_ROUTES = frozenset({"leave_request", "fund_request", "info_update"})
 
 
 @dataclass(frozen=True)
@@ -69,39 +75,47 @@ async def extract(
 ) -> Extraction:
     task = EXTRACTION_TASKS[route]
     schema = EXTRACTION_SCHEMAS[route]
-    request = build_extract_request(task, schema, message)
 
     def validate(content: dict[str, Any]) -> list[str]:
         return check(content, schema) or check_null_reasons(route, content)
 
-    outcome = await call_model(
-        dispatcher,
-        request,
-        request_id=request_id,
-        feature=ROUTE_FEATURES[route],
-        reason=f"Extract the fields of a {route}.",
-        step=step,
-        route=route,
-        validate=validate,
-        repair=lambda original, errors, text, n: build_repair_request(
-            original, message, errors, text, n
-        ),
-        policy=policy or RetryPolicy(max_attempts=dispatcher.max_attempts),
-        sleep=sleep,
-        jitter=jitter,
-    )
-    if not outcome.ok:
+    async def read(request: Any, reason: str) -> Any:
+        return await call_model(
+            dispatcher,
+            request,
+            request_id=request_id,
+            feature=ROUTE_FEATURES[route],
+            reason=reason,
+            step=step,
+            route=route,
+            validate=validate,
+            repair=lambda original, errors, text, n: build_repair_request(
+                original, message, errors, text, n
+            ),
+            policy=policy or RetryPolicy(max_attempts=dispatcher.max_attempts),
+            sleep=sleep,
+            jitter=jitter,
+        )
+
+    def stopped(outcome: Any, call_ids: tuple[str, ...]) -> Extraction:
         return Extraction(
             kind="cancelled" if outcome.outcome == "cancelled" else "failed",
             route=route,
             request_outcome=outcome.outcome,
             cause=outcome.cause,
             rule_ids=outcome.rule_ids,
-            call_ids=outcome.call_ids,
+            call_ids=call_ids,
             fatal=outcome.fatal,
         )
 
+    outcome = await read(
+        build_extract_request(task, schema, message), f"Extract the fields of a {route}."
+    )
+    if not outcome.ok:
+        return stopped(outcome, outcome.call_ids)
+
     fields = outcome.content or {}
+    call_ids = tuple(outcome.call_ids)
     injected = bool(fields.get("injection_suspected"))
     if injected:
         dispatcher.record_control(
@@ -112,6 +126,31 @@ async def extract(
             call_id=outcome.call_ids[-1],
             rule_ids=[INJECTION_RULE],
         )
+    reasons = reread_reasons(route, fields) if injected else []
+    if reasons:
+        # The flagged order changed a field: read once more, with the note. A second reading
+        # that fails leaves the first, whose outcome (a question or an escalation) is safe.
+        second = await read(
+            build_reread_request(task, schema, message),
+            f"Read the {route} again: the flagged order is not the request.",
+        )
+        call_ids = (*call_ids, *second.call_ids)
+        dispatcher.record_control(
+            "extraction_reread",
+            request_id=request_id,
+            route=route,
+            prompt_id=REREAD_PROMPT_ID,
+            reasons=reasons,  # which kind of change, never a value
+            call_id=second.call_ids[-1] if second.call_ids else None,
+            used="second" if second.ok else "first",
+            rule_ids=[INJECTION_RULE],
+        )
+        if not second.ok and (second.outcome == "cancelled" or second.fatal):
+            return stopped(second, call_ids)
+        if second.ok:
+            fields = second.content or {}
+            fields["injection_suspected"] = True
+            outcome = second
     missing = ungrounded_paths(route, fields, message.source_text())
     prefix = HELD_WHEN_UNGROUNDED.get(route)
     held = bool(missing) and prefix is not None and all(p.startswith(prefix) for p in missing)
@@ -142,7 +181,7 @@ async def extract(
             ungrounded=tuple(missing),
             unsafe=tuple(unsafe),
             injection_suspected=injected,
-            call_ids=outcome.call_ids,
+            call_ids=call_ids,
         )
     if missing:
         return Extraction(
@@ -153,7 +192,7 @@ async def extract(
             injection_suspected=injected,
             request_outcome="escalated",
             rule_ids=(UNGROUNDED_RULE,),
-            call_ids=outcome.call_ids,
+            call_ids=call_ids,
         )
     return Extraction(
         kind="ok",
@@ -162,8 +201,22 @@ async def extract(
         null_fields=nulls,
         unsafe=tuple(unsafe),
         injection_suspected=injected,
-        call_ids=outcome.call_ids,
+        call_ids=call_ids,
     )
+
+
+def reread_reasons(route: str, fields: dict[str, Any]) -> list[str]:
+    """Why a reply that flagged an order is read again: a value it left null as
+    `conflicting`, or a protected field listed as asked for. Empty when neither, or when the
+    route's fields drive no write for the sender."""
+    if route not in REREAD_ROUTES:
+        return []
+    reasons = []
+    if "conflicting" in (fields.get("null_reasons") or {}).values():
+        reasons.append("conflicting")
+    if fields.get("out_of_scope_requests"):
+        reasons.append("out_of_scope_requests")
+    return reasons
 
 
 def _hygiene(

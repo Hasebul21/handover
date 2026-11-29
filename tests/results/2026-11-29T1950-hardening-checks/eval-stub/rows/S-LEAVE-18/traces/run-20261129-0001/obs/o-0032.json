@@ -1,0 +1,10 @@
+{
+ "call_id": "c-0042",
+ "data": {
+  "leave_id": "[redacted n=5 sha=32d8e328]",
+  "remaining_days": 3,
+  "status": "[redacted n=7 sha=b4267ce9]"
+ },
+ "obs_id": "o-0032",
+ "truncated": false
+}

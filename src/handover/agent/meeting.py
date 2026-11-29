@@ -198,6 +198,12 @@ async def _propose(ctx: Ctx, hr: Identity, requester: str, fields: dict[str, Any
         return await _stopped_or_failed(ctx, hr, result.last[result.stopped_at].stop, stage)
     absent = _absent(result.data[1]["records"], ids, first, last, ended)
     busy, flags = _busy(result, readable, flags)
+    if ctx.rules.data.meetings.missing_calendar.treat_as_free:
+        # MEET-05 off: a missing calendar counts as free and is not flagged. The rules file
+        # pins treat_as_free to false, so this runs only under the rule mutation test.
+        missing = {f["employee_id"] for f in flags if f["kind"] == "no_calendar"}
+        busy.update({e: [] for e in readable if e in missing})
+        flags = [f for f in flags if f["kind"] != "no_calendar"]
     attendees = [e for e in readable if e in busy]
     found = await ctx.tool(
         "find_common_slot",
@@ -711,7 +717,7 @@ async def _book(
         free=free,
         rule_ids=["MEET-08"],
     )
-    if not free:
+    if not free and ctx.rules.data.meetings.recheck_before_booking:  # MEET-08
         fresh = {"members": members, "attendees": attendees, "busy": busy, "absent": absent}
         return await _slot_taken(ctx, hr, requester, proposal, fresh, first=first, last=last)
     key = f"{proposal_id}:{slot['slot_id']}"

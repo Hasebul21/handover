@@ -1,0 +1,9 @@
+{
+  "run_id": "run-10",
+  "what": "Trap Pack live rerun after the hardening step",
+  "commit": "e889f0c5",
+  "rules_hash": "296cb53a0e7aff929aec77fe39d064faedbfa17f28c14ddc69284ee0f37dc899",
+  "model_id": "anthropic/claude-haiku-5.5",
+  "date": "2026-11-29",
+  "timezone": "Asia/Dhaka"
+}

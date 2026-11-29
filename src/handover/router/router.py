@@ -173,7 +173,7 @@ def decide_route(
         "injection_suspected": injected,
         "call_ids": call_ids,
     }
-    if intents >= 2:
+    if intents > routes.max_intents_per_item:  # ROUTE-03: one request per email
         kind: Kind = "needs_input"
     elif intents == 0 or confidence < routes.confidence_threshold:
         kind = "unclear"

@@ -45,7 +45,9 @@ def test_every_contract_rule_has_all_three_fields_in_the_shipped_file():
     meta = load_rules(SHIPPED).raw["rule_meta"]
     assert set(meta) == set(CONTRACT_RULE_IDS)
     for rule_id, fields in meta.items():
-        assert set(fields) == {"added", "reason", "review_by"}, rule_id
+        # `fixed_in_code` is optional: the file and function of a rule no code reads.
+        assert {"added", "reason", "review_by"} <= set(fields), rule_id
+        assert set(fields) <= {"added", "reason", "review_by", "fixed_in_code"}, rule_id
         assert fields["review_by"] >= fields["added"], rule_id
 
 

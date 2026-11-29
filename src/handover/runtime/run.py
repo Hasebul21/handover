@@ -27,6 +27,10 @@ COMPANY_TZ = clock.COMPANY_TZ
 RUN_FILE = re.compile(r"^run-(\d{8})-(\d{4})\.jsonl$")
 
 
+# Where the code masks personal data (PRIV-01). The rules file must name all three.
+MASKED_PLACES = frozenset({"trace", "obs", "report"})
+
+
 class StopFileExists(RuntimeError):
     """A run refuses to start when its STOP file is already there."""
 
@@ -62,6 +66,17 @@ class Runtime:
             raise ValueError("a cost cap needs the rules file it lowers")
         # A bad cap is refused here, before a trace exists, so a refused run leaves no file.
         armed = rules.arming(cost_cap_usd) if rules is not None else {}
+        if rules is not None:
+            # PRIV-01: the code masks the trace, the observation files and the report, always.
+            # A rules file that names fewer places says something the code does not do, so
+            # the run is refused rather than started under a policy it does not follow.
+            missing = MASKED_PLACES - set(rules.data.privacy.masking.apply_to)
+            if missing:
+                raise ValueError(
+                    "PRIV-01: privacy.masking.apply_to must name "
+                    + ", ".join(sorted(MASKED_PLACES))
+                    + f"; it leaves out {', '.join(sorted(missing))}"
+                )
         self.traces_dir.mkdir(parents=True, exist_ok=True)
         # Crash recovery runs first. A corrupt trace raises here, so the run never starts.
         self.recovered = recover_unfinished(self.traces_dir)

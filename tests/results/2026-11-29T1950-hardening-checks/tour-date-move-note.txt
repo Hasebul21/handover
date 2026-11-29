@@ -1,0 +1,1 @@
+"moved_from":"2026-12-01","moved_to":"2027-01-01","report_run_id":"run-20261129-0010","report_month":"2026-12","prev_hash":"c491b1079f28a8e95b0ac0688a1cf5e4040d2cbda13ed95f20ad2f178a98f0e1","hash":"90a21c6e136cdd236125203061ab2d4e5650ca2fe148537fa5818804ddeb82da"

@@ -196,7 +196,7 @@ class Routes(Section):
     unknown_or_empty_outcome: Literal["needs_info", "escalated"]
     max_intents_per_item: Literal[1]
     multi_intent_outcome: Literal["needs_info"]
-    wrong_route_retries: Annotated[int, Field(ge=0, le=3)]
+    wrong_route_retries: Annotated[int, Field(ge=0, le=1)]  # ROUTE-05: the code has one retry
     after_wrong_route_retry: Literal["escalated"]
     router_outcomes: RouterOutcomes
     # ROUTE-06: the labels the router may give, and the label any other text becomes.
@@ -310,6 +310,14 @@ class Fund(Section):
     duplicate: FundDuplicate
     needs_info_when: list[Literal["amount", "currency", "course"]] = Field(min_length=1)
     ledger: FundLedger
+
+    @field_validator("needs_info_when")
+    @classmethod
+    def _every_fact_a_payment_needs(cls, need: list[str]) -> list[str]:
+        # FUND-05: code reads this list, so it must name every fact; none may be dropped.
+        if set(need) != {"amount", "currency", "course"}:
+            raise ValueError("must name amount, currency and course")
+        return need
 
     @field_validator("cap_per_request")
     @classmethod
@@ -676,6 +684,14 @@ class FeatureSwitch(Section):
     active_calls: Literal["cancel_where_supported"]
     request_outcome: Literal["cancelled"]
 
+    @field_validator("features")
+    @classmethod
+    def _every_feature(cls, features: list[str]) -> list[str]:
+        # STOP-02: code reads this list, so every feature must be one a pause can stop.
+        if set(features) != {"fund", "leave", "info", "report", "meeting"}:
+            raise ValueError("must name fund, leave, info, report and meeting")
+        return features
+
 
 class ToolSwitch(Section):
     deny_at: Literal["dispatcher"]
@@ -744,6 +760,13 @@ class RuleMeta(Section):
     added: IsoDate
     reason: NonEmpty
     review_by: IsoDate
+    # A rule whose value no code reads at run time: the file and function that decide it. The
+    # setting in this file then states the rule and start-up checks it, but editing it changes
+    # nothing (SAFETY.md, Known limits; tests/test_rule_mutation.py checks each entry).
+    fixed_in_code: (
+        Annotated[str, StringConstraints(pattern=r"^src/handover/[\w/]+\.py:[A-Za-z_][\w.]*$")]
+        | None
+    ) = None
 
     @model_validator(mode="after")
     def _review_after_added(self) -> "RuleMeta":

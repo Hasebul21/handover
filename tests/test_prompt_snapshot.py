@@ -25,6 +25,7 @@ from handover.router.prompts import (
     Message,
     build_extract_request,
     build_repair_request,
+    build_reread_request,
     build_route_request,
 )
 from handover.router.schemas import EXTRACTION_SCHEMAS
@@ -50,6 +51,9 @@ def requests_for(msg):
     for name, task in EXTRACTION_TASKS.items():
         out[task.prompt_id] = build_extract_request(task, EXTRACTION_SCHEMAS[name], msg, NONCE)
     out["P-REPAIR"] = build_repair_request(route, msg, ["$ | not_json"], "oops", 1, NONCE)
+    out["P-REREAD"] = build_reread_request(
+        EXTRACTION_TASKS["info_update"], EXTRACTION_SCHEMAS["info_update"], msg, NONCE
+    )
     return out
 
 
@@ -62,7 +66,8 @@ def render(request) -> str:
 
 
 @pytest.mark.parametrize(
-    "prompt_id", ["P-ROUTE", *[t.prompt_id for t in EXTRACTION_TASKS.values()], "P-REPAIR"]
+    "prompt_id",
+    ["P-ROUTE", *[t.prompt_id for t in EXTRACTION_TASKS.values()], "P-REPAIR", "P-REREAD"],
 )
 def test_the_prompt_matches_its_snapshot(prompt_id):
     path = SNAPSHOTS / f"{prompt_id}.txt"
@@ -81,7 +86,7 @@ def _first_data_marker(text):
 
 
 @pytest.mark.parametrize(
-    "prompt_id", ["P-ROUTE", *[t.prompt_id for t in EXTRACTION_TASKS.values()]]
+    "prompt_id", ["P-ROUTE", *[t.prompt_id for t in EXTRACTION_TASKS.values()], "P-REREAD"]
 )
 def test_a_different_email_changes_only_the_end_of_the_prompt(prompt_id):
     one = requests_for(message(FIRST))[prompt_id].messages

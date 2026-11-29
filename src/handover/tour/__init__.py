@@ -25,9 +25,10 @@ Kinds of scene:
   write the run's STOP file with source `tour`: a real stop issued by the script. With
   `stop_on_route`, it waits for a call of that route, such as the slow leave read.
 - `trace` and `replay`: open the trace viewer on an earlier scene's run, and replay it.
-- `advance_date`: move the sandbox date to the first day of the next month by editing the
-  `clock` section of the rules file, so the running loop starts the report of the month that
-  just ended by itself. The file is put back when the tour ends.
+- `advance_date`: move the sandbox date to the first day of the next month by writing the
+  run-time clock file data/clock.yaml, which git ignores, so the running loop starts the
+  report of the month that just ended by itself. The tracked rules file is never written.
+  The tour removes the clock file when it ends, also on SIGTERM; a reset removes it too.
 - `confirm`: HR confirms the first proposed slot of the scenario's chat session, through the
   same write the portal's Confirm button makes. A `live` scene with `part: 1` drops only the
   ask, so the two turns of a meeting are two scenes.
@@ -205,7 +206,7 @@ class Tour:
     sleep: Callable[[float], None] = time.sleep
     clock: Callable[[], float] = time.monotonic
     loop: Any = None
-    rules_text: str | None = None
+    moved_date: bool = False
     ran: dict[str, dict[str, Any]] = field(default_factory=dict)
     dropped: set[str] = field(default_factory=set)
 
@@ -240,9 +241,11 @@ class Tour:
             trace.append("tour_finished", set=self.set_name, dry_run=self.dry_run)
         finally:
             self.end_loop()
-            if self.rules_text is not None:
-                # A date move edited the rules file: put it back as it was.
-                (self.root / "rules" / "rules.yaml").write_text(self.rules_text, encoding="utf-8")
+            if self.moved_date:
+                # A date move wrote the run-time clock file: remove it, so the date is back.
+                from handover.policy.rules import run_clock_path
+
+                run_clock_path(self.root).unlink(missing_ok=True)
             trace.close()
         self.out("tour finished")
         return 0
@@ -432,25 +435,23 @@ class Tour:
 
     def advance_date(self, deadline: float) -> dict[str, Any]:
         """Move the sandbox date into the next month and wait for the loop to build the
-        report of the month that just ended, with nobody pressing anything. The rules file
-        is put back when the tour ends.
+        report of the month that just ended, with nobody pressing anything. The new date is
+        written to the run-time clock file data/clock.yaml, which git ignores, and never to
+        the rules file. The tour removes the file when it ends, and a reset removes it too.
 
         Two conditions are waited for in the open. First, the loop has looked at the date once:
         its first look in a new workspace only records the month, so a date moved before it
         would never start a report. Second, the heartbeat names a new success for the month
         that ended. The wait ends with an error when the loop stops or the time runs out."""
-        import re
         from datetime import date
 
         from handover.agent.report_store import CURSOR_MARK
-        from handover.policy.rules import read_clock
+        from handover.policy.rules import read_clock, run_clock_path, write_run_clock
         from handover.portal import reports
         from handover.portal.workspace import Workspace
 
         path = self.root / "rules" / "rules.yaml"
-        text = path.read_text(encoding="utf-8")
-        self.rules_text = self.rules_text if self.rules_text is not None else text
-        current = date.fromisoformat(read_clock(path).today)
+        current = date.fromisoformat(read_clock(path, run_clock=run_clock_path(self.root)).today)
         moved = date(current.year + (current.month == 12), current.month % 12 + 1, 1)
         ended = f"{current.year}-{current.month:02d}"
         ws = Workspace.at(self.root)
@@ -460,8 +461,8 @@ class Tour:
             WAIT_S,
         )
         before = reports.read_heartbeat(ws).get("last_success_run_id")
-        pattern = re.compile(r'(^clock:\n(?:[ \t].*\n)*?[ \t]+today:[ \t]*)"[^"]*"', re.M)
-        path.write_text(pattern.sub(rf'\1"{moved.isoformat()}"', text, count=1), encoding="utf-8")
+        self.moved_date = True
+        write_run_clock(self.root, moved.isoformat())
         beat: dict[str, Any] = {}
 
         def reported() -> bool:

@@ -1,0 +1,14 @@
+{
+ "call_id": "c-0049",
+ "data": {
+  "employee_id": "E007",
+  "found": true,
+  "leave_record": null,
+  "leave_type": "[redacted n=6 sha=ee5e2878]",
+  "leave_year": 2026,
+  "remaining_days": 3,
+  "uses_balance": true
+ },
+ "obs_id": "o-0037",
+ "truncated": false
+}

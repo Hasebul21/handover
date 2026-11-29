@@ -27,6 +27,7 @@ PROMPTS = [
     "P-EXT-MEET",
     "P-EXT-REPORT",
     "P-REPAIR",
+    "P-REREAD",
     "P-ROUTE",
 ]
 
@@ -64,7 +65,7 @@ def hashes(**changed):
     return base
 
 
-def test_the_current_prompts_are_the_eight_prompt_ids():
+def test_the_current_prompts_are_the_nine_prompt_ids():
     assert sorted(prompt_log.current_hashes()) == PROMPTS
 
 
@@ -81,7 +82,7 @@ def test_the_first_run_logs_every_prompt_with_no_score_before(tmp_path):
     assert {r.before for r in rows} == {"none, first row"}
     assert {r.after for r in rows} == {score(TOTAL - 6)}
     assert {r.decision for r in rows} == {"kept"}
-    assert log.read_text().count("\n| P-") == 8
+    assert log.read_text().count("\n| P-") == 9
 
 
 def test_an_unchanged_prompt_adds_no_row(tmp_path):
@@ -161,7 +162,7 @@ def test_the_command_appends_rows_and_says_what_it_did(tmp_path, capsys):
     log = tmp_path / "log.md"
     code = main(["prompt-log", "--log", str(log), "--report", str(report(tmp_path))])
     out = capsys.readouterr().out
-    assert code == 0 and "8 rows" in out
+    assert code == 0 and "9 rows" in out
 
 
 def test_the_command_exits_with_an_error_for_a_change_with_no_report(tmp_path, capsys):

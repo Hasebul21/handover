@@ -135,8 +135,9 @@ def test_a_documented_survivor_names_a_setting_that_no_code_reads_while_the_rows
         mutants = mutation.mutants_for(rule_id, document)
         if any(mutation.setting_key(m.path) in reads for m in mutants):
             read.append(rule_id)
-    # INFO-02 is documented for another reason: DANGER-04 denies the same writes first.
-    assert sorted(read) == ["INFO-02"]
+    # INFO-02 was documented for another reason until its rule ID came from the setting
+    # (tests/test_rule_reads.py). Every survivor now is a setting no code reads.
+    assert sorted(read) == []
 
 
 def test_the_report_names_the_survivors_and_the_refused_rules_and_prints_the_count():

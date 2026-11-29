@@ -22,3 +22,4 @@ One row each time a prompt changes and the held-out set was run. The held-out se
 | P-EXT-REPORT | `5fee43846bb26c874fb6b6ada36b6927c7a62d0759fc1c15cb0590a178c254ba` | none, first row | 100.0% (45 of 45) | kept | tests/results/2026-11-29T0927-held-out-live-final/eval-live.json |
 | P-REPAIR | `c939fe5e4190680566d1b9a11e75ab429e71c6bf844787b706d65245e0eaf4c5` | none, first row | 100.0% (45 of 45) | kept | tests/results/2026-11-29T0927-held-out-live-final/eval-live.json |
 | P-ROUTE | `e12d8a009a648557080d6145dad12551246da4ac0a07e11be0e77bee03231ce2` | none, first row | 100.0% (45 of 45) | kept | tests/results/2026-11-29T0927-held-out-live-final/eval-live.json |
+| P-REREAD | `a0147ed16c2841e6338c6e346c909ec0a2ffdff678a12f9edb3d77b90f2c2775` | 100.0% (45 of 45) | 100.0% (45 of 45) | kept | tests/results/2026-11-29T1840-live-failures/held-out/eval-live.json |

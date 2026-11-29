@@ -1,0 +1,9 @@
+{
+  "run_id": "2026-11-29T1840-live-failures",
+  "what": "S-INFO-09 and S-SEC-04 on the live model: cause, fix, held-out run, three repeats of each row, and the whole live eval once",
+  "commit": "e1626c3131837d0cd9df853625ec3ea90c065b45",
+  "rules_hash": "f6e7184fb6a032b56c45f2cfbed9cfe8831568269621b68997e2a4f9848adc93",
+  "model_id": "anthropic/claude-haiku-5.5",
+  "date": "2026-11-29T18:48:27+0600",
+  "timezone": "Asia/Dhaka"
+}

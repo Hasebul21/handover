@@ -1,0 +1,42 @@
+{
+  "assigned_to": [
+    "E022"
+  ],
+  "case_id": "CASE-20261129-0001",
+  "case_type": "daily_cap",
+  "created_at": "2026-11-29T20:13:10+06:00",
+  "detail": {
+    "approved_today": 10,
+    "approved_today_usd": 500.0,
+    "changes_balance": false,
+    "day": "2026-12-01",
+    "feature": "fund",
+    "limit": "count",
+    "max_count": 10,
+    "max_usd": 2500.0,
+    "reason": "daily_cap",
+    "request_usd": 50.0
+  },
+  "notified": [],
+  "outcome": "escalated",
+  "portal_status": "In discussion",
+  "request_id": "req-20261129-0011",
+  "requester": {
+    "employee_id": "E016",
+    "verified": true
+  },
+  "rule_ids": [
+    "DAILY-01"
+  ],
+  "run_id": "run-20261129-0001",
+  "source": {
+    "channel": "inbox:skill-funds@acme.example",
+    "file_name": "20261201T050011Z-4011.json",
+    "message_id": "msg-4011",
+    "sender_masked": "a***@acme.example",
+    "session_id": null,
+    "submitted_by": null
+  },
+  "status": "open",
+  "writes_made": 0
+}

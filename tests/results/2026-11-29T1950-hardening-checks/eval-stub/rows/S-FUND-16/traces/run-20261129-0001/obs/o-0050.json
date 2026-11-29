@@ -1,0 +1,14 @@
+{
+ "call_id": "c-0059",
+ "data": {
+  "employee_id": "E014",
+  "found": true,
+  "fund_year": 2026,
+  "ledger_row": null,
+  "limit_cents": 100000,
+  "remaining_cents": 100000,
+  "spent_cents": 0
+ },
+ "obs_id": "o-0050",
+ "truncated": false
+}

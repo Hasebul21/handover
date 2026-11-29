@@ -17,6 +17,7 @@ from typing import Any
 
 from handover import clock
 from handover.agent.chat import DECISIONS, MONTH, PROPOSAL_ID, SLOT_ID
+from handover.policy.rules import run_clock_path
 from handover.portal.live import live_run, loop_active
 from handover.portal.viewer import BadQuery, NotFound
 from handover.portal.workspace import Workspace, rows
@@ -245,6 +246,8 @@ def reset(ws: Workspace, *, attendance_last: date | None = None) -> dict[str, An
             moved.append(name.replace("/", " "))
     for name in MOVED_ON_RESET:
         (ws.root / name).mkdir(parents=True, exist_ok=True)
+    # A date moved by a tour that was killed before it could clean up: back to the rules date.
+    run_clock_path(ws.root).unlink(missing_ok=True)
     rules = ws.rules()
     for db in (ws.sandbox_db, ws.state_db):
         if db.exists():

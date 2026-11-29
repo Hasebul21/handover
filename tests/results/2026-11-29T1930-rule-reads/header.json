@@ -1,0 +1,8 @@
+{
+  "run_id": "2026-11-29T1930-rule-reads",
+  "what": "handover mutate, every rule, after 17 settings were made read by code and 32 marked fixed_in_code",
+  "commit": "c41ccd34",
+  "model_id": "scripted stub",
+  "date": "2026-11-29T19:27:00+0600",
+  "timezone": "Asia/Dhaka"
+}

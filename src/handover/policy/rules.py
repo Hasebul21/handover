@@ -124,15 +124,49 @@ class _UniqueKeyLoader(yaml.SafeLoader):
 CLOCK_BLOCK = re.compile(r"^clock:[ \t]*\n((?:[ \t]+\S.*\n|[ \t]*\n)+)", re.MULTILINE)
 
 
-def read_clock(path: Path | str, fallback: Any = None) -> Any:
-    """The `clock` section of the rules file as it is on disk now, and nothing else.
+# A moved sandbox date, written at run time by the tour's date move. It is under data/, which
+# git ignores, so moving the date never changes a tracked file. A reset removes it.
+RUN_CLOCK = Path("data") / "clock.yaml"
 
-    The sandbox date is not policy. It can move while the agent and the portal run, so each
-    poll reads it again. Every other rule is read once, at start-up. When the section cannot
-    be read, `fallback` (the section read at start-up) is returned.
+
+def run_clock_path(root: Path | str) -> Path:
+    return Path(root) / RUN_CLOCK
+
+
+def write_run_clock(root: Path | str, today: str) -> Path:
+    """Move the sandbox date by writing the run-time clock file, replacing it in one step."""
+    path = run_clock_path(root)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_suffix(".yaml.tmp")
+    temp.write_text(f'mode: fixed\ntoday: "{today}"\n', encoding="utf-8")
+    temp.replace(path)
+    return path
+
+
+def _read_run_clock(path: Path) -> Any:
+    from handover.policy.schema import Clock
+
+    try:
+        return Clock(**yaml.safe_load(path.read_text(encoding="utf-8")))
+    except (OSError, ValueError, TypeError, yaml.YAMLError, ValidationError):
+        return None
+
+
+def read_clock(path: Path | str, fallback: Any = None, *, run_clock: Path | None = None) -> Any:
+    """The sandbox clock as it is on disk now, and nothing else.
+
+    The run-time clock file `run_clock` (data/clock.yaml) wins when it exists and reads as a
+    clock. Otherwise it is the `clock` section of the rules file. The sandbox date is not
+    policy. It can move while the agent and the portal run, so each poll reads it again. Every
+    other rule is read once, at start-up. When neither can be read, `fallback` (the section
+    read at start-up) is returned.
     """
     from handover.policy.schema import Clock
 
+    if run_clock is not None and run_clock.is_file():
+        moved = _read_run_clock(run_clock)
+        if moved is not None:
+            return moved
     try:
         text = Path(path).read_text(encoding="utf-8") + "\n"
         found = CLOCK_BLOCK.search(text)

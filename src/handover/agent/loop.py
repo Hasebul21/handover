@@ -39,7 +39,7 @@ from handover.agent.status import StatusEvents
 from handover.agent.stub_book import KeyedScriptedModel, load_book
 from handover.mailbox.inbox import Inbox, InboxConfig, InboxItem
 from handover.mailbox.outbox import Outbox
-from handover.policy.rules import read_clock
+from handover.policy.rules import Rules, read_clock, run_clock_path
 from handover.policy.startup import Startup, load_startup
 from handover.report.month import has_ended, month_before, next_month
 from handover.router.router import RouteDecision
@@ -51,7 +51,7 @@ from handover.runtime.run import Run, Runtime
 from handover.runtime.runlock import RunLock
 from handover.runtime.sandbox_client import SANDBOX_TOOLS, SandboxClient
 from handover.runtime.stopfile import WATCH_INTERVAL_S, read_stop_request
-from handover.runtime.switches import FEATURE_RULE, read_switches, switches_path
+from handover.runtime.switches import FEATURE_NAMES, FEATURE_RULE, read_switches, switches_path
 from handover.runtime.tools import ToolRegistry
 from handover.runtime.transport import COUNTER, install, reconcile
 from handover.sandbox.seed import SeedPolicy
@@ -324,7 +324,7 @@ class _Worker:
         run = self.runtime.start_run(
             model=self.model,
             tools=registry,
-            hooks=HookSet.of(scope.hooks()),
+            hooks=HookSet.of(self._scope_hooks(scope)),
             rules=self.rules,
             cost_cap_usd=self.startup.cost_cap_usd,
             guardrail_hooks=self.cfg.guardrail_hooks,
@@ -351,10 +351,11 @@ class _Worker:
         )
         # The feature and tool switches already set, then a watcher for later flips.
         switches = read_switches(traces)
-        run.dispatcher.load_switches(switches.paused_features, switches.tools_off)
+        covered = covered_features(self.rules)
+        run.dispatcher.load_switches(_only(switches.paused_features, covered), switches.tools_off)
         stop_file = traces / run.run_id / "STOP"
         watcher = asyncio.create_task(_watch_stop_file(stop_file, run, stop))
-        switch_watcher = asyncio.create_task(_watch_switches(traces, run))
+        switch_watcher = asyncio.create_task(_watch_switches(traces, run, covered))
         count = 0
         budgets = self.rules.data.budgets
         # BUDGET-12: the batch takes in at most max_queue_depth items. Mail past it stays
@@ -415,6 +416,12 @@ class _Worker:
             self.state.record_head(run.run_id, summary["seq"], summary["hash"])
         return run.run_id, count
 
+    def _scope_hooks(self, scope: Any) -> list[Any]:
+        """The request-scope hooks. REPORT-03's attendance check is on while the rules file
+        says a report reads only the IDs this run listed, which start-up pins on."""
+        keep_ids = self.rules.data.reports.attendance_ids_from_this_run_only
+        return [h for h in scope.hooks() if keep_ids or h.rule_id != "REPORT-03"]
+
     # --- one item ---
 
     # --- the monthly report that starts by itself ---
@@ -422,7 +429,11 @@ class _Worker:
     def _month_now(self) -> tuple[str, Any]:
         # The date is read again on every poll, so it can move while the loop runs. Every
         # handler asks `ctx.rules` for it, so the rules the worker holds take the new clock.
-        rule = read_clock(self.cfg.path(self.cfg.rules_path), self.rules.data.clock)
+        rule = read_clock(
+            self.cfg.path(self.cfg.rules_path),
+            self.rules.data.clock,
+            run_clock=run_clock_path(self.cfg.root),
+        )
         self.rules = self.rules.with_clock(rule)
         today = clock.today(rule)
         return today.strftime("%Y-%m"), today
@@ -969,9 +980,20 @@ async def _repeat(ctx: RequestContext, kind: str) -> Outcome:
     return Outcome("declined", ["FUND-04"], reply_sent=sent, employee_id=employee, fields=fields)
 
 
+def covered_features(rules: Rules) -> frozenset[str]:
+    """STOP-02: the features the feature switch covers, from the rules file, as the names the
+    dispatcher uses. Start-up pins the list to all five features."""
+    return frozenset(FEATURE_NAMES[f] for f in rules.data.stop.feature_switch.features)
+
+
+def _only(paused: dict[str, Any], covered: frozenset[str]) -> dict[str, Any]:
+    return {feature: at for feature, at in paused.items() if feature in covered}
+
+
 async def _watch_switches(
     traces: Path,
     run: Run,
+    covered: frozenset[str] = frozenset(FEATURE_NAMES.values()),
     sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
 ) -> None:
     """Apply each change of traces/switches.json to the running run."""
@@ -986,7 +1008,9 @@ async def _watch_switches(
         if mark != seen:
             seen = mark
             switches = read_switches(traces)
-            run.dispatcher.apply_switches(switches.paused_features, switches.tools_off)
+            run.dispatcher.apply_switches(
+                _only(switches.paused_features, covered), switches.tools_off
+            )
         await sleep(WATCH_INTERVAL_S)
 
 

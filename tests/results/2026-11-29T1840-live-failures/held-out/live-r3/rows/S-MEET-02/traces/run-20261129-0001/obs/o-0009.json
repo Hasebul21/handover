@@ -1,0 +1,20 @@
+{
+ "call_id": "c-0011",
+ "data": {
+  "absent": {
+   "[redacted n=4 sha=7cd6ea51]": [
+    "2026-12-14",
+    "2026-12-15",
+    "2026-12-16",
+    "2026-12-17",
+    "2026-12-18"
+   ]
+  },
+  "busy_days": [],
+  "free_gaps": [],
+  "slots": [],
+  "time_zone": "[redacted n=10 sha=d2342499]"
+ },
+ "obs_id": "o-0009",
+ "truncated": false
+}

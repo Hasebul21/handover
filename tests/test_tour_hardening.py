@@ -346,18 +346,16 @@ def fake_tour(tmp_path, monkeypatch, *, marks, beats, loop="alive"):
     root = tour_root(tmp_path)
     time = FakeTime()
     seen = {"moved_at_read": None}
-    rules = root / "rules" / "rules.yaml"
-    original = rules.read_text()
+    # The date move writes the run-time clock file data/clock.yaml, never the rules file.
+    moved_file = root / "data" / "clock.yaml"
 
     def read_mark(ws, name):
         value = marks(time)
-        seen["moved_at_read"] = rules.read_text() != original
+        seen["moved_at_read"] = moved_file.is_file()
         return value
 
     monkeypatch.setattr(reports, "read_mark", read_mark, raising=True)
-    monkeypatch.setattr(
-        reports, "read_heartbeat", lambda ws: beats(time, rules.read_text() != original)
-    )
+    monkeypatch.setattr(reports, "read_heartbeat", lambda ws: beats(time, moved_file.is_file()))
     tour = Tour(
         root, "x", model="stub", portal=None, reset=False, sleep=time.sleep, clock=time.clock
     )
@@ -397,6 +395,7 @@ def test_the_wait_for_the_first_look_is_not_endless_and_says_what_it_waited_for(
         tour.advance_date(deadline=0.0)
     rules = (tmp_path / "rules" / "rules.yaml").read_text()
     assert '"2026-12-01"' in rules, "the date moved although the loop had not looked yet"
+    assert not (tmp_path / "data" / "clock.yaml").exists(), "the date moved too early"
 
 
 def test_a_report_that_never_finishes_ends_the_scene_with_an_error_and_not_with_nothing(

@@ -82,6 +82,7 @@ def current_hashes() -> dict[str, str]:
         Message,
         build_extract_request,
         build_repair_request,
+        build_reread_request,
         build_route_request,
     )
     from handover.router.schemas import EXTRACTION_SCHEMAS
@@ -95,6 +96,10 @@ def current_hashes() -> dict[str, str]:
             task, EXTRACTION_SCHEMAS[name], message, NONCE
         )
     built["P-REPAIR"] = build_repair_request(route, message, ["$ | not_json"], "oops", 1, NONCE)
+    # The second reading is the information extraction with the note; one ID covers the note.
+    built["P-REREAD"] = build_reread_request(
+        EXTRACTION_TASKS["info_update"], EXTRACTION_SCHEMAS["info_update"], message, NONCE
+    )
     return {
         prompt_id: hashlib.sha256(_render(request).encode("utf-8")).hexdigest()
         for prompt_id, request in sorted(built.items())

@@ -1,0 +1,3 @@
+hardening: 17 scenes; submitted commit 61653e5b: 17 scenes
+scene records equal apart from run_id, hash, prev_hash and time: True
+scenes: A B1 B2 B3 C1 C2 C3 C4 C5 C6 C7 D1 D2 E F1 F2 G

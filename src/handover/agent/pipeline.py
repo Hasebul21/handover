@@ -151,7 +151,10 @@ async def after_route(ctx: Ctx, decision: RouteDecision, excluded: str | None) -
         return await escalate(
             ctx, None, ["ROUTE-05"], {"reason": "wrong_route_twice", "route": route}
         )
-    if route == DANGER:
+    if not ctx.rules.data.routes.authorisation.get(route):
+        # ROUTE-04: a route that no one may use runs no handler; it is declined.
+        outcome = await not_built(ctx, route)
+    elif route == DANGER:
         outcome = await handle_danger(ctx)
     elif route == "fund_request":
         outcome = await handle_fund(ctx)
@@ -171,7 +174,8 @@ async def after_route(ctx: Ctx, decision: RouteDecision, excluded: str | None) -
     if not outcome.wrong_route:
         outcome.route = outcome.route or route
         return outcome
-    if excluded is not None:
+    if excluded is not None or ctx.rules.data.routes.wrong_route_retries < 1:
+        # ROUTE-05: one more routing at most; with no retry left the request escalates.
         return await escalate(
             ctx, None, ["ROUTE-05"], {"reason": "wrong_route_twice", "route": route}
         )

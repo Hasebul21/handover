@@ -196,16 +196,18 @@ class RequestContext:
         if not result.ok:
             return Identity(checked=False)
         data = result.value
+        # ID-02: the claimed ID must be the address owner's own. The rules file pins this on.
+        must_match = self.rules.data.routes.identity.id_must_match_address
         identity = Identity(
             checked=True,
-            verified=bool(data["verified"]),
+            verified=bool(data["verified"] if must_match else data["address_on_record"]),
             address_on_record=bool(data["address_on_record"]),
             sender=_plain(data.get("sender")),
             claimed_id=claimed,
             claimed=_plain(data.get("claimed")),
             mentioned_on_record=[str(m) for m in data.get("mentioned_on_record") or []],
         )
-        if claimed is not None and not EMPLOYEE_ID_SHAPE.fullmatch(claimed):
+        if must_match and claimed is not None and not EMPLOYEE_ID_SHAPE.fullmatch(claimed):
             identity.verified = False  # a claim that is no ID resolves to nobody (ID-02)
         if identity.verified and identity.sender:
             self.scope.bind_employee(self.request_id, identity.sender["employee_id"])
@@ -438,7 +440,8 @@ def pick_approvers(rules: Rules, case_type: str, requester: str | None) -> list[
         member.employee_id for member in approvers.pool
     ]
     count = case.count if case is not None else 1
-    return [person for person in pool if person != requester][:count]
+    excluded = requester if approvers.requester_excluded else None
+    return [person for person in pool if person != excluded][:count]
 
 
 def _plain(value: Any) -> dict[str, Any] | None:

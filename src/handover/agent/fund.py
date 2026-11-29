@@ -72,13 +72,16 @@ async def handle_fund(ctx: Ctx) -> Outcome:
     currency = _currency(fields.get("currency"))
     if currency is not None and currency != fund.currency:
         return await needs(ctx, identity, "currency", "FUND-03", ROUTE)
+    # FUND-05: the facts a request must state come from the rules file, which must name all
+    # three (amount, currency, course); a missing one asks the sender and writes nothing.
+    need = set(fund.needs_info_when)
     amount_raw = fields.get("amount")
-    if amount_raw is None:
+    if amount_raw is None and "amount" in need:
         return await needs(ctx, identity, "amount", "FUND-05", ROUTE)
-    if currency is None:
+    if currency is None and "currency" in need:
         return await needs(ctx, identity, "currency", "FUND-05", ROUTE)
     course = fields.get("course_name")
-    if course is None or not str(course).strip():
+    if (course is None or not str(course).strip()) and "course" in need:
         return await needs(ctx, identity, "course", "FUND-05", ROUTE)
     try:
         amount = money(amount_raw)
@@ -172,6 +175,12 @@ async def handle_fund(ctx: Ctx) -> Outcome:
             return None if row_ok and remaining_ok else "read_back_mismatch"
         return None
 
+    if not fund.ledger.read_back:
+        # FUND-06: a ledger write counts only when a read-back proves it. The rules file pins
+        # the read-back on; with it off, nothing is written and HR gets a case.
+        return await fail_tool(
+            ctx, identity, route=ROUTE, rule="FUND-06", stage="read_back_off", phrase="passed_to_hr"
+        )
     result = await commit(ctx, plan, check)
     plan_data = result.data
     # Count the effect as soon as the write is known to have landed, before any later step can

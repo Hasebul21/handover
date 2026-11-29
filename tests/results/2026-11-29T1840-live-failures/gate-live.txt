@@ -1,0 +1,2 @@
+gate passed: 2 scenarios failed and the limit is 2 (live layer)
+exit 0

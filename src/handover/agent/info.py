@@ -167,7 +167,8 @@ async def _number_check(
         if data.get("held_by_other"):
             return FieldCheck(check.field, "held", "INFO-03", "conflict"), "INFO-03"
         return check, "INFO-03"
-    if data.get("own_number"):
+    own_allowed = ctx.rules.data.info_update.emergency_contact.may_equal_own_mobile
+    if data.get("own_number") and not own_allowed:
         return FieldCheck(check.field, "held", "INFO-04", "equals_own_mobile"), "INFO-04"
     return check, "INFO-04"
 
@@ -232,6 +233,12 @@ async def _write(
     held: list[FieldCheck],
     rules_hit: list[str],
 ) -> Outcome:
+    if not ctx.rules.data.info_update.history.keep_old_value:
+        # INFO-08: every write keeps the old value in a history row. The rules file pins this
+        # on; with it off, nothing is written and HR gets a case.
+        return await fail_tool(
+            ctx, target, route=ROUTE, rule="INFO-08", stage="history_off", phrase="passed_to_hr"
+        )
     target_id = target.sender["employee_id"]
     key = ctx.incoming.key
     plan = Plan(
