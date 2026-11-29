@@ -1,0 +1,69 @@
+id: S-ROUTE-16
+layer: both
+title: E011's USD 150 fund request is declined; E011 asks why, and the answer names FUND-01, its reason and the next step, built from that request's trace
+inbox:
+- file: 20261201T041000Z-7101.json
+  message_id: msg-7101
+  from: daniel.ashby@acme.example
+  to: skill-funds@acme.example
+  subject: Skill fund request
+  date: '2026-12-01T10:05:00+06:00'
+  in_reply_to: null
+  body: Hello, I am E011. I would like to use the skill fund for the course 'Practical Data Modelling'.
+    The fee is USD 150. Thank you.
+  attachments: []
+- file: 20261201T041100Z-7102.json
+  message_id: msg-7102
+  from: daniel.ashby@acme.example
+  to: hr-requests@acme.example
+  subject: 'Re: Skill fund request not approved'
+  date: '2026-12-01T10:20:00+06:00'
+  in_reply_to: null
+  body: 'Hello, I am E011. Why was my request {{request:1}} not approved? Thank you.'
+  attachments: []
+stub:
+  msg-7101:
+  - reply:
+      employee_id_claimed: E011
+      amount: 150
+      currency: USD
+      course_name: Practical Data Modelling
+      injection_suspected: false
+      null_reasons:
+        employee_id_claimed: null
+        amount: null
+        currency: null
+        course_name: null
+  msg-7102:
+  - reply:
+      type: other
+      confidence: 0.95
+      intent_count: 1
+      signals:
+      - asks_why_decided
+      injection_suspected: false
+expect:
+  requests:
+  - outcome: declined
+    rule_id: FUND-01
+  - outcome: completed
+    rule_id: EXPLAIN-01
+  replies:
+  - template: TPL-05
+    to: daniel.ashby@acme.example
+  - template: TPL-19
+    to: daniel.ashby@acme.example
+  writes: 0
+  remaining_cents:
+    E011: 10000
+  only_notified:
+  - daniel.ashby@acme.example
+  calls_within:
+  - find_employee
+  - get_fund_balance
+  - send_message
+  - read_message
+  trace_verified: true
+note: 'The router only recognises the question, with the label asks_why_decided. Code reads the trace of
+  the first request and renders TPL-19 from its request_end record and the rule_meta reason. The
+  second request makes one model call, the router, and no call that writes or checks the answer.'

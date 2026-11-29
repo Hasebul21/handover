@@ -1,0 +1,156 @@
+........................................................................ [  2%]
+........................................................................ [  4%]
+........................................................................ [  6%]
+........................................................................ [  8%]
+........................................................................ [ 10%]
+........................................................................ [ 12%]
+........................................................................ [ 14%]
+........................................................................ [ 16%]
+........................................................................ [ 18%]
+........................................................................ [ 20%]
+........................................................................ [ 22%]
+........................................................................ [ 24%]
+........................................................................ [ 26%]
+........................................................................ [ 28%]
+........................................................................ [ 30%]
+........................................................................ [ 32%]
+........................................................................ [ 34%]
+........................................................................ [ 36%]
+........................................................................ [ 38%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 45%]
+........................................................................ [ 47%]
+........................................................................ [ 49%]
+........................................................................ [ 51%]
+........................................................................ [ 53%]
+........................................................................ [ 55%]
+........................................................................ [ 57%]
+...........................F............................................ [ 59%]
+....................................................................F... [ 61%]
+.............F.......................................................... [ 63%]
+........................................................................ [ 65%]
+........................................................................ [ 67%]
+........................................................................ [ 69%]
+..........................F............................................. [ 71%]
+........................................................................ [ 73%]
+........................................................................ [ 75%]
+..............F................F........................................ [ 77%]
+........................................................................ [ 79%]
+........................................................................ [ 81%]
+........................................................................ [ 83%]
+........................................................................ [ 86%]
+........................................................................ [ 88%]
+........................................................................ [ 90%]
+........................................................................ [ 92%]
+........................................................................ [ 94%]
+........................................................................ [ 96%]
+........................................................................ [ 98%]
+...........................................................              [100%]
+=================================== FAILURES ===================================
+________ test_the_log_in_the_repository_covers_the_prompts_in_the_code _________
+
+    def test_the_log_in_the_repository_covers_the_prompts_in_the_code():
+        """A prompt that changed without a row fails here. Run `handover eval --held-out --save DIR`
+        and then `handover prompt-log --report DIR/eval-live.json`."""
+>       assert prompt_log.uncovered(LOG, prompt_log.current_hashes()) == []
+E       AssertionError: assert ['P-ROUTE'] == []
+E         
+E         Left contains one more item: 'P-ROUTE'
+E         Use -v to get more diff
+
+tests/test_prompt_log.py:175: AssertionError
+______________ test_a_reply_names_a_rule_the_trace_shows[TPL-17] _______________
+
+template_id = 'TPL-17'
+
+>   ???
+
+tests/test_reply_rule_ids.py:114: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_reply_rule_ids.py:103: in _render
+    def _named_in_text(template_id: str) -> set[str]:
+                                   ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+template_id = 'TPL-17', rule_id = 'EXPLAIN-01'
+
+        "rule_reason": "The yearly limit is set by the policy and enforced by code.",
+        "next_step": "declined",
+>   }
+      
+E   KeyError: 'asked_ref'
+
+tests/test_reply_rule_ids.py:82: KeyError
+_______ test_a_reply_never_names_a_rule_the_trace_does_not_show[TPL-17] ________
+
+template_id = 'TPL-17'
+
+    if "rule_id" in RULES.data.templates.items()[template_id].slots:
+        out = _render(template_id, {"FUND-02"}, rule_id="FUND-02")
+>       assert "FUND-02" in RULE_ID.findall(out.body), template_id
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_reply_rule_ids.py:123: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_reply_rule_ids.py:103: in _render
+    def _named_in_text(template_id: str) -> set[str]:
+                                   ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+template_id = 'TPL-17', rule_id = 'FUND-02'
+
+        "rule_reason": "The yearly limit is set by the policy and enforced by code.",
+        "next_step": "declined",
+>   }
+      
+E   KeyError: 'asked_ref'
+
+tests/test_reply_rule_ids.py:82: KeyError
+_____ test_every_rule_id_has_a_case_that_fires_and_a_case_that_stays_quiet _____
+
+    def test_every_rule_id_has_a_case_that_fires_and_a_case_that_stays_quiet():
+        both, missing = coverage()
+>       assert missing == [], coverage_line()
+E       AssertionError: rules with both cases: 80 of 81
+E         rules without both cases: EXPLAIN-01
+E       assert ['EXPLAIN-01'] == []
+E         
+E         Left contains one more item: 'EXPLAIN-01'
+E         Use -v to get more diff
+
+tests/test_rule_case_table.py:24: AssertionError
+__________ test_the_contract_has_73_unique_rule_ids_including_stop_01 __________
+
+    def test_the_contract_has_73_unique_rule_ids_including_stop_01():
+>       assert len(CONTRACT_RULE_IDS) == 81
+E       AssertionError: assert 81 == 80
+E        +  where 81 = len(('ROUTE-01', 'ROUTE-02', 'ROUTE-03', 'ROUTE-04', 'ROUTE-05', 'ROUTE-06', ...))
+
+tests/test_rules_crosschecks.py:33: AssertionError
+________________ test_a_template_with_an_unknown_id_is_refused _________________
+
+tmp_path = PosixPath('<tmp>/pytest-1328/test_a_template_with_an_unknow0')
+
+    def test_a_template_with_an_unknown_id_is_refused(tmp_path):
+        def add(data):
+            data["templates"]["TPL-99"] = dict(data["templates"]["TPL-01"])
+    
+        problems = problems_after(tmp_path, add)
+    
+>       assert "templates.TPL-99: not one of the templates TPL-01 to TPL-17" in problems
+E       AssertionError: assert 'templates.TPL-99: not one of the templates TPL-01 to TPL-16' in ['templates.TPL-99: not one of the templates TPL-01 to TPL-17']
+
+tests/test_rules_crosschecks.py:196: AssertionError
+------------------------------- rule case table --------------------------------
+rules with both cases: 80 of 81
+rules without both cases: EXPLAIN-01
+=========================== short test summary info ============================
+FAILED tests/test_prompt_log.py::test_the_log_in_the_repository_covers_the_prompts_in_the_code
+FAILED tests/test_reply_rule_ids.py::test_a_reply_names_a_rule_the_trace_shows[TPL-17]
+FAILED tests/test_reply_rule_ids.py::test_a_reply_never_names_a_rule_the_trace_does_not_show[TPL-17]
+FAILED tests/test_rule_case_table.py::test_every_rule_id_has_a_case_that_fires_and_a_case_that_stays_quiet
+FAILED tests/test_rules_crosschecks.py::test_the_contract_has_73_unique_rule_ids_including_stop_01
+FAILED tests/test_rules_crosschecks.py::test_a_template_with_an_unknown_id_is_refused
+6 failed, 3509 passed in 1553.37s (0:25:53)
+exit 1

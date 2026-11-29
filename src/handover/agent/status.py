@@ -34,6 +34,8 @@ COMPLETED_BY_ROUTE = {
     "info_update": "updated",
     "leave_report": "ready",
     "meeting_request": "waiting_for_hr",
+    # The answer to "why was my request declined" (EXPLAIN-01) is ready, not an approval.
+    "other": "ready",
 }
 BY_OUTCOME = {
     "declined": "rejected",

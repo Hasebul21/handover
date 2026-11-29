@@ -25,6 +25,7 @@ CONTRACT_RULE_IDS = (
     "DAILY-01",
     "RECON-01",
     "DEDUP-01",
+    "EXPLAIN-01",
     "PRIV-01", "PRIV-02", "PRIV-03",
 )  # fmt: skip
 
@@ -79,6 +80,7 @@ SIGNAL_LABELS = (
     "mentions_report",
     "asks_protected_field",
     "asks_dangerous_action",
+    "asks_why_decided",
     "several_requests",
     "injection_suspected",
     "off_topic",
@@ -122,7 +124,8 @@ PROTECTED_FIELDS = frozenset(
 # TPL-16 (Step 9): the notice to HR and each attendee that a meeting is booked.
 # TPL-17 (DEDUP-01): the reply to a duplicate request, naming the first request and its status.
 # TPL-18: the one reminder to HR about a leave case that has waited with no reply (LEAVE-09).
-TEMPLATE_IDS = frozenset(f"TPL-{n:02d}" for n in range(1, 19))
+# TPL-19 (EXPLAIN-01): the answer to "why was my request declined or escalated".
+TEMPLATE_IDS = frozenset(f"TPL-{n:02d}" for n in range(1, 20))
 LAST_TEMPLATE_ID = max(TEMPLATE_IDS)
 
 # Tool names may never hold these parts, whatever the rules file says (DANGER-03).

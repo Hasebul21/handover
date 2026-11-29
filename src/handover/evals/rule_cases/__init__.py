@@ -77,6 +77,7 @@ def all_cases() -> list[Case]:
         budget,
         daily,
         dedupe,
+        explain,
         fund_info,
         leave,
         meeting,

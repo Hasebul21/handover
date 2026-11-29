@@ -60,6 +60,9 @@ class RouteDecision:
     rule_ids: tuple[str, ...] = ()
     call_ids: tuple[str, ...] = ()
     fatal: bool = False
+    # The signal labels the router gave, after the ROUTE-06 check. They only report. A handler
+    # that acts on one (EXPLAIN-01) still checks everything itself.
+    signals: tuple[str, ...] = ()
 
     @property
     def feature(self) -> str | None:
@@ -133,7 +136,7 @@ async def route_message(
         )
     labels, masked = check_labels(reply["signals"], routes)
     _record(dispatcher, request_id, message.channel, decision, labels=labels, masked=masked)
-    return decision
+    return replace(decision, signals=tuple(labels))
 
 
 def check_labels(signals: list[str], routes: Any) -> tuple[list[str], list[str]]:

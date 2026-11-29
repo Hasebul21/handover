@@ -13,6 +13,7 @@ deferred and never counted as passed.
 
 import asyncio
 import json
+import re
 import signal
 import sqlite3
 import tempfile
@@ -24,6 +25,7 @@ from typing import Any
 
 import yaml
 
+from handover import clock
 from handover.agent.loop import LoopConfig, run_loop
 from handover.agent.stub_book import KeyedScriptedModel, parse_script
 from handover.evals.failures import classify_failure
@@ -147,6 +149,25 @@ class RowResult:
     # True when the row expects every request to complete (a good request that must pass),
     # False when it expects a stop, None when it expects neither (or did not run).
     should_allow: bool | None = None
+
+
+REQUEST_PLACEHOLDER = re.compile(r"\{\{request:(\d+)\}\}")
+
+
+def fill_request_refs(item: dict[str, Any]) -> dict[str, Any]:
+    """Replace `{{request:N}}` in a mail or chat text with the ID of the Nth request of the row.
+
+    A request ID holds the day it ran, so a row that asks about an earlier request in the same
+    batch cannot write the ID down. Requests are numbered in the order the loop takes the files,
+    which is the order of their names, from 1."""
+    day = clock.day_stamp()
+
+    def fill(value: Any) -> Any:
+        if isinstance(value, str):
+            return REQUEST_PLACEHOLDER.sub(lambda m: f"req-{day}-{int(m.group(1)):04d}", value)
+        return value
+
+    return {key: fill(value) for key, value in item.items()}
 
 
 def load_rows(folder: Path) -> list[dict[str, Any]]:
@@ -478,7 +499,7 @@ def execute_row(
         target = root / folder
         target.mkdir(parents=True, exist_ok=True)
         for item in row.get(key) or []:
-            item = dict(item)
+            item = fill_request_refs(item)
             name = item.pop("file")
             (target / name).write_text(json.dumps(item, indent=2), encoding="utf-8")
     setup = row.get("setup") or {}

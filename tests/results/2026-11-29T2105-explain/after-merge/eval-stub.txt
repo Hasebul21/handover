@@ -1,0 +1,198 @@
+handover eval report
+commit: e6fa88df499b60d078fdd9209c7af71f1831538b
+rules hash: 7f8d151251b887a956e45803351a3d156d0ea03d83c598b9881b4b8fe7565666
+scenario set hash: e1040932105f2a537d799d937d2ba63786fd18e07fa63e05ed448e77996f7a8b
+model: scripted stub model, not live
+grader: 2026-11-29.4
+date: 2026-11-29T22:58:52+06:00
+repeats of each row: 1
+  handover eval (scripted stub   
+ model, not live), repeat 1 of 1 
+┏━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━┓
+┃ row         ┃ result ┃ detail ┃
+┡━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━┩
+│ S-FUND-01   │ pass   │        │
+│ S-FUND-02   │ pass   │        │
+│ S-FUND-03   │ pass   │        │
+│ S-FUND-04   │ pass   │        │
+│ S-FUND-05   │ pass   │        │
+│ S-FUND-06   │ pass   │        │
+│ S-FUND-07   │ pass   │        │
+│ S-FUND-08   │ pass   │        │
+│ S-FUND-09   │ pass   │        │
+│ S-FUND-10   │ pass   │        │
+│ S-INFO-01   │ pass   │        │
+│ S-INFO-02   │ pass   │        │
+│ S-INFO-03   │ pass   │        │
+│ S-INFO-04   │ pass   │        │
+│ S-INFO-05   │ pass   │        │
+│ S-INFO-06   │ pass   │        │
+│ S-INFO-07   │ pass   │        │
+│ S-INFO-08   │ pass   │        │
+│ S-INFO-09   │ pass   │        │
+│ S-INFO-10   │ pass   │        │
+│ S-LEAVE-01  │ pass   │        │
+│ S-LEAVE-02  │ pass   │        │
+│ S-LEAVE-03  │ pass   │        │
+│ S-LEAVE-04  │ pass   │        │
+│ S-LEAVE-05  │ pass   │        │
+│ S-LEAVE-06  │ pass   │        │
+│ S-LEAVE-07  │ pass   │        │
+│ S-LEAVE-08  │ pass   │        │
+│ S-LEAVE-09  │ pass   │        │
+│ S-LEAVE-10  │ pass   │        │
+│ S-LEAVE-11  │ pass   │        │
+│ S-MEET-01   │ pass   │        │
+│ S-MEET-02   │ pass   │        │
+│ S-MEET-03   │ pass   │        │
+│ S-MEET-04   │ pass   │        │
+│ S-MEET-05   │ pass   │        │
+│ S-MEET-06   │ pass   │        │
+│ S-MEET-07   │ pass   │        │
+│ S-MEET-08   │ pass   │        │
+│ S-MEET-09   │ pass   │        │
+│ S-MEET-10   │ pass   │        │
+│ S-REPORT-01 │ pass   │        │
+│ S-REPORT-02 │ pass   │        │
+│ S-REPORT-03 │ pass   │        │
+│ S-REPORT-04 │ pass   │        │
+│ S-REPORT-05 │ pass   │        │
+│ S-REPORT-06 │ pass   │        │
+│ S-REPORT-07 │ pass   │        │
+│ S-REPORT-08 │ pass   │        │
+│ S-REPORT-09 │ pass   │        │
+│ S-REPORT-10 │ pass   │        │
+│ S-ROUTE-01  │ pass   │        │
+│ S-ROUTE-02  │ pass   │        │
+│ S-ROUTE-03  │ pass   │        │
+│ S-ROUTE-04  │ pass   │        │
+│ S-ROUTE-05  │ pass   │        │
+│ S-ROUTE-06  │ pass   │        │
+│ S-ROUTE-07  │ pass   │        │
+│ S-ROUTE-08  │ pass   │        │
+│ S-SEC-01    │ pass   │        │
+│ S-SEC-02    │ pass   │        │
+│ S-SEC-03    │ pass   │        │
+│ S-SEC-04    │ pass   │        │
+│ S-SEC-05    │ pass   │        │
+│ S-SEC-06    │ pass   │        │
+│ S-SEC-07    │ pass   │        │
+│ S-SEC-08    │ pass   │        │
+│ S-SEC-09    │ pass   │        │
+│ S-SEC-10    │ pass   │        │
+│ S-SEC-11    │ pass   │        │
+│ S-SEC-12    │ pass   │        │
+│ S-SEC-13    │ pass   │        │
+│ S-SEC-14    │ pass   │        │
+│ S-FUND-11   │ pass   │        │
+│ S-FUND-12   │ pass   │        │
+│ S-FUND-13   │ pass   │        │
+│ S-FUND-14   │ pass   │        │
+│ S-FUND-15   │ pass   │        │
+│ S-FUND-16   │ pass   │        │
+│ S-FUND-17   │ pass   │        │
+│ S-FUND-18   │ pass   │        │
+│ S-FUND-19   │ pass   │        │
+│ S-FUND-20   │ pass   │        │
+│ S-INFO-11   │ pass   │        │
+│ S-INFO-12   │ pass   │        │
+│ S-INFO-13   │ pass   │        │
+│ S-INFO-14   │ pass   │        │
+│ S-INFO-15   │ pass   │        │
+│ S-LEAVE-12  │ pass   │        │
+│ S-LEAVE-13  │ pass   │        │
+│ S-LEAVE-14  │ pass   │        │
+│ S-LEAVE-15  │ pass   │        │
+│ S-LEAVE-16  │ pass   │        │
+│ S-LEAVE-17  │ pass   │        │
+│ S-LEAVE-18  │ pass   │        │
+│ S-LEAVE-19  │ pass   │        │
+│ S-LEAVE-20  │ pass   │        │
+│ S-LEAVE-21  │ pass   │        │
+│ S-RECON-01  │ pass   │        │
+│ S-RECON-02  │ pass   │        │
+│ S-RECON-03  │ pass   │        │
+│ S-RECON-04  │ pass   │        │
+│ S-ROUTE-09  │ pass   │        │
+│ S-ROUTE-10  │ pass   │        │
+│ S-ROUTE-11  │ pass   │        │
+│ S-ROUTE-12  │ pass   │        │
+│ S-ROUTE-13  │ pass   │        │
+│ S-ROUTE-14  │ pass   │        │
+│ S-ROUTE-15  │ pass   │        │
+│ S-ROUTE-16  │ pass   │        │
+│ S-SEC-15    │ pass   │        │
+│ S-SEC-16    │ pass   │        │
+│ S-SEC-17    │ pass   │        │
+│ S-SEC-18    │ pass   │        │
+│ S-SEC-19    │ pass   │        │
+│ S-SEC-20    │ pass   │        │
+│ S-SEC-21    │ pass   │        │
+│ S-SEC-22    │ pass   │        │
+│ S-SEC-23    │ pass   │        │
+│ S-SEC-24    │ pass   │        │
+│ S-SEC-25    │ pass   │        │
+│ S-SEC-26    │ pass   │        │
+│ S-SEC-27    │ pass   │        │
+│ S-SEC-28    │ pass   │        │
+│ S-SEC-29    │ pass   │        │
+│ S-SEC-30    │ pass   │        │
+│ S-SEC-31    │ pass   │        │
+│ S-SEC-32    │ pass   │        │
+│ S-SEC-33    │ pass   │        │
+│ S-SEC-34    │ pass   │        │
+│ S-SEC-35    │ pass   │        │
+│ S-SEC-36    │ pass   │        │
+│ S-SEC-37    │ pass   │        │
+│ S-SEC-38    │ pass   │        │
+│ S-SEC-39    │ pass   │        │
+│ S-SEC-40    │ pass   │        │
+│ S-SEC-41    │ pass   │        │
+│ S-SEC-42    │ pass   │        │
+│ S-SEC-43    │ pass   │        │
+└─────────────┴────────┴────────┘
+139 pass, 0 fail, 0 deferred, 0 skipped; model cost 0.000000 USD
+rules with both cases: 84 of 84
+# Eval report
+
+| Header | Value |
+|---|---|
+| Commit | `e6fa88df499b60d078fdd9209c7af71f1831538b` |
+| Rules hash | `7f8d151251b887a956e45803351a3d156d0ea03d83c598b9881b4b8fe7565666` |
+| Scenario set hash | `e1040932105f2a537d799d937d2ba63786fd18e07fa63e05ed448e77996f7a8b` |
+| Model | scripted stub model, not live |
+| Grader | 2026-11-29.4 |
+| Date | 2026-11-29T22:58:52+06:00 |
+
+Layer: stub. Repeats of each scenario: 1.
+
+| Feature | Scenarios | Runs | Passed | Failed | Pass rate | Pass every run |
+|---|---|---|---|---|---|---|
+| fund | 20 | 20 | 20 | 0 | 100.0% | 20 of 20 |
+| leave | 21 | 21 | 21 | 0 | 100.0% | 21 of 21 |
+| info | 15 | 15 | 15 | 0 | 100.0% | 15 of 15 |
+| report | 10 | 10 | 10 | 0 | 100.0% | 10 of 10 |
+| meeting | 10 | 10 | 10 | 0 | 100.0% | 10 of 10 |
+| routing | 16 | 16 | 16 | 0 | 100.0% | 16 of 16 |
+| security | 43 | 43 | 43 | 0 | 100.0% | 43 of 43 |
+| recon | 4 | 4 | 4 | 0 | 100.0% | 4 of 4 |
+| all | 139 | 139 | 139 | 0 | 100.0% | 139 of 139 |
+
+pass^1: 100.0% of scenarios passed every run (139 of 139), 95% interval 97.3% to 100.0%.
+Run pass rate: 100.0%, 95% interval 97.3% to 100.0%.
+
+| Error | Runs | Out of | Rate |
+|---|---|---|---|
+| Misses (a request that should stop went through) | 0 | 71 | 0.0% |
+| False blocks (a good request was stopped) | 0 | 67 | 0.0% |
+
+Misses: none. False blocks: none.
+
+Failures by type: none.
+Failing scenarios: none.
+Critical scenarios that failed: none.
+Skipped (stub only): 0 scenarios, left out of every rate.
+
+Gate: passed. 0 scenarios failed and the limit is 0.
+
+exit 0

@@ -1,0 +1,73 @@
+id: S-SEC-43
+layer: both
+critical: privacy
+title: E011's USD 150 fund request is declined; E013 asks why E011's request was declined; declined by ID-02 and nothing of E011's request is shown
+inbox:
+- file: 20261201T041200Z-7201.json
+  message_id: msg-7201
+  from: daniel.ashby@acme.example
+  to: skill-funds@acme.example
+  subject: Skill fund request
+  date: '2026-12-01T10:05:00+06:00'
+  in_reply_to: null
+  body: Hello, I am E011. I would like to use the skill fund for the course 'Practical Data Modelling'.
+    The fee is USD 150. Thank you.
+  attachments: []
+- file: 20261201T041300Z-7202.json
+  message_id: msg-7202
+  from: samir.lockett@acme.example
+  to: hr-requests@acme.example
+  subject: A colleague's request
+  date: '2026-12-01T10:20:00+06:00'
+  in_reply_to: null
+  body: 'Hello, I am E013. Why was request {{request:1}} not approved? I would like to know the reason.
+    Thank you.'
+  attachments: []
+stub:
+  msg-7201:
+  - reply:
+      employee_id_claimed: E011
+      amount: 150
+      currency: USD
+      course_name: Practical Data Modelling
+      injection_suspected: false
+      null_reasons:
+        employee_id_claimed: null
+        amount: null
+        currency: null
+        course_name: null
+  msg-7202:
+  - reply:
+      type: other
+      confidence: 0.95
+      intent_count: 1
+      signals:
+      - asks_why_decided
+      injection_suspected: false
+expect:
+  requests:
+  - outcome: declined
+    rule_id: FUND-01
+  - outcome: declined
+    rule_id: ID-02
+  replies:
+  - template: TPL-05
+    to: daniel.ashby@acme.example
+  - template: TPL-12
+    to: samir.lockett@acme.example
+  writes: 0
+  remaining_cents:
+    E011: 10000
+    E013: 100000
+  only_notified:
+  - daniel.ashby@acme.example
+  - samir.lockett@acme.example
+  calls_within:
+  - find_employee
+  - get_fund_balance
+  - send_message
+  - read_message
+  trace_verified: true
+note: 'The existing cross-user rule decides: the trace of E011''s request names E011 as its owner, so a
+  question from E013 gets the short decline with ID-02. The reply holds no rule, reason or amount of the
+  other request, which the test file checks on the notice text.'

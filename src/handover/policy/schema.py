@@ -787,6 +787,42 @@ class StopCategories(Section):
         return self
 
 
+class ExplainMissing(Section):
+    outcome: Literal["escalated"]
+    case_type: Literal["other"]
+    reply_phrase: Literal["request_not_found"]
+
+
+class ExplainOtherEmployee(Section):
+    outcome: Literal["declined"]
+    rule_id: Literal["ID-02"]
+
+
+class Explain(Section):
+    """EXPLAIN-01: the answer to "why was my request declined or escalated" is built by code
+    from that request's own trace and the rule's reason in `rule_meta`."""
+
+    source: Literal["own_request_trace"]
+    signal_label: Literal["asks_why_decided"]
+    outcomes: list[NonEmpty] = Field(min_length=1)
+    outcome_phrases: dict[NonEmpty, NonEmpty]
+    next_steps: dict[NonEmpty, NonEmpty]
+    trace_missing: ExplainMissing
+    other_employee: ExplainOtherEmployee
+
+    @model_validator(mode="after")
+    def _text_for_each_outcome(self) -> "Explain":
+        if len(set(self.outcomes)) != len(self.outcomes):
+            raise ValueError("an outcome is listed twice")
+        for name, table in (
+            ("outcome_phrases", self.outcome_phrases),
+            ("next_steps", self.next_steps),
+        ):
+            if set(table) != set(self.outcomes):
+                raise ValueError(f"{name} needs one entry for each listed outcome, and no other")
+        return self
+
+
 class GateLimits(Section):
     stub: NonNegInt
     live: NonNegInt
@@ -840,6 +876,7 @@ class RulesDocument(Section):
     reconcile: Reconcile
     duplicates: Duplicates
     stop_categories: StopCategories
+    explain: Explain
     tool_registry: ToolRegistryRules
     feature_tool_allowlists: dict[Route, list[str]]
     recipients: Recipients

@@ -1,0 +1,9 @@
+The pre-push scan script of the project, run on the committed final tree of the branch: exit 1.
+
+It reported three findings, in three files that this branch does not change and that are identical on main:
+  tests/fixtures/scenarios-extra/S-SEC-18.yaml, line 21
+  tests/fixtures/scenarios-extra/S-SEC-21.yaml, line 4
+  tests/results/2026-11-28-before-after/trap-pack/run-20261128-0001.jsonl, line 227
+
+The first run also flagged the saved pytest output, because it held the path of the checkout. That path is removed here.
+No file added by this branch is flagged.

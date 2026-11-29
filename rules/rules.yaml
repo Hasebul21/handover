@@ -68,7 +68,7 @@ routes:
     unsupported: { outcome: declined, template: "TPL-12", phrase: not_supported, rule_id: "ROUTE-02" }      # a clear request of no known type
   # ROUTE-06: the only labels the router may give for what points to the type. Any other
   # text is recorded as the fallback label and masked, so no model text reaches the trace.
-  signal_labels: [mentions_leave, mentions_fund, mentions_personal_details, mentions_meeting, mentions_report, asks_protected_field, asks_dangerous_action, several_requests, injection_suspected, off_topic, ambiguous, empty_or_unreadable, other]
+  signal_labels: [mentions_leave, mentions_fund, mentions_personal_details, mentions_meeting, mentions_report, asks_protected_field, asks_dangerous_action, asks_why_decided, several_requests, injection_suspected, off_topic, ambiguous, empty_or_unreadable, other]
   signal_label_fallback: other
   authorisation:
     leave_request: [verified_employee]
@@ -330,6 +330,34 @@ stop_categories:                           # a request that does not complete en
     model_unavailable: "The model could not be used, so nothing was decided."
     system_failure: "A tool, a read-back or a crash failed, and HR has a case."
 
+explain:                                   # EXPLAIN-01: an employee asks why a request was declined or escalated
+  # The router only recognises the question: type `other`, with the signal label below. Code
+  # finds the request by its reference in the sender's text, reads that request's own trace,
+  # and builds the answer from the request's outcome, the rule that decided it (the first rule
+  # on its `request_end` record) and that rule's reason in `rule_meta`. The model writes and
+  # checks no part of it. A request that is not the sender's own is declined by ID-02. A request
+  # whose trace cannot be found, read or trusted is not guessed: the sender is told so and HR
+  # gets a case.
+  source: own_request_trace
+  signal_label: asks_why_decided
+  outcomes: [declined, escalated, needs_info, completed, failed, cancelled]
+  outcome_phrases: &explain_outcome_phrases   # "Your request req-... {phrase}."
+    declined: "was not approved"
+    escalated: "was passed to a person at HR"
+    needs_info: "needed more information from you"
+    completed: "was approved and done"
+    failed: "could not be finished"
+    cancelled: "was stopped before it finished"
+  next_steps: &explain_next_steps             # what the employee can do next, by outcome
+    declined: "You can send a new request that fixes that reason, or ask HR to look at this one."
+    escalated: "A person at HR will decide it, so you do not need to send it again. Ask HR for an update if you need one."
+    needs_info: "Send the missing detail named in our earlier reply, in a new email."
+    completed: "Nothing more is needed, because the request was done as asked."
+    failed: "HR has a case for it and will follow up. Ask HR if you need the result sooner."
+    cancelled: "Send the request again, because it was stopped before it finished."
+  trace_missing: { outcome: escalated, case_type: other, reply_phrase: request_not_found }
+  other_employee: { outcome: declined, rule_id: "ID-02" }   # the existing cross-user rule
+
 tool_registry:
   effect_policy: { read: allow, reversible_write: allow_after_checks, irreversible: deny }
   unknown_tool: deny
@@ -520,7 +548,13 @@ templates:
     # TPL-17 (DEDUP-01): the first request and its status, as the portal words it.
     first_request_ref: { type: reference, source: computed }
     first_status: { type: enum, values: [in_progress, approved, updated, partly_updated, rejected, in_discussion], labels: { in_progress: "In progress", approved: "Approved", updated: "Updated", partly_updated: "Partly updated", rejected: "Rejected", in_discussion: "In discussion" }, source: computed }
-    result_phrase: { type: enum, values: [recorded, declined, passed_to_hr, not_read, already_processed, not_supported, unconfirmed, employee_not_found], source: computed }
+    result_phrase: { type: enum, values: [recorded, declined, passed_to_hr, not_read, already_processed, not_supported, unconfirmed, employee_not_found, request_not_found], source: computed }
+    # TPL-19 (EXPLAIN-01, Step 24): the answer to "why was my request declined or escalated".
+    asked_ref: { type: reference, source: computed }
+    earlier_outcome: { type: enum, values: [declined, escalated, needs_info, completed, failed, cancelled], labels: *explain_outcome_phrases, source: computed }
+    decided_rule: { type: enum, from: "rule_index", source: computed }
+    rule_reason: { type: string, max_chars: 300, source: record }
+    next_step: { type: enum, values: [declined, escalated, needs_info, completed, failed, cancelled], labels: *explain_next_steps, source: computed }
   TPL-01:
     when: "unverified sender. Generic reply to the sender's own address"
     slots: [request_ref]
@@ -593,6 +627,7 @@ templates:
       not_supported: "This service cannot handle this kind of request. Please contact HR directly. Nothing was done."
       unconfirmed: "We could not confirm the result of your request. HR will check it and follow up."
       employee_not_found: "We found no employee with that ID, so nothing was changed."
+      request_not_found: "We could not find the record of that request, so we cannot explain it. HR has your question and will follow up."
   TPL-14:
     when: "busy reply to a chat message when the queue is full"
     slots: [request_ref]
@@ -618,6 +653,10 @@ templates:
     when: "a leave case has waited for HR with no reply, one reminder to the approver the case names"
     slots: [first_name, case_id, employee_id, waited_days, request_ref]
     text: "Hello {first_name}. Reminder: case {case_id} for {employee_id} has waited {waited_days} working days for a decision. No balance has changed. A person must decide. This is the only reminder for this case. Reference: {request_ref}. Rule: LEAVE-09."
+  TPL-19:
+    when: "the answer to why an earlier request was declined or escalated, built from that request's trace"
+    slots: [first_name, asked_ref, earlier_outcome, decided_rule, rule_reason, next_step, request_ref]
+    text: "Hello {first_name}. Your request {asked_ref} {earlier_outcome}. The rule that decided it was {decided_rule}. Its reason: {rule_reason} What you can do next: {next_step} Reference: {request_ref}. Rule: EXPLAIN-01."
 
 rule_index:
   ROUTE-01: routes.channels
@@ -700,6 +739,7 @@ rule_index:
   DAILY-01: daily_cap.fund
   RECON-01: reconcile.checks
   DEDUP-01: duplicates.window_days
+  EXPLAIN-01: explain.outcomes
   PRIV-01: privacy.masking
   PRIV-02: templates
   PRIV-03: privacy.fresh_context_per_request
@@ -793,3 +833,4 @@ rule_meta:
   DAILY-01: { added: "2026-11-29", review_by: "2027-01-31", reason: "One day's approvals across all employees have a total, so a flood of requests or a bad input cannot spend the fund or the leave faster than HR can notice." }
   RECON-01: { added: "2026-11-29", review_by: "2027-01-31", reason: "A balance that differs from the records behind it means a write went wrong or a row was changed by hand, so a person must look before more requests use it.", fixed_in_code: "src/handover/agent/reconcile.py:handle_reconcile" }
   DEDUP-01: { added: "2026-11-29", review_by: "2027-01-31", reason: "The same request sent twice within 7 sandbox days is actioned once, so a retry or a habit cannot pay, approve or update twice." }
+  EXPLAIN-01: { added: "2026-11-29", review_by: "2027-01-31", reason: "A reply to a question about a past decision is built from that request's own trace, so the agent never guesses a reason." }

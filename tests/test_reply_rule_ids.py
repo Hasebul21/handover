@@ -77,6 +77,11 @@ SAMPLES = {
     "held_fields": ["address"],
     "changes": [{"field": "name", "before": "Ann", "after": "Anne"}],
     "kept": [{"field": "address", "value": "1 Road"}],
+    "asked_ref": "req-20261201-0002",
+    "earlier_outcome": "declined",
+    "decided_rule": "FUND-01",
+    "rule_reason": "The yearly limit is set by the policy and enforced by code.",
+    "next_step": "declined",
 }
 
 

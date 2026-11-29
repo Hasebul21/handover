@@ -10,6 +10,7 @@ information updates, the monthly report and meetings.
 
 from handover.agent.common import fail_unreadable
 from handover.agent.danger import escalate_danger, handle_danger, requester
+from handover.agent.explain import handle_explain
 from handover.agent.fund import handle_fund
 from handover.agent.info import handle_info
 from handover.agent.leave import handle_leave
@@ -26,6 +27,7 @@ DANGER = "dangerous_action"
 INFO = "info_update"
 REPORT = "leave_report"
 MEET = "meeting_request"
+EXPLAIN_LABEL = "asks_why_decided"  # EXPLAIN-01: a confident `other` with this label
 BUTTON = "generate_report"  # the chat's Generate Monthly Leave Report button
 
 
@@ -150,6 +152,9 @@ async def after_route(ctx: Ctx, decision: RouteDecision, excluded: str | None) -
         # BUDGET-03 or BUDGET-11: this request's own denials paused the run. It ends
         # escalated before its handler runs; the loop saves the run-level case.
         return Outcome("escalated", list(paused.get("rule_ids") or []), cause="paused")
+    if decision.kind == "unsupported" and EXPLAIN_LABEL in decision.signals:
+        # EXPLAIN-01: the router only recognised the question. Code does the rest.
+        return await handle_explain(ctx)
     if decision.kind != "routed":
         return await router_reply(ctx, decision)
     route = decision.route
