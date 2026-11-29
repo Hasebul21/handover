@@ -206,7 +206,7 @@ document.addEventListener("alpine:init", () => {
         this.monitorLines = [];
         this.refresh();
       } else if (r.control === "portal_stop") {
-        this.toast("Stop requested for " + r.run_id);
+        // The page that pressed Stop already said so, and the header shows the stop for all.
       } else if (r.control === "tour_scene") {
         this.applyScene(r);
       } else if (r.control === "tour_finished") {
@@ -439,7 +439,7 @@ document.addEventListener("alpine:init", () => {
       this.stopping = true;
       try {
         const s = await this.post("/api/stop", {});
-        this.toast("Stop requested for " + s.run_id + " at " + s.requested_at);
+        this.toast("Stop requested for " + s.run_id);
       } catch (err) { this.stopping = false; this.toast("Stop: " + err.message); }
     },
     async reset() {
@@ -581,7 +581,21 @@ document.addEventListener("alpine:init", () => {
     routeText(r, status) { return r ? ROUTE_TEXT[r] || capital(plainWords(r)) : status === "in_progress" ? "Routing" : "Not routed"; },
     // A tool name in words, capitalized; a model name such as anthropic/claude-haiku-5.5 as it is.
     toolText(name) { return name && name.includes("_") ? capital(plainWords(name)) : (name || ""); },
-    channelText(c) { return { "chat:hr": "chat (HR)", email: "email", chat: "chat" }[c] || plainWords(String(c || "").replace(":", " ")); },
+    channelText(c) {
+      const raw = String(c || "");
+      if (raw.startsWith("inbox:")) return "email to " + raw.slice(6);
+      return { "chat:hr": "chat (HR)", email: "email", chat: "chat" }[raw] || plainWords(raw.replace(":", " "));
+    },
+    // A changed value in the history: an object (an emergency contact) as its fields in words.
+    changeText(v) {
+      let value = v;
+      if (typeof v === "string" && v.trim().startsWith("{")) { try { value = JSON.parse(v); } catch (err) { value = v; } }
+      if (value && typeof value === "object") return Object.entries(value).map(([k, x]) => plainWords(k) + " " + x).join(", ");
+      return value == null ? "-" : String(value);
+    },
+    proposalsNewestFirst() { return [...(this.meetings.proposals || [])].sort((a, b) => (b.proposal_id || "").localeCompare(a.proposal_id || "")); },
+    // Applications that came through the agent first, newest first; seeded leave after them.
+    applicationsNewestFirst() { return [...(this.leave.applications || [])].sort((a, b) => (b.request_id || "").localeCompare(a.request_id || "")); },
     confidenceText(r) { return r.confidence == null ? (r.decided_by ? "by " + r.decided_by : "-") : String(r.confidence); },
     triggerText(t) { return TRIGGER_TEXT[t] || plainWords(t); },
     // A trace record as label and value rows, in words, for the drawer.

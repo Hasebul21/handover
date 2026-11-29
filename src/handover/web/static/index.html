@@ -573,7 +573,7 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
       <h2 class="panel-title">Applications</h2>
       <p class="empty" x-show="!(leave.applications || []).length">No leave applications for this choice.</p>
       <ul class="cards">
-        <template x-for="a in leave.applications || []" :key="(a.leave_id || '') + (a.request_id || '')">
+        <template x-for="a in applicationsNewestFirst()" :key="(a.leave_id || '') + (a.request_id || '')">
           <li class="card" :class="flashIds[a.request_id] ? 'fresh' : ''">
             <div class="row"><span class="chip" :class="chipClass(a.chip)" x-text="a.status_label"></span>
               <span class="title" x-text="a.employee_id + ' ' + a.leave_type + ', ' + a.start_date + ' to ' + a.end_date"></span>
@@ -769,7 +769,7 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
     <div class="panel">
       <h2 class="panel-title">Proposals</h2>
       <p class="empty" x-show="!(meetings.proposals || []).length">No proposals yet.</p>
-      <ul class="cards"><template x-for="p in meetings.proposals || []" :key="p.proposal_id">
+      <ul class="cards"><template x-for="p in proposalsNewestFirst()" :key="p.proposal_id">
         <li class="card" :class="flashIds[p.request_id] ? 'fresh' : ''">
           <div class="row"><span class="chip" :class="chipClass(p.chip)" x-text="p.status_label"></span>
             <span class="title" x-text="p.proposal_id + ', team ' + p.team + ', ' + p.window.start + ' to ' + p.window.end + ', ' + p.duration_minutes + ' min'"></span></div>
@@ -1052,7 +1052,7 @@ details.embed{background:var(--panel);border:1px solid var(--rule);border-radius
         <thead><tr><th>Field</th><th>Change</th><th>When</th></tr></thead>
         <tbody><template x-for="(h, i) in drawer.data.history || []" :key="i">
           <tr><td><span x-text="capital(plain(h.field))"></span> <span class="chip wait" x-show="h.held">Held</span></td>
-            <td class="small" x-text="h.held ? 'not written: ' + (h.reason || 'held') : (h.old == null ? '-' : h.old) + ' to ' + (h.new == null ? '-' : h.new)"></td>
+            <td class="small" x-text="h.held ? 'not written: ' + (h.reason || 'held') : changeText(h.old) + ' to ' + changeText(h.new)"></td>
             <td class="small"><span class="when" x-text="timeText(h.ts)"></span><br><a href="#" x-show="h.request_id" @click.prevent="openRequest(h.request_id)" x-text="h.request_id"></a></td></tr>
         </template></tbody>
       </table></div>

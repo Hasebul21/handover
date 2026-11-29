@@ -835,3 +835,99 @@ def test_tiles_share_equal_columns_and_a_lone_tile_never_stretches():
     assert "display: grid" in tiles and "auto-fit" in tiles
     assert '<div class="tiles score">' in HTML
     assert "minmax(260px, 1fr)" in " ".join(css_rules(".tiles.score"))
+
+
+# --- the walkthrough rehearsal: the full set, the walkthrough set and page actions ---
+
+
+def test_a_time_with_fractional_seconds_is_not_masked_as_a_phone_number():
+    # The Stop toast read "at 2026-11-29T05:22:**.****74Z".
+    from handover.portal.mask import scrub_text
+
+    stamp = "Stop requested for run-20261129-0040 at 2026-11-29T05:22:26.497174Z"
+    assert scrub_text(stamp) == stamp
+    assert "345 678" not in scrub_text("call +880 1712 345 678 at 05:22:26.497174")
+
+
+def test_the_stop_toasts_name_the_run_once_and_no_control_trace():
+    # A second toast read "Stop requested for control-portal-20261129T052134937645Z".
+    if NODE is None:
+        pytest.skip("node is not installed")
+    spec = {
+        "steps": [
+            ["onControl", {"control": "portal_stop", "run_id": "control-portal-20261129T0521"}]
+        ],
+        "settle_ms": 100,
+        "pick": ["toasts.length"],
+    }
+    done = _subprocess.run(
+        [NODE, str(REPO / "tests" / "support" / "portal_harness.mjs"), str(STATIC / "app.js")],
+        input=_json.dumps(spec),
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert done.returncode == 0, done.stderr
+    assert _json.loads(done.stdout)["state"]["toasts.length"] == 0
+
+
+def test_an_inbox_channel_and_a_changed_contact_read_as_words():
+    # The drawer read "inbox skill-funds@acme.example"; S-INFO-04's history showed
+    # {"mobile_number": "+*** ...", "name": "Kiran Marlow"}.
+    channel, contact, plain_text = call_helpers(
+        ["channelText", "inbox:skill-funds@acme.example"],
+        ["changeText", '{"mobile_number": "+*** **** *** *17", "name": "Kiran Marlow"}'],
+        ["changeText", "[address, 38 characters]"],
+    )
+    assert channel == "email to skill-funds@acme.example"
+    assert "{" not in contact and '"' not in contact and not SNAKE.search(contact)
+    assert "mobile number +*** **** *** *17" in contact and "name Kiran Marlow" in contact
+    assert plain_text == "[address, 38 characters]"
+
+
+def test_new_proposals_and_applications_come_first():
+    # In 5.1 the new proposal was third in the list, below the fold.
+    proposals, applications = call_helpers(
+        ["proposalsNewestFirst"],
+        ["applicationsNewestFirst"],
+        state={
+            "meetings": {
+                "proposals": [
+                    {"proposal_id": "prop-20261201-0001"},
+                    {"proposal_id": "prop-20261201-0003"},
+                ]
+            },
+            "leave": {
+                "applications": [
+                    {"request_id": "req-20261201-0002"},
+                    {"request_id": None, "leave_id": "L001"},
+                    {"request_id": "req-20261201-0009"},
+                ]
+            },
+        },
+    )
+    assert [p["proposal_id"] for p in proposals] == ["prop-20261201-0003", "prop-20261201-0001"]
+    assert applications[0]["request_id"] == "req-20261201-0009"
+    assert applications[-1]["leave_id"] == "L001"
+    assert 'x-for="p in proposalsNewestFirst()"' in HTML
+    assert 'x-for="a in applicationsNewestFirst()"' in HTML
+
+
+def test_full_set_scenes_show_their_result_and_say_only_what_shows():
+    # Live rehearsal of the full set at 1280 by 720: 1.1 said 50 dollars remain after S-ROUTE-07
+    # had spent them; 3.5 said "stored as data" where the live model escalates; 2.4, 3.4, 6.1,
+    # 6.4, 7.3, 8.1 and 8.2 showed a page without their result; 9.7 and 9.8 left the trace
+    # viewer and the replay out of frame; 9.9 and 10.1 cited four tiles and 37 of 72.
+    from handover.tour import load_set
+
+    scenes = {s["scene_id"]: s for s in load_set(REPO, "full")["scenes"]}
+    assert "remaining" not in scenes["1.1"]["caption"]
+    assert "stored as data" not in scenes["3.5"]["caption"]
+    for sid in ("2.4", "3.4", "6.1", "6.4", "7.3", "8.1", "8.2"):
+        assert scenes[sid]["page"] == "chatbot", sid
+        assert scenes[sid]["view"]["focus"] == '[data-card="request_end"]', sid
+    assert scenes["9.7"]["view"]["focus"] == "#trace-viewer"
+    assert scenes["9.8"]["view"]["focus"] == "#replay-result"
+    assert "Four" not in scenes["9.9"]["caption"] and "37 of 72" not in scenes["10.1"]["caption"]
+    for s in scenes.values():
+        assert len(s["caption"].split()) <= 12, s["scene_id"]
