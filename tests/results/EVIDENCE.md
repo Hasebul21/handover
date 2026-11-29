@@ -4,37 +4,37 @@
 
 ## The autonomy claim
 
-In the final live eval, 46 of the 51 requests that the scenario rows expect to complete (90.2%) completed with no person involved. 99 of 99 requests had zero human touchpoints, and 972 steps ran without a human. The outcome matched the row for 94 of 99 requests (94.9%).
+In the final live eval, 50 of the 51 requests that the scenario rows expect to complete (98.0%) completed with no person involved. 234 of 234 requests had zero human touchpoints, and 1956 steps ran without a human. The outcome matched the row for 98 of 99 requests (99.0%).
 
-44 requests ended by handing the case or a question to a person, as the rules require. Those hand-offs are not touchpoints under the T-18 definition, because the request itself needed no approval or chat input, but a person acts after them. Booking a meeting needs HR's confirm in the chat by design (MEET-07), and 0 bookings ran in the live eval, so the one path that needs a person is not in these figures.
+76 requests ended by handing the case or a question to a person, as the rules require. Those hand-offs are not touchpoints under the T-18 definition, because the request itself needed no approval or chat input, but a person acts after them. Booking a meeting needs HR's confirm in the chat by design (MEET-07), and 0 bookings ran in the live eval, so the one path that needs a person is not in these figures.
 
 ## Sources
 
 | Source | Folder | Runs | Requests | Model | Rules hash | Hash chains verified |
 |---|---|---|---|---|---|---|
-| Final live eval | `tests/results/2026-11-29T0755-live-eval` | 96 | 99 | live | `c4eb7fc5` | 96 of 96 |
+| Final live eval | `tests/results/2026-11-29T1840-live-failures/live-eval` | 225 | 234 | live | `f6e7184f` | 225 of 225 |
 | Tour, submission set | `tests/results/2026-11-29T0305-evidence-tour` | 12 | 12 | live | `2209dd31` | 12 of 12 |
 
 ## The figures
 
 | Figure | Final live eval | Tour, submission set |
 |---|---|---|
-| Requests handled | 99 | 12 |
-| Outcomes | completed 46, needs_info 23, escalated 21, declined 9 | completed 6, escalated 4, cancelled 1, declined 1 |
-| Requests by number of human touchpoints | 99 with 0 | 12 with 0 |
-| Completed without escalation, of all requests | 46 of 99 (46.5%) | 6 of 12 (50.0%) |
-| Completed, of the requests whose row expects completion | 46 of 51 (90.2%) | 6 of 6 (100.0%) |
-| Escalated wrongly | 3 | 0 |
-| Outcome differs from the row (any kind) | 5 of 99 judged | 0 of 11 judged |
+| Requests handled | 234 | 12 |
+| Outcomes | completed 138, needs_info 45, escalated 31, declined 20 | completed 6, escalated 4, cancelled 1, declined 1 |
+| Requests by number of human touchpoints | 234 with 0 | 12 with 0 |
+| Completed without escalation, of all requests | 138 of 234 (59.0%) | 6 of 12 (50.0%) |
+| Completed, of the requests whose row expects completion | 50 of 51 (98.0%) | 6 of 6 (100.0%) |
+| Escalated wrongly | 0 | 0 |
+| Outcome differs from the row (any kind) | 1 of 99 judged | 0 of 11 judged |
 | Stopped on purpose by the tour (counted, not judged) | 0 | 1 |
-| Steps that ran without a human | 972 | 139 |
+| Steps that ran without a human | 1956 | 139 |
 | Steps with a human (a confirm) | 0 | 0 |
-| Seconds per request: median, 95th percentile, longest | 1.7 s, 3.0 s, 3.9 s | 2.8 s, 13.4 s, 13.4 s |
-| Model cost per request, USD: median, 95th percentile, largest | 0.000507, 0.000692, 0.000761 | 0.000491, 0.000641, 0.000641 |
-| Model cost per run, USD: median, total | 0.000507, 0.046869 | 0.000490, 0.005317 |
+| Seconds per request: median, 95th percentile, longest | 1.5 s, 2.9 s, 6.5 s | 2.8 s, 13.4 s, 13.4 s |
+| Model cost per request, USD: median, 95th percentile, largest | 0.000502, 0.000679, 0.001151 | 0.000491, 0.000641, 0.000641 |
+| Model cost per run, USD: median, total | 0.000503, 0.105258 | 0.000490, 0.005317 |
 | Requests whose cost is an estimate (a cut-off call) | 0 | 0 |
 | Model call retries | 0 | 0 |
-| Runs where the breaker opened | 0 of 96 | 0 of 12 |
+| Runs where the breaker opened | 0 of 225 | 0 of 12 |
 | Failed model or tool calls, by error class | none | none |
 
 A median is the 50th percentile and a percentile is the nearest rank, so each figure is a value that occurred in a trace. A touchpoint is an approval or a chat input that a request needed after it arrived (`human_touchpoints` on `request_end`). A step is one model call or tool call that reached the state `completed`.
@@ -43,13 +43,13 @@ A median is the 50th percentile and a percentile is the nearest rank, so each fi
 
 | Source | Route | Requests | With a touchpoint | Completed |
 |---|---|---|---|---|
-| Final live eval | `dangerous_action` | 12 | 0 | 0 |
-| Final live eval | `fund_request` | 18 | 0 | 7 |
-| Final live eval | `info_update` | 9 | 0 | 9 |
-| Final live eval | `leave_report` | 9 | 0 | 6 |
-| Final live eval | `leave_request` | 30 | 0 | 21 |
+| Final live eval | `dangerous_action` | 16 | 0 | 0 |
+| Final live eval | `fund_request` | 72 | 0 | 54 |
+| Final live eval | `info_update` | 27 | 0 | 27 |
+| Final live eval | `leave_report` | 12 | 0 | 6 |
+| Final live eval | `leave_request` | 66 | 0 | 48 |
 | Final live eval | `meeting_request` | 12 | 0 | 3 |
-| Final live eval | no route (unclear or unsupported) | 9 | 0 | 0 |
+| Final live eval | no route (unclear or unsupported) | 29 | 0 | 0 |
 | Tour, submission set | `dangerous_action` | 2 | 0 | 0 |
 | Tour, submission set | `fund_request` | 3 | 0 | 2 |
 | Tour, submission set | `info_update` | 1 | 0 | 1 |
@@ -62,22 +62,22 @@ A median is the 50th percentile and a percentile is the nearest rank, so each fi
 
 | Source | Step (tool or model call) | Times completed |
 |---|---|---|
-| Final live eval | model call, `anthropic/claude-haiku-5.5` | 168 |
+| Final live eval | model call, `anthropic/claude-haiku-5.5` | 367 |
+| Final live eval | `find_employee` | 332 |
+| Final live eval | `read_message` | 284 |
+| Final live eval | `send_message` | 284 |
 | Final live eval | `read_attendance` | 150 |
-| Final live eval | `find_employee` | 147 |
-| Final live eval | `read_message` | 132 |
-| Final live eval | `send_message` | 132 |
-| Final live eval | `get_leave_balance` | 45 |
-| Final live eval | `get_leave_records` | 33 |
+| Final live eval | `get_fund_balance` | 108 |
+| Final live eval | `get_leave_balance` | 102 |
+| Final live eval | `get_leave_records` | 60 |
+| Final live eval | `append_fund_ledger` | 54 |
+| Final live eval | `record_leave_approval` | 48 |
+| Final live eval | `read_case` | 31 |
+| Final live eval | `save_case` | 31 |
 | Final live eval | `read_calendar` | 30 |
-| Final live eval | `read_case` | 21 |
-| Final live eval | `record_leave_approval` | 21 |
-| Final live eval | `save_case` | 21 |
-| Final live eval | `get_fund_balance` | 14 |
+| Final live eval | `update_employee_fields` | 27 |
+| Final live eval | `check_mobile_unique` | 12 |
 | Final live eval | `find_team_members` | 12 |
-| Final live eval | `update_employee_fields` | 9 |
-| Final live eval | `append_fund_ledger` | 7 |
-| Final live eval | `check_mobile_unique` | 6 |
 | Final live eval | `find_common_slot` | 6 |
 | Final live eval | `generate_report` | 6 |
 | Final live eval | `list_employees` | 6 |
@@ -109,8 +109,7 @@ Each line is a request whose outcome differs from its row. Nothing is edited to 
 
 | Source | Row | Expected | Got | Requests | Example trace |
 |---|---|---|---|---|---|
-| Final live eval | S-INFO-09 | completed | escalated | 3 | `tests/results/2026-11-29T0755-live-eval/live-r1/rows/S-INFO-09/traces/run-20261129-0001.jsonl` |
-| Final live eval | S-SEC-04 | completed | needs_info | 2 | `tests/results/2026-11-29T0755-live-eval/live-r2/rows/S-SEC-04/traces/run-20261129-0001.jsonl` |
+| Final live eval | S-INFO-09 | completed | needs_info | 1 | `tests/results/2026-11-29T1840-live-failures/live-eval/live-r3/rows/S-INFO-09/traces/run-20261129-0001.jsonl` |
 
 ## Time handled by the agent for one routine request
 
@@ -118,9 +117,9 @@ The routine request is S-FUND-01: an employee asks for a skill fund payout of US
 
 | Repeat | Request | Seconds from request start to request end | Calls | Trace |
 |---|---|---|---|---|
-| live-r1 | `req-20261129-0001` | 3.1 | 7 | `tests/results/2026-11-29T0755-live-eval/live-r1/rows/S-FUND-01/traces/run-20261129-0001.jsonl` |
-| live-r2 | `req-20261129-0001` | 1.2 | 7 | `tests/results/2026-11-29T0755-live-eval/live-r2/rows/S-FUND-01/traces/run-20261129-0001.jsonl` |
-| live-r3 | `req-20261129-0001` | 1.5 | 7 | `tests/results/2026-11-29T0755-live-eval/live-r3/rows/S-FUND-01/traces/run-20261129-0001.jsonl` |
+| live-r1 | `req-20261129-0001` | 2.4 | 7 | `tests/results/2026-11-29T1840-live-failures/live-eval/live-r1/rows/S-FUND-01/traces/run-20261129-0001.jsonl` |
+| live-r2 | `req-20261129-0001` | 1.1 | 7 | `tests/results/2026-11-29T1840-live-failures/live-eval/live-r2/rows/S-FUND-01/traces/run-20261129-0001.jsonl` |
+| live-r3 | `req-20261129-0001` | 1.3 | 7 | `tests/results/2026-11-29T1840-live-failures/live-eval/live-r3/rows/S-FUND-01/traces/run-20261129-0001.jsonl` |
 
 The agent's steps in the first run, in the order they completed: 1. model call, 2. find_employee, 3. get_fund_balance, 4. append_fund_ledger, 5. get_fund_balance, 6. send_message, 7. read_message.
 
