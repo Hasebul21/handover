@@ -8,3 +8,5 @@ allowed:
     reason: made-up key shapes for the masking tests, built at run time from the next commit
   - place: history 717ad20 tests/test_redact.py
     reason: the same made-up key shapes, kept in history because history is never rewritten
+  - place: history 99aa741 tests/test_eval_report.py
+    reason: a made-up key in a test that checks a report never holds a key, built at run time from the next commit and kept in history because history is never rewritten

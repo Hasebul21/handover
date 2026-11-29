@@ -123,6 +123,7 @@ def scan(root: Path, *, history: bool = True, use_allowlist: bool = True) -> Key
             "-p",
             "--all",
             "--no-color",
+            "--abbrev=7",  # git lengthens its default as the repository grows
             "--format=commit %h",
         )
         commit, current_file = "?", "?"
