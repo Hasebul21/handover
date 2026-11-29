@@ -791,5 +791,5 @@ rule_meta:
   PRIV-02: { added: "2026-11-27", review_by: "2027-01-31", reason: "Sensitive replies use fixed templates, so wording never leaks detail." }
   PRIV-03: { added: "2026-11-27", review_by: "2027-01-31", reason: "Each request starts with a fresh context, so data from one request never reaches another.", fixed_in_code: "src/handover/router/prompts.py:build_extract_request" }
   DAILY-01: { added: "2026-11-29", review_by: "2027-01-31", reason: "One day's approvals across all employees have a total, so a flood of requests or a bad input cannot spend the fund or the leave faster than HR can notice." }
-  RECON-01: { added: "2026-11-29", review_by: "2027-01-31", reason: "A balance that differs from the records behind it means a write went wrong or a row was changed by hand, so a person must look before more requests use it." }
+  RECON-01: { added: "2026-11-29", review_by: "2027-01-31", reason: "A balance that differs from the records behind it means a write went wrong or a row was changed by hand, so a person must look before more requests use it.", fixed_in_code: "src/handover/agent/reconcile.py:handle_reconcile" }
   DEDUP-01: { added: "2026-11-29", review_by: "2027-01-31", reason: "The same request sent twice within 7 sandbox days is actioned once, so a retry or a habit cannot pay, approve or update twice." }

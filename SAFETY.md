@@ -575,7 +575,7 @@ The tour of the demo seeds its sandbox with attendance for December as well, so 
 
 ## Known limits
 
-The rules file states 80 rules. For 48 of them, code reads the setting while the agent runs, so a change to the file changes what the agent does, and the rule mutation test shows a scenario that fails when it does. For the other 32, no code reads the setting at run time. The file states the rule and start-up checks its value, but the rule is decided by the file and function below, so editing the setting changes nothing. Each of these rules is marked `fixed_in_code` in `rule_meta` in [`rules/rules.yaml`](rules/rules.yaml), and a test checks that the named function exists and that no code reads the setting.
+The rules file states 83 rules. For 50 of them, code reads the setting while the agent runs, so a change to the file changes what the agent does, and the rule mutation test shows a scenario that fails when it does. For the other 33, no code reads the setting at run time. The file states the rule and start-up checks its value, but the rule is decided by the file and function below, so editing the setting changes nothing. Each of these rules is marked `fixed_in_code` in `rule_meta` in [`rules/rules.yaml`](rules/rules.yaml), and a test checks that the named function exists and that no code reads the setting.
 
 Most of these settings are words that start-up pins to one allowed value, such as `leave.shortfall.outcome: escalated`: the value names the one behavior the code has, so there is nothing for code to choose. The rest are switches or lists where reading the setting would not be cheap, or where no scenario could notice a change: STOP-01 and STOP-03 (no row issues a stop or switches a tool off), MEET-01 and MEET-07 (a meeting with no window, or a booking with no confirmation, has no code path to switch to), REPORT-02, REPORT-08 and REPORT-09 (no sandbox record reads past the month, starts a cell with `=`, or carries an absence note), and DANGER-03 (the unknown-tool rule DANGER-06 denies the same call first).
 
@@ -615,6 +615,7 @@ The 17 rules that code now reads are switches, lists or numbers that guard safet
 | STOP-01 | `stop.deny_unstarted_calls` | [`src/handover/runtime/dispatcher.py`](src/handover/runtime/dispatcher.py) `Dispatcher._decide` |
 | STOP-03 | `stop.tool_switch` | [`src/handover/runtime/dispatcher.py`](src/handover/runtime/dispatcher.py) `Dispatcher._decide` |
 | PRIV-03 | `privacy.fresh_context_per_request` | [`src/handover/router/prompts.py`](src/handover/router/prompts.py) `build_extract_request` |
+| RECON-01 | `reconcile.checks` | [`src/handover/agent/reconcile.py`](src/handover/agent/reconcile.py) `handle_reconcile` |
 
 ## Known gaps
 

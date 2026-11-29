@@ -89,7 +89,7 @@ def test_a_rule_that_code_reads_is_not_marked_fixed_in_code():
 def test_every_documented_survivor_is_marked_fixed_in_code_and_no_other_rule():
     marked = {rule for rule, m in meta().items() if m.get("fixed_in_code")}
     assert marked == set(mutation.documented_survivors(REPO))
-    assert len(marked) == 32
+    assert len(marked) == 33
 
 
 def _defined(path: Path, qualified: str) -> bool:
