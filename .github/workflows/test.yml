@@ -10,7 +10,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: astral-sh/setup-uv@v10.3.3
@@ -18,7 +18,9 @@ jobs:
           python-version: "3.12"
       - name: Install
         run: uv sync
+      - name: Tests
+        run: uv run pytest
       - name: Lint
         run: uv run ruff check .
-      - name: Eval on the scripted stub model, with no key
-        run: uv run handover eval --model stub
+      - name: Verify, with no key
+        run: uv run handover verify

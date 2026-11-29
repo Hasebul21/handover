@@ -1,5 +1,7 @@
 # Handover
 
+[![test](https://github.com/Hasebul21/handover/actions/workflows/test.yml/badge.svg)](https://github.com/Hasebul21/handover/actions/workflows/test.yml)
+
 An HR agent that handles routine employee requests on its own, escalates risky ones to a person, and traces every decision.
 
 ## Status
