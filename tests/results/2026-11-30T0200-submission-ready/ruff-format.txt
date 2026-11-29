@@ -1,0 +1,2 @@
+630 files already formatted
+EXIT 0

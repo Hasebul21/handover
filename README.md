@@ -254,7 +254,7 @@ Other commands: `monitor` follows a run live, `stop`, `pause FEATURE` and `tool-
 
 ## Tests
 
-Latest result: run `uv run pytest` to reproduce it.
+Latest result, from a fresh clone of commit `04720c1d`, which differs from the final commit in documents only: `uv run pytest` passed 3701 tests in 31 minutes, `uv run ruff check .` passed, and `uv run ruff format --check .` found no change ([`tests/results/2026-11-30T0200-submission-ready/`](tests/results/2026-11-30T0200-submission-ready/README.md)). The first full run of the same tree failed one test, and its output is kept in the same folder.
 
 `uv run pytest` runs every test with the stub model and no key. `uv run ruff check .` lints. CI runs `uv run pytest`, `uv run ruff check .` and `uv run handover verify` on every push.
 
