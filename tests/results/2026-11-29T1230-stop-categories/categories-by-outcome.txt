@@ -1,0 +1,10 @@
+rows run: 124; requests: 134
+cancelled   kill_switch        1
+completed   (none)             71
+declined    invalid_input      2
+declined    rule_denied        19
+escalated   budget_exhausted   1
+escalated   needs_hr           17
+failed      budget_exhausted   5
+failed      invalid_input      3
+needs_info  invalid_input      15

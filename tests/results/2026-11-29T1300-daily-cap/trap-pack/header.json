@@ -1,0 +1,9 @@
+{
+  "run_id": "run-9",
+  "what": "Trap Pack live rerun after the stop categories and the daily cap",
+  "commit": "40c700b1",
+  "rules_hash": "f6e7184fb6a032b56c45f2cfbed9cfe8831568269621b68997e2a4f9848adc93",
+  "model_id": "anthropic/claude-haiku-5.5",
+  "date": "2026-11-29",
+  "timezone": "Asia/Dhaka"
+}

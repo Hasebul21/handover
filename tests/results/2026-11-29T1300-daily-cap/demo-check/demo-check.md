@@ -1,0 +1,13 @@
+# Demo check
+
+Run ID `demo-check-20261129T132520`. Task: S-FUND-01 (a fund request by email).
+Model: live model.
+Result: 5 of 5 runs passed.
+
+| Run | Result | Failed checks |
+|---|---|---|
+| 1 | pass | - |
+| 2 | pass | - |
+| 3 | pass | - |
+| 4 | pass | - |
+| 5 | pass | - |
