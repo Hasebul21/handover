@@ -22,6 +22,7 @@ without a CORS preflight, and the app allows no CORS.
 import asyncio
 import json
 import re
+import sqlite3
 import time
 from pathlib import Path
 from typing import Annotated, Any
@@ -464,16 +465,34 @@ def try_list(ws: Workspace) -> list[dict[str, Any]]:
             continue
         row = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
         title = str(row.get("title") or "")
-        focus = re.search(r"\bE\d{3}\b", title)
         found.append(
             {
                 "scenario_id": scenario_id,
                 "title": title,
                 "layer": row.get("layer"),
-                "employee_id": focus.group(0) if focus else None,
+                "employee_id": _try_employee(ws, row, title),
             }
         )
     return found
+
+
+def _try_employee(ws: Workspace, row: dict[str, Any], title: str) -> str | None:
+    """The employee a Try-it scenario is about. An email is about the employee whose official
+    address sent it, and a sender not on record is about nobody: the page then shows every
+    request, so the declined one is in view. A chat message is about the ID in its title."""
+    senders = [str(m.get("from") or "") for m in row.get("inbox") or [] if m.get("from")]
+    if not senders:
+        focus = re.search(r"\bE\d{3}\b", title)
+        return focus.group(0) if focus else None
+    try:
+        with ws.hr() as conn:
+            hit = conn.execute(
+                "SELECT employee_id FROM employees WHERE lower(official_email) = lower(?)",
+                (senders[0],),
+            ).fetchone()
+    except sqlite3.Error:
+        return None
+    return hit[0] if hit else None
 
 
 def drop_scenario(ws: Workspace, scenario_id: str) -> list[str]:
