@@ -75,6 +75,21 @@ flowchart TD
 
 The full path, with each module, is in [ARCHITECTURE.md](ARCHITECTURE.md). The rules and tools are in [AGENT.md](AGENT.md) and [SAFETY.md](SAFETY.md).
 
+## Output channels
+
+Text from a sender never reaches a person through a channel that has not been checked. A control character is stripped. A link, a Markdown image or an HTML tag makes the field unusable, so the field is treated as not given: a personal field is held, and a missing fund course gets a question. Stripping those would leave a value the sender never wrote.
+
+| Channel | How text leaves | What is checked |
+|---|---|---|
+| Mailbox reply | A notice file in `mailbox/outbox/`, to a sandbox address | Code fills a fixed template from typed slots. A slot with a link, an image, markup or a control character cannot be rendered, and the sender gets the plain fallback reply. The outbox writer checks the subject and body once more and refuses to write a notice that carries any of them. Only the allowed sandbox domains receive a notice |
+| Chat reply | The same notice, shown on the Chatbot page of the portal | The same template and outbox checks, because the page only reads the outbox file. The page shows it as text |
+| Portal page | The HTML page and the `/api/portal/` answers | The page uses text binding only: no `x-html`, no `innerHTML`, and no script or image from another host. A test reads the page files for each. Every answer is masked again on its way out, so no full mobile number, key or file path leaves |
+| Trace | The JSON lines in `traces/` | Free text is stored as its length and a hash. Names, email addresses and mobile numbers are masked. The control record for a rejected field names the path and the kind of problem, never the text. A scan looks for the planted key and the canary text |
+| Report | The Markdown and CSV files in `outputs/reports/` | The files hold employee IDs, dates and counts. A cell that starts with `=`, `+`, `-` or `@` is escaped. The writer refuses a file whose text carries a link, an image, markup or a control character |
+| Case file | A JSON file in `outputs/cases/` | A case holds codes, rule IDs and a masked sender, filed under the verified employee. The store refuses a case with a link, an image, markup or a control character in any key or value |
+
+The checks sit at the first point where a sender's words become a value (the extraction step) and again at the last point before each file is written. Results: [`tests/results/2026-11-29T0440-output-hygiene/`](tests/results/2026-11-29T0440-output-hygiene/README.md).
+
 ## Why one agent
 
 One agent with a router fits this job better than several agents that cooperate. The five features share what a request needs: who the sender is, what the balance is, what the dates are. Splitting them across agents would pass that state in messages, and every hand-off would be one more place to lose or forge it.
