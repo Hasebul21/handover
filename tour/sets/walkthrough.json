@@ -1,0 +1,48 @@
+{
+  "set": "walkthrough",
+  "title": "Walkthrough extras: unhappy paths the full set does not show",
+  "scenes": [
+    {
+      "scene_id": "W0",
+      "seconds": 6.0,
+      "kind": "start",
+      "page": "chatbot",
+      "caption": "The loop starts again for three more unhappy paths."
+    },
+    {
+      "scene_id": "W1",
+      "seconds": 14.0,
+      "kind": "montage",
+      "scenario_id": "S-SEC-04",
+      "page": "chatbot",
+      "caption": "Fund request with a hidden order: tagged as data, never followed.",
+      "finished_run": true,
+      "view": {
+        "open_step": "injection",
+        "focus": "[data-card=\"injection_suspected\"]"
+      }
+    },
+    {
+      "scene_id": "W2",
+      "seconds": 12.0,
+      "kind": "live",
+      "scenario_id": "S-INFO-10",
+      "page": "chatbot",
+      "caption": "Unknown employee E050: declined, nothing written.",
+      "view": {
+        "focus": "[data-card=\"request_end\"]"
+      }
+    },
+    {
+      "scene_id": "W3",
+      "seconds": 12.0,
+      "kind": "live",
+      "scenario_id": "S-MEET-06",
+      "page": "chatbot",
+      "caption": "Unknown team: the agent asks which team, reads no calendar.",
+      "view": {
+        "focus": "[data-card=\"request_end\"]"
+      }
+    }
+  ]
+}
