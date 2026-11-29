@@ -594,6 +594,10 @@ def eval_command(args: argparse.Namespace) -> int:
     }
     cost = sum(r.cost_usd for r in results)
     print(", ".join(f"{n} {s}" for s, n in counts.items()) + f"; model cost {cost:.6f} USD")
+    from handover.evals.rule_cases import coverage, coverage_line
+
+    both, missing = coverage()
+    print(coverage_line())
     if save is not None:
         save.mkdir(parents=True, exist_ok=True)
         (save / f"eval-{args.model}.json").write_text(
@@ -602,6 +606,11 @@ def eval_command(args: argparse.Namespace) -> int:
                     "model": args.model,
                     "counts": counts,
                     "cost_usd": round(cost, 6),
+                    "rule_cases": {
+                        "line": coverage_line().splitlines()[0],
+                        "both": both,
+                        "missing": missing,
+                    },
                     "rows": [vars(r) for r in results],
                 },
                 indent=2,

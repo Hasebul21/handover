@@ -104,6 +104,22 @@ def pytest_sessionfinish(session, exitstatus):
     (out / "results.json").write_text(json.dumps(results, indent=2) + "\n")
 
 
+def pytest_terminal_summary(terminalreporter):
+    """Print the rule case coverage line after a run that included the case table."""
+    ran = {
+        r.nodeid.split("::")[0]
+        for rs in terminalreporter.stats.values()
+        for r in rs
+        if hasattr(r, "nodeid")
+    }
+    if not any(name.endswith("test_rule_case_table.py") for name in ran):
+        return
+    from handover.evals.rule_cases import coverage_line
+
+    terminalreporter.write_sep("-", "rule case table")
+    terminalreporter.write_line(coverage_line())
+
+
 def _safe(node: str) -> str:
     return re.sub(r"[^A-Za-z0-9_.-]+", "_", node.removeprefix("tests/").replace(".py::", "__"))
 
