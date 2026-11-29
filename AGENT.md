@@ -265,7 +265,7 @@ The target is under 15 minutes from a clean clone, in a sandbox. Nobody needs a 
 3. Check the rules file with `handover rules check`. Then seed the sandbox from a fixed seed with `handover sandbox seed`. This builds both SQLite files, which are never committed, and prints a digest that two builds share.
 4. Start the sandbox HR service with `handover sandbox serve`. It runs as its own process and listens on `127.0.0.1` only. Then run `handover`.
 
-A clean clone reaches a finished offline eval in 39 seconds with an empty package cache (`tests/results/2026-11-28-step8/`).
+A clean clone reaches the first finished request in 53 seconds with an empty package cache ([`tests/results/2026-11-30T0115-clean-clone/`](tests/results/2026-11-30T0115-clean-clone/README.md)).
 
 ## Controls on screen
 

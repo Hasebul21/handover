@@ -93,7 +93,7 @@ Docker is not needed for the main route. A devcontainer is a second route: see [
 
 ## Quick start for a judge
 
-The 15-minute clock covers the clone, this file, `.env.example` and a working run. A clone, an install and a first request take about a minute: 39 seconds to a finished offline eval with an empty package cache ([`tests/results/2026-11-28-step8/`](tests/results/2026-11-28-step8/README.md)).
+The 15-minute clock covers the clone, this file, `.env.example` and a working run. Measured on a clean clone with an empty package cache: 53 seconds from `git clone` to the first finished request, and `uv run handover verify` takes about three minutes more ([`tests/results/2026-11-30T0115-clean-clone/`](tests/results/2026-11-30T0115-clean-clone/README.md)).
 
 1. Clone the repository and install the pinned packages.
 
