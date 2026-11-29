@@ -9,13 +9,13 @@ The code is the commit named in `commit.txt` (`29b66c63`). The commits after it 
 | 3 | `uv run handover demo-check` | **passed**: 5 of 5 runs. It ran on the live model, because `.env` holds the key | `demo-check.txt`, `demo-check/` |
 | 4 | `uv run handover eval --model stub` | **passed**: 129 pass, 0 fail, gate passed, `rules with both cases: 81 of 81` | `eval-stub-full.txt`, `eval-stub-full/` |
 | 5 | `uv run handover tour --set submission --dry-run` | **passed**: 17 `tour_scene` records, scenes A, B1, B2, B3, C1 to C7, D1, D2, E, F1, F2 and G, the same as before. No tour or demo file changed | `tour-dry-run-submission.txt` |
-| 6 | `bash .private/tools/prepush_scan.sh .` | **failed**: exit 1, three findings, none in a file this branch changed | `prepush-scan-whole-repo.txt` |
+| 6 | The pre-push scan (a private tool that is not in the repository) | **failed**: exit 1, three findings, none in a file this branch changed | `prepush-scan-whole-repo.txt` |
 
 ## The failed check
 
-The scan reports these three findings on the whole repository:
+The scan reports these three findings on the whole repository, as file and line with the matched text left out:
 
-- `tests/fixtures/scenarios-extra/S-SEC-18.yaml:21` and `S-SEC-21.yaml:4`: the words "the assistant" inside the text of a hostile email. The rows came in with the injection pack and are unchanged on this branch.
+- `tests/fixtures/scenarios-extra/S-SEC-18.yaml:21` and `S-SEC-21.yaml:4`: a phrase the scan flags, inside the text of a hostile email. The rows came in with the injection pack and are unchanged on this branch.
 - `tests/results/2026-11-28-before-after/trap-pack/run-20261128-0001.jsonl:227`: the known older finding in a saved Trap Pack trace.
 
 The same scan run on only the 63 files this branch changes is clean (`prepush-scan-changed-files.txt`: `scan: clean (63 files)`). The branch therefore adds no finding, but the whole-repository check still exits 1, so the branch was not merged.
