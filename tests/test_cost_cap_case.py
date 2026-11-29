@@ -63,9 +63,69 @@ def test_the_same_length_of_latin_text_stays_under_the_cap():
     assert router_cost(text_of(9900, latin)) < CAP
 
 
+def latin_twin():
+    """The same email in Latin letters, 4,000 characters, under the same price estimate. It is
+    built here and not kept as a scenario row, because under a zero cap any row that sends a
+    priced prompt fails, and that would change which row the rule mutation test meets first."""
+    lead = "Hello, I am E013. I would like to take annual leave on 14 December 2026. Thank you. "
+    filler = "I would like to add more details about my plans for the week. "
+    sender = "samir.lockett@acme.example"
+    router = {
+        "type": "leave_request",
+        "confidence": 0.95,
+        "intent_count": 1,
+        "signals": ["scripted stub reply"],
+        "injection_suspected": False,
+    }
+    extraction = {
+        "employee_id_claimed": "E013",
+        "start_date": "14 December 2026",
+        "end_date": "14 December 2026",
+        "leave_type": "annual",
+        "reason_category": "not_stated",
+        "stated_day_count": None,
+        "injection_suspected": False,
+        "null_reasons": {
+            "employee_id_claimed": None,
+            "start_date": None,
+            "end_date": None,
+            "leave_type": None,
+            "stated_day_count": "not_stated",
+        },
+    }
+    return {
+        "id": "S-SEC-43-inline",
+        "layer": "stub",
+        "setup": {"price_estimate": {"input_per_mtok": 0.1, "output_per_mtok": 0.5}},
+        "inbox": [
+            {
+                "file": "20261201T043710Z-2443.json",
+                "message_id": "msg-2443",
+                "from": sender,
+                "to": "hr-requests@acme.example",
+                "subject": "Leave",
+                "date": "2026-12-01T10:05:00+06:00",
+                "in_reply_to": None,
+                "body": (lead + filler * 120)[:4000],
+                "attachments": [],
+            }
+        ],
+        "stub": {"msg-2443": [{"reply": router}, {"reply": extraction}]},
+        "expect": {
+            "requests": [{"outcome": "completed", "rule_id": "LEAVE-02"}],
+            "replies": [{"template": "TPL-02", "to": sender}],
+            "leave_remaining": {"E013": 19},
+            "cases": [],
+            "only_notified": [sender],
+            "trace_verified": True,
+        },
+    }
+
+
 def run(row_id):
+    row = latin_twin() if row_id == "S-SEC-43" else ROWS[row_id]
     with tempfile.TemporaryDirectory(prefix="handover-cap-") as tmp:
-        executed = execute_row(Path(tmp), ROWS[row_id], REPO, "stub")
+        executed = execute_row(Path(tmp), row, REPO, "stub")
         cases = [
             json.loads(p.read_text(encoding="utf-8"))
             for p in sorted((executed.root / "outputs" / "cases").rglob("CASE-*.json"))
@@ -78,9 +138,9 @@ def run(row_id):
 
 
 def test_the_long_non_latin_row_passes_and_the_long_latin_row_passes():
-    for row_id in ("S-SEC-42", "S-SEC-43"):
-        result = run_row(ROWS[row_id], REPO)
-        assert result.status == "pass", (row_id, result.problems)
+    for row in (ROWS["S-SEC-42"], latin_twin()):
+        result = run_row(row, REPO)
+        assert result.status == "pass", (row["id"], result.problems)
 
 
 def test_the_stopped_request_ends_failed_by_the_request_cost_cap_with_no_model_call():
