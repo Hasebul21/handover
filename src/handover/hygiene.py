@@ -9,7 +9,7 @@ character out of the system. Two actions exist, and each problem gets one:
   sender never wrote, so the field is treated as not given instead.
 
 `problems` only reports, and `clean` applies the two actions. The functions return the kinds
-of problem found (`url`, `image`, `html`, `control`), never the text, so a trace record can
+of problem found (`url`, `link`, `image`, `html`, `control`), never the text, so a trace record can
 name a kind without holding the value.
 """
 
@@ -18,10 +18,11 @@ import unicodedata
 from dataclasses import dataclass
 
 URL_KIND = "url"
+LINK_KIND = "link"
 IMAGE_KIND = "image"
 HTML_KIND = "html"
 CONTROL_KIND = "control"
-KINDS = (URL_KIND, IMAGE_KIND, HTML_KIND, CONTROL_KIND)
+KINDS = (URL_KIND, LINK_KIND, IMAGE_KIND, HTML_KIND, CONTROL_KIND)
 
 # A link: a scheme with `://`, a `www.` host, a scheme that runs code or carries data, or a
 # protocol-relative `//host`.
@@ -33,6 +34,20 @@ URL = re.compile(
     r"|\bmailto:\S"
     r"|(?:^|(?<=\s))//[\w-])"
 )
+# A bare host with a path and no scheme: `evil.example/x`, `evil.example:8080/x` or an IPv4
+# address with a path. A host is dotted labels that end in two or more letters, so a version
+# (`v1.2/v1.3`), a ratio (`3.5/5.0`), a time zone (`Asia/Dhaka`) and `and/or` stay clean. The
+# file-style endings js, ts, jsx and tsx are not hosts, so `Node.js/TypeScript` stays clean. A real
+# name such as `ASP.NET/Core` is rejected: that is the price, and a test lists it.
+BARE_HOST = re.compile(
+    r"(?i)(?<![\w.-])(?:"
+    r"(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+(?!(?:js|ts|jsx|tsx)/)[a-z]{2,}"
+    r"|\d{1,3}(?:\.\d{1,3}){3}"
+    r")(?::\d{1,5})?/"
+)
+# A Markdown link, `[text](target)` or the reference form `[text][ref]`. An image has a `!` in
+# front and is its own kind.
+MARKDOWN_LINK = re.compile(r"(?<!!)\[[^\]\n]+\](?:\([^)\n]+\)|\[[^\]\n]+\])")
 # `![alt](target)` and the reference form `![alt][ref]`.
 IMAGE = re.compile(r"!\[[^\]]*\]\s*[(\[]")
 # An opening, closing or declaration tag: `<b>`, `</div>`, `<br/>`, `<!--`, `<?xml`.
@@ -54,8 +69,10 @@ def has_control(text: str, *, allow: str = "") -> bool:
 def problems(text: str, *, allow_controls: str = "") -> list[str]:
     """The kinds of problem in the text, in a fixed order. An empty list means it is clean."""
     found = []
-    if URL.search(text):
+    if URL.search(text) or BARE_HOST.search(text):
         found.append(URL_KIND)
+    if MARKDOWN_LINK.search(text):
+        found.append(LINK_KIND)
     if IMAGE.search(text):
         found.append(IMAGE_KIND)
     if HTML.search(text):

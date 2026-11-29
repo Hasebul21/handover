@@ -247,11 +247,11 @@ Each denial is a `denied` record with the `policy_rule` that fired. A denied cal
 Text a sender wrote must not carry a link, a Markdown image, an HTML tag or a control character out of the system. Code decides what happens to each, and the model does not.
 
 - A control character is stripped, and the words stay.
-- A link, an image or a tag makes the value unusable. The extraction step treats the field as not given, so a personal field is held with the generic notice (INFO-05) and a missing fund course gets a question. The trace names the path and the kind of problem and never the text (PRIV-02).
+- A link, an image or a tag makes the value unusable. A link is a scheme link, `www.`, `javascript:`, `data:`, `mailto:`, a bare host with a path such as `evil.example/x` (or an IPv4 address with a path), and a Markdown link, `[text](target)` or `[text][ref]`. Plain text that looks a little like them, such as `and/or`, `v1.2/v1.3`, `Asia/Dhaka` and `Node.js/TypeScript`, stays clean. Two real course names that carry a dot and a slash, `ASP.NET/Core` and `Excel.com/Office`, are rejected on purpose, and the sender is asked for the course again. The extraction step treats the field as not given, so a personal field is held with the generic notice (INFO-05) and a missing fund course gets a question. The trace names the path and the kind of problem and never the text (PRIV-02).
 - A reply slot with one of them cannot be rendered, and the sender gets the plain fallback reply. The outbox writer, the case store and the report writer each refuse to write a file that carries one.
 - The portal page binds text only. A test reads the page files and fails on `x-html`, `innerHTML` and the other ways to insert markup.
 
-The README lists each channel text can leave through, with what is checked on it, in its "Output channels" section. Status: `tested` ([`tests/results/2026-11-29T0440-output-hygiene/`](tests/results/2026-11-29T0440-output-hygiene/README.md)).
+The README lists each channel text can leave through, with what is checked on it, in its "Output channels" section. Status: `tested` ([`tests/results/2026-11-29T0440-output-hygiene/`](tests/results/2026-11-29T0440-output-hygiene/README.md)). The bare host and the Markdown link forms are `tested` in [`tests/results/2026-11-29T0925-output-text-links/`](tests/results/2026-11-29T0925-output-text-links/README.md), with two inputs in the style of the Trap Pack that try each.
 
 ### Injection and cross-user pack
 

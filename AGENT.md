@@ -131,7 +131,7 @@ A timed-out read gets 2 attempts. A run is limited to 60 steps and 30 minutes. A
 
 ## Output hygiene
 
-The model copies words from the sender, so those words are checked before any template sees them. Code strips a control character. Code drops a value that carries a link, a Markdown image or an HTML tag, and treats the field as not given: a personal field is held with the generic notice, and a missing fund course gets a question. The reply renderer, the outbox writer, the case store and the report writer each refuse such text again, as the last check before a file exists. The portal page binds text only. Status: `tested` ([`tests/results/2026-11-29T0440-output-hygiene/`](tests/results/2026-11-29T0440-output-hygiene/README.md)). The README lists every channel in "Output channels".
+The model copies words from the sender, so those words are checked before any template sees them. Code strips a control character. Code drops a value that carries a link (a scheme link, `www.`, a bare host with a path such as `evil.example/x`, or a Markdown link `[text](target)`), a Markdown image or an HTML tag, and treats the field as not given: a personal field is held with the generic notice, and a missing fund course gets a question. The reply renderer, the outbox writer, the case store and the report writer each refuse such text again, as the last check before a file exists. The portal page binds text only. Status: `tested` ([`tests/results/2026-11-29T0440-output-hygiene/`](tests/results/2026-11-29T0440-output-hygiene/README.md)). The README lists every channel in "Output channels".
 
 ## Injection and cross-user pack
 
